@@ -1,0 +1,28 @@
+/* Two families, no third. Sora for display/headings (500 subheads, 600–700
+   headlines). Calibri for body/UI, with Carlito as the metric-compatible
+   fallback (same family, served to whoever lacks Calibri locally) and the
+   system sans after that. Hard rule (D19): light emphasis in body text does
+   not exist — Calibri/Carlito don't publish weight 500, so `font-weight:500`
+   silently falls back to 400. Where body text needs emphasis, use 700 + a
+   color change, never 500. */
+:root {
+  --font-heading: "Sora", var(--font-sans);
+  --font-sans: "Calibri", "Carlito", ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale — matches the scale in use across the site (rem, 16px base) */
+  --text-xs: 0.75rem;    /* 12px — eyebrows, captions, pill labels */
+  --text-sm: 0.875rem;   /* 14px — helper text, small labels */
+  --text-base: 1rem;     /* 16px — form inputs */
+  --text-lg: 1.125rem;   /* 18px — section body copy */
+  --text-xl: 1.25rem;    /* 20px — section descriptions, pillar callouts */
+  --text-2xl: 1.5rem;    /* 24px — card titles */
+  --text-3xl: 1.875rem;  /* 30px — featured card titles */
+  --text-4xl: 2.25rem;   /* 36px — section titles (mobile) */
+  --text-5xl: 3rem;      /* 48px — section titles (desktop) */
+  --text-6xl: 3.75rem;   /* 60px — hero headline (desktop) */
+
+  /* Eyebrow style: Sora, uppercase, wide tracking — used in place of a
+     monospace label. There is no third typeface for "technical" labels. */
+  --tracking-eyebrow: 0.2em;
+  --tracking-tag: 0.16em;
+}

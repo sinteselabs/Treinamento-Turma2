@@ -1,0 +1,124 @@
+/* Síntese Labs — color tokens. Source of truth: .ai/ui_guidelines.md + globals.css
+   in the sinteselabs.com codebase. Identity came ready-made from the founders —
+   these tokens translate it, they don't invent it. Site is dark-first; :root
+   below holds the LIGHT values (shadcn convention), .dark overrides for dark. */
+
+:root {
+  /* Brand palette — the six tones, uninterpreted */
+  --brand-brown-core: #502003;
+  --brand-sand: #f6f4ef;
+  --brand-graphite: #5b6472;
+  --brand-violet: #a12aeb;
+  --brand-warm-black: #11100f;
+  --brand-dark-plum: #241a25; /* retired as a surface in D32 — stays in the palette only */
+
+  /* Derivatives, where the full tone fails contrast. Same hue, lifted luminosity. */
+  --brand-violet-tint: #b657fe;
+  --brand-graphite-tint: #7c8694; /* NOT dark-mode secondary text — see D32 */
+  --brand-sand-recessed: #eceae5;
+
+  --radius: 0.625rem;
+
+  --glow-primary: 0 0 24px -4px color-mix(in srgb, var(--primary) 40%, transparent);
+  --glow-primary-strong: 0 0 34px -2px color-mix(in srgb, var(--primary) 65%, transparent);
+
+  color-scheme: light;
+  --background: var(--brand-sand);
+  --foreground: var(--brand-warm-black);
+  --card: #ffffff;
+  --card-foreground: var(--brand-warm-black);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-warm-black);
+  --primary: var(--brand-brown-core);
+  --primary-foreground: var(--brand-sand);
+  --secondary: var(--brand-sand-recessed);
+  --secondary-foreground: var(--brand-warm-black);
+  --muted: var(--brand-sand-recessed);
+  --muted-foreground: var(--brand-graphite);
+  --accent: var(--brand-sand-recessed);
+  --accent-foreground: var(--brand-warm-black);
+  --accent-brand: var(--brand-brown-core);
+  --accent-ai: #341539;
+  --borda-card: #3a3740;
+  --hero-no: #341539;
+  --hero-linha: #341539;
+  --diagrama-no: #2a1005;
+  --realce-animado: #502003;
+  --realce-linha: #502003;
+  --fundo-botao-etapa: #faf6ee;
+  --borda-botao-base: #cfc9be;
+  --linha-diagrama: #d8d3ca;
+  --corda: #5b6472;
+  --numero-prova: var(--brand-brown-core);
+  --holo-mistura: multiply; /* @kind other */
+  --holo-forca: 0.3; /* @kind other */
+  --holo-brilho: color-mix(in srgb, var(--brand-warm-black) 8%, transparent);
+  --holo-borda: var(--brand-graphite);
+  --holo-violeta: rgba(161, 42, 235, 0.28);
+  --holo-magenta: rgba(198, 125, 255, 0.24);
+  --holo-ciano: rgba(90, 200, 245, 0.22);
+  --holo-ouro: rgba(230, 170, 80, 0.2);
+  --borda-ilha: color-mix(in srgb, var(--brand-warm-black) 16%, transparent);
+  --sombra-ilha: 0 14px 40px -18px color-mix(in srgb, var(--brand-warm-black) 50%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --card-brilho: color-mix(in srgb, var(--brand-warm-black) 14%, transparent);
+  --shadow-card: 0 18px 40px -24px color-mix(in srgb, var(--brand-warm-black) 55%, transparent);
+  --shadow-card-forte: 0 26px 60px -26px color-mix(in srgb, var(--brand-warm-black) 70%, transparent);
+  --border: color-mix(in srgb, var(--brand-warm-black) 14%, transparent);
+  --input: color-mix(in srgb, var(--brand-warm-black) 22%, transparent);
+  --ring: var(--brand-brown-core);
+  --destructive: #9b1c1c;
+  --destructive-foreground: var(--brand-sand);
+  --compare-positivo: #1e6b3a;
+  --compare-negativo: var(--destructive);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: var(--brand-warm-black);
+  --foreground: var(--brand-sand);
+  --card: #232329;
+  --card-foreground: var(--brand-sand);
+  --popover: #232329;
+  --popover-foreground: var(--brand-sand);
+  --primary: var(--brand-violet);
+  --primary-foreground: var(--brand-sand);
+  --secondary: #232329;
+  --secondary-foreground: var(--brand-sand);
+  --muted: #232329;
+  --muted-foreground: #828b9a;
+  --accent: #2b2b32;
+  --accent-foreground: var(--brand-sand);
+  --accent-brand: var(--brand-violet);
+  --accent-ai: #9e83b9;
+  --borda-card: #4a4750;
+  --hero-no: #a12aeb;
+  --hero-linha: #b657fe;
+  --diagrama-no: #8a4fc0;
+  --realce-animado: #c77dff;
+  --realce-linha: #c77dff;
+  --borda-botao-base: transparent;
+  --linha-diagrama: #4a4750;
+  --corda: #b3aea7;
+  --numero-prova: #c9a0dc;
+  --fundo-botao-etapa: #0d0d10;
+  --holo-mistura: color-dodge; /* @kind other */
+  --holo-forca: 0.55; /* @kind other */
+  --holo-brilho: color-mix(in srgb, var(--brand-sand) 15%, transparent);
+  --holo-borda: #6f6a78;
+  --holo-violeta: rgba(161, 42, 235, 0.5);
+  --holo-magenta: rgba(198, 125, 255, 0.45);
+  --holo-ciano: rgba(110, 214, 255, 0.4);
+  --holo-ouro: rgba(255, 209, 140, 0.32);
+  --borda-ilha: #3f3c46;
+  --sombra-ilha: 0 16px 46px -20px color-mix(in srgb, var(--brand-sand) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--brand-sand) 10%, transparent);
+  --card-brilho: color-mix(in srgb, var(--brand-sand) 16%, transparent);
+  --shadow-card: 0 18px 44px -28px color-mix(in srgb, var(--brand-sand) 26%, transparent);
+  --shadow-card-forte: 0 24px 58px -30px color-mix(in srgb, var(--brand-sand) 34%, transparent);
+  --border: color-mix(in srgb, var(--brand-sand) 12%, transparent);
+  --input: color-mix(in srgb, var(--brand-sand) 18%, transparent);
+  --ring: var(--brand-violet-tint);
+  --destructive: #f08a8a;
+  --destructive-foreground: var(--brand-warm-black);
+  --compare-positivo: #7bd99b;
+  --compare-negativo: var(--destructive);
+}

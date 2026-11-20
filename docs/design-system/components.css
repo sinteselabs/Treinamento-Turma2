@@ -1,0 +1,265 @@
+/* =============================================================================
+   Síntese Labs — shared component classes.
+   Every class is prefixed sl- to avoid colliding with a consumer's own CSS.
+   Ported from sinteselabs.com's globals.css, on the tokens in tokens/colors.css.
+   ========================================================================== */
+
+/* ---- Floating card surface (.card-flutuante in the source) -------------- */
+.sl-card-flutuante {
+  border: 1px solid var(--borda-card);
+  border-radius: var(--radius-xl);
+  background-color: var(--card);
+  background-image: radial-gradient(58% 62% at 100% 0%, var(--card-brilho) 0%, transparent 68%);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--duration-reveal) ease, transform var(--duration-reveal) ease;
+}
+.sl-card-flutuante:hover { box-shadow: var(--shadow-card-forte); transform: translateY(-2px); }
+
+/* ---- Button -------------------------------------------------------------- */
+.sl-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+  border-radius: var(--radius-md); border: 1px solid transparent;
+  font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer;
+  padding: 0.625rem 1.25rem; transition: all var(--duration-base) ease;
+}
+.sl-button:active { translate: 0 1px; }
+.sl-button:disabled { pointer-events: none; opacity: 0.5; }
+.sl-button--primary { background: var(--primary); color: var(--primary-foreground); box-shadow: var(--glow-primary); }
+.sl-button--primary:hover { box-shadow: var(--glow-primary-strong); }
+.sl-button--outline { background: transparent; border-color: var(--border); color: var(--foreground); }
+.sl-button--outline:hover { background: var(--muted); }
+.sl-button--secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.sl-button--secondary:hover { background: color-mix(in oklch, var(--secondary), var(--foreground) 5%); }
+.sl-button--ghost { background: transparent; color: var(--foreground); }
+.sl-button--ghost:hover { background: var(--muted); }
+.sl-button--destructive { background: color-mix(in srgb, var(--destructive) 10%, transparent); color: var(--destructive); }
+.sl-button--destructive:hover { background: color-mix(in srgb, var(--destructive) 20%, transparent); }
+.sl-button--link { background: transparent; color: var(--primary); text-underline-offset: 4px; padding: 0; }
+.sl-button--link:hover { text-decoration: underline; }
+.sl-button--sm { padding: 0.375rem 0.75rem; font-size: var(--text-sm); border-radius: var(--radius-sm); }
+.sl-button--lg { padding: 0.875rem 1.5rem; font-size: var(--text-lg); }
+.sl-button--icon { padding: 0; width: 2rem; height: 2rem; }
+
+/* ---- Card (shadcn-style primitive) --------------------------------------- */
+.sl-card { display: flex; flex-direction: column; gap: 1rem; overflow: hidden; border-radius: var(--radius-xl); background: var(--card); padding: 1rem 0; font-size: var(--text-sm); color: var(--card-foreground); box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent); }
+.sl-card-header { display: grid; gap: 0.25rem; padding: 0 1rem; }
+.sl-card-title { font-family: var(--font-heading); font-size: var(--text-base); font-weight: 500; line-height: 1.3; }
+.sl-card-description { font-size: var(--text-sm); color: var(--muted-foreground); }
+.sl-card-content { padding: 0 1rem; }
+.sl-card-footer { display: flex; align-items: center; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--muted) 50%, transparent); padding: 1rem; border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+
+/* ---- Form fields ---------------------------------------------------------- */
+.sl-label { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm); font-weight: 500; line-height: 1; }
+.sl-field-hint { display: block; font-size: var(--text-sm); color: var(--muted-foreground); }
+.sl-input, .sl-textarea {
+  width: 100%; min-width: 0; border-radius: var(--radius-md); border: 1px solid var(--input);
+  background: transparent; padding: 0.5rem 0.625rem; font-size: var(--text-base); color: var(--foreground);
+  outline: none; transition: border-color var(--duration-base) ease;
+}
+.sl-input { height: 2.75rem; }
+.sl-textarea { min-height: 6rem; resize: vertical; }
+.sl-input::placeholder, .sl-textarea::placeholder { color: var(--muted-foreground); }
+.sl-input:focus-visible, .sl-textarea:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.sl-input[aria-invalid="true"], .sl-textarea[aria-invalid="true"] { border-color: var(--destructive); }
+.sl-input:disabled, .sl-textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+.sl-error-text { font-size: var(--text-sm); color: var(--destructive); }
+
+.sl-checkbox, .sl-radio {
+  appearance: none; position: relative; flex-shrink: 0; width: 1rem; height: 1rem; border: 1px solid var(--input);
+  background: transparent; cursor: pointer; transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+.sl-checkbox { border-radius: 4px; }
+.sl-radio { border-radius: 9999px; }
+.sl-checkbox:checked, .sl-radio:checked { border-color: var(--primary); background: var(--primary); }
+.sl-checkbox:checked::after { content: ""; position: absolute; inset: 2px; background: var(--primary-foreground); clip-path: polygon(14% 44%, 0 63%, 39% 100%, 100% 21%, 82% 6%, 37% 66%); }
+.sl-radio:checked::after { content: ""; position: absolute; inset: 3px; border-radius: 9999px; background: var(--primary-foreground); }
+.sl-checkbox:focus-visible, .sl-radio:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sl-radio-row { display: flex; align-items: center; gap: 0.75rem; border: 1px solid var(--borda-card); border-radius: var(--radius-md); padding: 0.875rem; cursor: pointer; transition: background-color var(--duration-base) ease; }
+.sl-radio-row:hover { background: var(--accent); }
+.sl-radio-row:has(:checked) { border-color: var(--primary); }
+
+.sl-select-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;
+  height: 2.75rem; border-radius: var(--radius-md); border: 1px solid var(--input); background: transparent;
+  padding: 0 0.5rem 0 0.625rem; font-size: var(--text-base); color: var(--foreground); cursor: pointer;
+}
+.sl-select-trigger[data-placeholder] { color: var(--muted-foreground); }
+.sl-select-trigger:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.sl-select-content {
+  z-index: 50; min-width: 10rem; border-radius: var(--radius-md); background: var(--popover); color: var(--popover-foreground);
+  box-shadow: var(--shadow-card-forte); padding: 0.25rem; border: 1px solid var(--border);
+}
+.sl-select-item { display: flex; align-items: center; gap: 0.5rem; width: 100%; border-radius: var(--radius-sm); padding: 0.5rem 0.625rem; font-size: var(--text-sm); cursor: pointer; }
+.sl-select-item:hover, .sl-select-item[data-active] { background: var(--accent); color: var(--accent-foreground); }
+
+/* ---- Tabs ------------------------------------------------------------------ */
+.sl-tabs { display: flex; gap: 0.5rem; }
+.sl-tabs--horizontal { flex-direction: column; }
+.sl-tabs--vertical { flex-direction: row; }
+.sl-tabs-list { display: flex; gap: 0.1875rem; padding: 0.1875rem; border-radius: var(--radius-md); background: var(--muted); }
+.sl-tabs--vertical .sl-tabs-list { flex-direction: column; align-items: stretch; width: 14rem; background: transparent; padding: 0; gap: 0.75rem; }
+.sl-tabs-trigger {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+  border-radius: var(--radius-sm); border: none; background: transparent; padding: 0.125rem 0.375rem;
+  font-size: var(--text-sm); font-weight: 500; color: color-mix(in srgb, var(--foreground) 60%, transparent);
+  cursor: pointer; transition: all var(--duration-base) ease;
+}
+.sl-tabs-trigger[data-active] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 10%, transparent); }
+.sl-tabs-content { flex: 1; border-radius: var(--radius-md); font-size: var(--text-sm); }
+
+/* Step tabs — the animated conic-gradient border button used in the capability
+   console (C-04). Rewritten to avoid animating a custom property: a fixed
+   800×800px conic-gradient layer rotates behind a static, inset fill —
+   large enough that its edges never enter the visible pill at any angle, so
+   only the color sweep is visible, never the layer's own (square) shape. */
+.sl-step-tab {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: var(--radius-full);
+  color: var(--foreground); font-family: var(--font-heading); font-weight: 600; font-size: var(--text-base);
+  padding: 1rem 2rem; cursor: pointer; text-align: center; background: transparent;
+  transition: box-shadow var(--duration-shadow) ease, color var(--duration-base) ease;
+}
+.sl-step-tab::before {
+  content: ""; position: absolute; top: 50%; left: 50%; z-index: 0;
+  width: 800px; height: 800px; margin: -400px 0 0 -400px;
+  background: conic-gradient(from 0deg,
+      var(--borda-botao-base) 0%,
+      color-mix(in srgb, var(--realce-animado) 40%, var(--borda-botao-base)) 8%,
+      var(--realce-animado) 15%,
+      color-mix(in srgb, var(--realce-animado) 40%, var(--borda-botao-base)) 22%,
+      var(--borda-botao-base) 32%);
+  animation: sl-girar-gradiente 5s linear infinite;
+}
+.sl-step-tab::after {
+  content: ""; position: absolute; inset: 1px; z-index: 1; border-radius: calc(var(--radius-full) - 1px);
+  background: var(--fundo-botao-etapa);
+}
+.sl-step-tab-label { position: relative; z-index: 2; }
+.sl-step-tab:hover::before, .sl-step-tab:focus-visible::before { animation-duration: 2.5s; }
+.sl-step-tab[data-active="true"] { box-shadow: 0 0 26px -8px var(--realce-animado); }
+.sl-step-tab[data-active="true"]::before { animation-play-state: paused; background: var(--realce-animado); }
+.sl-step-tab:active { translate: 0 1px; }
+@keyframes sl-girar-gradiente { to { transform: rotate(360deg); } }
+
+/* ---- Dialog ----------------------------------------------------------------- */
+.sl-dialog-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.5); backdrop-filter: blur(2px); }
+.sl-dialog-content {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 51;
+  width: calc(100% - 2rem); max-width: 26rem; border-radius: var(--radius-xl); background: var(--popover);
+  color: var(--popover-foreground); box-shadow: var(--shadow-card-forte); padding: 1.5rem;
+}
+.sl-dialog-close {
+  position: absolute; top: 0.75rem; right: 0.75rem; width: 2rem; height: 2rem; display: inline-flex;
+  align-items: center; justify-content: center; border-radius: var(--radius-sm); border: none; background: transparent;
+  color: var(--muted-foreground); cursor: pointer;
+}
+.sl-dialog-close:hover { background: var(--accent); color: var(--foreground); }
+
+/* ---- Holographic business card (sócios) ------------------------------------ */
+.sl-cartao-holo {
+  position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--borda-card);
+  border-radius: var(--radius-xl); background-color: var(--card);
+  background-image: radial-gradient(58% 62% at 100% 0%, var(--card-brilho) 0%, transparent 68%);
+  box-shadow: var(--shadow-card); transform: perspective(1000px) rotateX(0deg) rotateY(0deg); transform-style: preserve-3d;
+  transition: transform 550ms var(--ease-reveal), box-shadow 450ms ease, border-color 450ms ease;
+}
+.sl-cartao-holo[data-inclinando] { transition: transform 90ms linear, box-shadow 450ms ease, border-color 450ms ease; }
+.sl-cartao-holo:hover { box-shadow: var(--shadow-card-forte); border-color: var(--holo-borda); }
+.sl-cartao-holo::before, .sl-cartao-holo::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 450ms ease; }
+.sl-cartao-holo::before {
+  mix-blend-mode: var(--holo-mistura);
+  background-image: repeating-linear-gradient(115deg, transparent 0%, var(--holo-violeta) 7%, var(--holo-magenta) 12%, var(--holo-ciano) 18%, var(--holo-ouro) 24%, transparent 31%);
+  background-size: 260% 260%; background-position: var(--sl-bg-x, 50%) var(--sl-bg-y, 50%);
+  mask-image: radial-gradient(circle at var(--sl-bg-x, 50%) var(--sl-bg-y, 50%), #000 0%, transparent 78%);
+}
+.sl-cartao-holo::after { z-index: 2; background-image: radial-gradient(circle 240px at var(--sl-x, 50%) var(--sl-y, 50%), var(--holo-brilho) 0%, transparent 70%); }
+.sl-cartao-holo:hover::before { opacity: var(--holo-forca); }
+.sl-cartao-holo:hover::after { opacity: 1; }
+.sl-cartao-holo-conteudo { position: relative; z-index: 3; }
+.sl-moldura-foto { position: relative; overflow: hidden; border: 1px solid var(--holo-borda); border-radius: calc(var(--radius) * 1.1); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--card) 82%, transparent); }
+
+/* ---- Community-card / "enter here" moving border --------------------------- */
+/* Community-card / "enter here" moving border — same fixed-square rotating
+   layer as .sl-step-tab, clipped by this element's own fixed pill/rounded shape. */
+.sl-cartao-comunidade {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: var(--radius-xl);
+  background: transparent; box-shadow: var(--shadow-card); transition: box-shadow 400ms ease, translate 300ms ease;
+}
+.sl-cartao-comunidade::before {
+  content: ""; position: absolute; top: 50%; left: 50%; z-index: 0;
+  width: 1200px; height: 1200px; margin: -600px 0 0 -600px;
+  background: conic-gradient(from 0deg,
+      var(--borda-botao-base) 0%,
+      color-mix(in srgb, var(--realce-animado) 40%, var(--borda-botao-base)) 8%,
+      var(--realce-animado) 15%,
+      color-mix(in srgb, var(--realce-animado) 40%, var(--borda-botao-base)) 22%,
+      var(--borda-botao-base) 32%);
+  animation: sl-girar-gradiente 7s linear infinite;
+}
+.sl-cartao-comunidade::after {
+  content: ""; position: absolute; inset: 1px; z-index: 1; border-radius: calc(var(--radius-xl) - 1px); background: var(--card);
+}
+.sl-cartao-comunidade > * { position: relative; z-index: 2; }
+.sl-cartao-comunidade:hover::before, .sl-cartao-comunidade:focus-visible::before { animation-duration: 3.5s; }
+.sl-cartao-comunidade:hover, .sl-cartao-comunidade:focus-visible { box-shadow: var(--shadow-card-forte), 0 0 32px -12px var(--realce-animado); }
+.sl-cartao-comunidade:active { translate: 0 1px; }
+
+/* ---- Reveal-on-scroll -------------------------------------------------------- */
+[data-sl-revelar] { opacity: 0; transform: translateY(28px); transition: opacity var(--duration-enter) var(--ease-reveal), transform var(--duration-enter) var(--ease-reveal); transition-delay: var(--sl-revelar-atraso, 0ms); }
+[data-sl-revelar].sl-esta-visivel { opacity: 1; transform: none; }
+
+/* ---- Animated proof number --------------------------------------------------- */
+.sl-numero-prova { color: var(--numero-prova); font-variant-numeric: tabular-nums; transition: color 1.5s ease-out; }
+.sl-numero-prova[data-contando] { color: var(--muted-foreground); transition: none; }
+
+/* ---- Floating nav island ------------------------------------------------------ */
+.sl-ilha-nav {
+  border: 1px solid var(--borda-ilha); border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--background) 72%, transparent);
+  backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: var(--sombra-ilha); transition: box-shadow 400ms ease, background-color 400ms ease;
+}
+.sl-painel-nav {
+  border: 1px solid var(--borda-ilha); border-radius: var(--radius-xl);
+  background-color: color-mix(in srgb, var(--background) 92%, transparent);
+  backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: var(--sombra-ilha);
+}
+
+/* ---- Tech-stack marquee -------------------------------------------------------- */
+.sl-marquee-janela { position: relative; display: flex; gap: 0.875rem; overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+.sl-marquee-pista { display: flex; min-width: 100%; flex-shrink: 0; justify-content: space-around; gap: 0.875rem; animation: sl-correr-marquee 46s linear infinite; }
+.sl-marquee-janela:hover .sl-marquee-pista { animation-play-state: paused; }
+.sl-chip-stack { display: inline-flex; height: 46px; flex-shrink: 0; align-items: center; gap: 0.625rem; white-space: nowrap; border: 1px solid var(--borda-card); border-radius: 11px; background-color: color-mix(in srgb, var(--card) 55%, transparent); padding-inline: 1.25rem; backdrop-filter: blur(4px); transition: border-color 200ms ease, background-color 200ms ease; }
+.sl-chip-stack:hover { border-color: color-mix(in srgb, var(--foreground) 20%, transparent); background-color: var(--card); }
+@keyframes sl-correr-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-100% - 0.875rem)); } }
+
+/* ---- Animated icon gestures (motion-with-meaning, D25) -------------------------- */
+.sl-icone-flutua { animation: sl-flutuar-icone 3.2s ease-in-out infinite; }
+.sl-icone-pisca { transform-box: fill-box; transform-origin: center; animation: sl-piscar-icone 4.6s ease-in-out infinite; }
+.sl-icone-check { stroke-dasharray: 9; stroke-dashoffset: 9; animation: sl-marcar-check 3.4s ease-in-out infinite; }
+.sl-icone-escreve { stroke-dasharray: var(--sl-comprimento); stroke-dashoffset: var(--sl-comprimento); animation: sl-escrever-linha 4.2s ease-in-out infinite; }
+.sl-icone-ponteiro { transform-box: view-box; transform-origin: 12px 12px; animation: sl-girar-ponteiro linear infinite; }
+.sl-icone-laco { stroke-dasharray: 3 3; animation: sl-correr-laco 7s linear infinite; }
+.sl-icone-ajusta { transform-box: fill-box; transform-origin: center; animation: sl-ajustar-icone 4.8s ease-in-out infinite; }
+.sl-icone-pergunta { stroke-dasharray: 14; stroke-dashoffset: 14; animation: sl-desenhar-pergunta 4.6s ease-in-out infinite; }
+.sl-icone-pergunta-ponto { opacity: 0; animation: sl-pontuar-pergunta 4.6s ease-in-out infinite; }
+@keyframes sl-flutuar-icone { 0%, 100% { transform: translateY(-1.4px); } 50% { transform: translateY(1.4px); } }
+@keyframes sl-piscar-icone { 0%, 86%, 100% { transform: scaleY(1); } 92% { transform: scaleY(0.05); } }
+@keyframes sl-marcar-check { 0% { stroke-dashoffset: 9; opacity: 0; } 10% { opacity: 1; } 32%, 72% { stroke-dashoffset: 0; opacity: 1; } 88%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes sl-escrever-linha { 0% { stroke-dashoffset: var(--sl-comprimento); } 28%, 76% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: var(--sl-comprimento); } }
+@keyframes sl-girar-ponteiro { to { transform: rotate(360deg); } }
+@keyframes sl-correr-laco { to { stroke-dashoffset: -12; } }
+@keyframes sl-ajustar-icone { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.88); } }
+@keyframes sl-desenhar-pergunta { 0% { stroke-dashoffset: 14; opacity: 0; } 8% { opacity: 1; } 34%, 74% { stroke-dashoffset: 0; opacity: 1; } 90%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes sl-pontuar-pergunta { 0%, 36% { opacity: 0; } 44%, 74% { opacity: 1; } 90%, 100% { opacity: 0; } }
+
+/* ---- Typed-heading caret --------------------------------------------------------- */
+.sl-caret { margin-left: 0.125rem; display: inline-block; width: 0.06em; block-size: 1em; vertical-align: -0.1em; background: var(--accent-ai); animation: sl-pulse 1s step-start infinite; }
+@keyframes sl-pulse { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-step-tab::before, .sl-cartao-comunidade::before, .sl-marquee-pista, .sl-icone-flutua, .sl-icone-pisca, .sl-icone-check, .sl-icone-escreve, .sl-icone-ponteiro, .sl-icone-laco, .sl-icone-ajusta, .sl-icone-pergunta, .sl-icone-pergunta-ponto, .sl-caret { animation: none; }
+  .sl-cartao-holo { transform: none !important; transition: none; }
+  .sl-cartao-holo::before, .sl-cartao-holo::after { display: none; }
+}

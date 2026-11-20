@@ -1,0 +1,76 @@
+# Plano de trabalho
+
+**Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
+
+> **Em resumo:** 5 fases e 18 tarefas pequenas: base executável, prova real de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. A primeira entrega exige publicação automática comprovada nos dois canais (D-001).
+
+## Como o trabalho avança
+
+- Cada tarefa tem spec própria e dependências explícitas. Tarefas independentes podem ocorrer em paralelo, cada uma em branch própria; integrar uma por vez após revisão e testes. Dividir uma tarefa antes de executá-la se ultrapassar aproximadamente 400 linhas alteradas ou 10 arquivos por entrega.
+- Pedro e Sofia são responsáveis pelas interfaces, API de produto, contas, permissões, canais, avaliações e respostas. Calderón e Lucas são responsáveis pela geração e validação por IA, filas/agendamento, D1, Cloudflare, CI e deploys. Uma pessoa de outra frente revisa contratos compartilhados; ninguém aprova o próprio trabalho.
+- A equipe decide e executa a liberação técnica e entrega o sistema funcionando a Erick. A aceitação comercial e final do escopo cabe a Erick; sua forma exata de aceite será acertada antes da entrega.
+- Ao fim da fase 2, se a publicação real no Facebook não for demonstrada, registrar o bloqueio de D-001. A construção independente pode continuar, mas a primeira entrega não é declarada concluída.
+- Nenhum plano pago é contratado sem nova decisão; monitorar as cotas gratuitas desde a fase 1.
+
+### Conclusão comum a toda tarefa
+
+- Critérios da spec verificados e resultado descrito nela, incluindo riscos, suposições e o que não foi comprovado.
+- Testes pertinentes passando; build, tipos, lint e verificação do projeto passando no pipeline configurado.
+- Revisão por outra pessoa, sem segredos em Git, e mapa do código atualizado para pastas criadas ou movidas.
+- A spec recebe comandos e resultado de teste reproduzível quando a entrega é feita.
+
+## Como executar, testar e publicar
+
+| O quê | Como | Criado por |
+|---|---|---|
+| Backend local | `uv run uvicorn app.main:app --reload` em `backend/` (comando planejado) | 01-01 |
+| Testes backend | `uv run pytest` em `backend/` (planejado) | 01-01 |
+| Frontend local | `npm run dev` em `frontend/` (planejado) | 01-02 |
+| Testes, tipos e build frontend | `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build` em `frontend/` (planejados) | 01-02 |
+| Ponta a ponta | Playwright, comando a definir na tarefa, com contas e ambiente de teste separados | 05-01 |
+| Verificação automática | Pipeline em cada PR: testes, lint, tipos, build e checagem Blueprint; integração só com resultado verde | 01-03 |
+| Ambientes | Local, prévia isolada e piloto Cloudflare Free; produção real somente após D-001 e política de dados | 01-03, 05-02 |
+| Segredos | Variáveis e segredos do ambiente Cloudflare; exemplos sem valores no repositório | 01-03 |
+| Publicação | Deploy versionado de Pages e Workers após checagens; rollback à versão anterior e migração de dados compatível | 01-03, 05-02 |
+
+Os comandos são contratos do plano; ainda não existem e serão confirmados quando as tarefas 01-01 a 01-03 criarem o código. `docs/test-plan.md` liga cada verificação à tarefa.
+
+## Fases
+
+| Fase | Resultado | Critério de conclusão |
+|---|---|---|
+| 1 · Base | Site, API, teste e implantação mínima Cloudflare | Comandos locais e CI passam; Pages e Worker respondem; CPU gratuita é medida. |
+| 2 · Prova dos canais | Leitura de avaliações novas e escrita real nos dois canais | Resposta de teste publicada e observada no Google e Facebook com contas autorizadas. |
+| 3 · Produto web | Onboarding, contas, permissões, avaliações, respostas e configuração | Jornadas de dono, gerente e funcionário funcionam e respeitam o comércio. |
+| 4 · IA e operação | Geração, mascaramento, travas, fallback, fila, recuperação e exclusão | Fluxo automático confiável e estados verificáveis; falhas não geram publicação falsa ou duplicada. |
+| 5 · Entrega | Testes completos, revisão de privacidade, deploy e repasse | Critérios de D-001 e testes de aceitação demonstrados; Erick recebe operação e acesso documentados. |
+
+## Tarefas
+
+| Nº | Tarefa e resultado | Responsáveis | Precisa de | Spec |
+|---|---|---|---|---|
+| 01-01 | Criar API FastAPI local, rota de saúde e teste passando | Pedro e Sofia | - | `specs/01-01-api-base.md` |
+| 01-02 | Criar site React/TS com design system e teste/build passando | Pedro e Sofia | - | `specs/01-02-site-base.md` |
+| 01-03 | Implantar base Pages/Workers/D1/Queues/Cron e pipeline | Lucas e Calderón | 01-01, 01-02 | `specs/01-03-cloudflare-base.md` |
+| 02-01 | Ler avaliações novas do Google com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-01-google-leitura.md` |
+| 02-02 | Publicar e confirmar resposta real no Google | Pedro e Sofia | 02-01 | `specs/02-02-google-publicacao.md` |
+| 02-03 | Ler recomendações novas do Facebook com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-03-facebook-leitura.md` |
+| 02-04 | Provar publicação real de resposta no Facebook | Pedro e Sofia, apoio de Lucas e Calderón | 02-03 | `specs/02-04-facebook-publicacao.md` |
+| 03-01 | Criar contas, sessões e isolamento por comércio | Pedro e Sofia | 01-03 | `specs/03-01-contas-comercios.md` |
+| 03-02 | Criar convites e seis permissões independentes | Pedro e Sofia | 03-01 | `specs/03-02-equipe-permissoes.md` |
+| 03-03 | Criar telas de login, equipe, onboarding e conexão | Pedro e Sofia | 03-02, 02-01, 02-03 | `specs/03-03-onboarding-equipe.md` |
+| 03-04 | Criar consulta de avaliações e histórico de autor | Pedro e Sofia | 03-01, 02-01, 02-03 | `specs/03-04-avaliacoes.md` |
+| 03-05 | Criar resposta manual, edição, exclusão e estados | Pedro e Sofia | 03-02, 03-04, 02-02, 02-04 | `specs/03-05-respostas.md` |
+| 03-06 | Criar configuração da seleção e ativação automática | Pedro e Sofia | 03-02, 03-04 | `specs/03-06-configuracao.md` |
+| 04-01 | Criar mascaramento, geração, validações e fallback da IA | Calderón e Lucas | 03-04 | `specs/04-01-ia-guardrails.md` |
+| 04-02 | Criar fila durável, tentativas, publicação e reconciliação | Calderón e Lucas, integração com Pedro e Sofia | 03-05, 03-06, 04-01 | `specs/04-02-automacao.md` |
+| 04-03 | Criar expiração e exclusão dos dados locais | Pedro e Sofia, apoio de Lucas | 03-05, 04-02 | `specs/04-03-retencao-exclusao.md` |
+| 05-01 | Verificar segurança, acessibilidade, desempenho e fluxo real | Toda a equipe | 03-03, 04-03 | `specs/05-01-validacao.md` |
+| 05-02 | Publicar versão validada e entregar operação a Erick | Toda a equipe; Lucas conduz deploy | 05-01 | `specs/05-02-entrega.md` |
+
+## Dependências de pessoas e serviços
+
+- A fase 2 precisa de perfil Google verificado, Página Meta e permissões oficiais para testes reais. A equipe informou que pode criar as contas necessárias. Publicação no Facebook continua sem rota confirmada; D-001 não pode ser satisfeito por mock.
+- A política de retenção, a base legal, o papel de cada agente de dados, os textos de privacidade e o tratamento internacional precisam de validação com Erick e revisão jurídica antes de operar com clientes reais.
+- Erick deve confirmar escopo final, critérios de seleção da automação e aceite da entrega. A equipe pode desenvolver e testar o que independe dessas respostas.
+- Se o plano gratuito atingir CPU, banco, fila ou IA antes de cumprir a automação real, trazer a decisão de custo à pessoa. D-005 não autoriza gasto.

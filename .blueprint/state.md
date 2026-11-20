@@ -1,0 +1,269 @@
+---
+blueprint_state: 1
+project: Mesa10
+starting_point: start
+document_language: pt-BR
+developers: 4
+documents_at: docs/
+tasks_at: docs/plan.md
+memory: journal
+observability: journal
+updated: 2026-11-20T15:30:15Z
+updated_by: Codex
+---
+
+# Project state
+
+## Project kind
+
+| Fact | Value | Known how |
+|---|---|---|
+| has-screens | yes | said |
+| stores-data | yes | deduced |
+| holds-personal-data | yes | deduced |
+| used-by-command-or-code | no | deduced |
+| calls-a-model | yes | said |
+
+Deduced: site para comerciantes, com dados de avaliações, empresas e usuários e sugestões de resposta geradas por IA.
+
+## Criteria the person declared
+
+- Documentos em português.
+- Desenvolvimento em equipe, com quatro integrantes e frentes definidas.
+- A equipe tem quatro integrantes: Sofia (full stack), Pedro (full stack), Lucas (DevOps e dados) e Calderón (full stack e IA). Os três full stack têm maior inclinação para backend.
+- Primeira versão acessada somente por site.
+- Propor a Erick uma primeira versão focada em avaliações e respostas, sem estoque nem controle de jornadas.
+- Documento de descoberta indica minimizar custos e priorizar plano gratuito; ainda precisa de acordo com Erick.
+- Documento de descoberta indica que Erick manterá o produto após a entrega.
+- Não há prazo fechado para a primeira entrega.
+- Gastar o mínimo possível para operar o site e eventual IA; nenhum teto mensal foi fixado.
+- A primeira versão deve reunir avaliações reais de Google e Facebook e gerar sugestões de resposta com IA.
+- A primeira entrega exige publicação automática real de respostas no Google e no Facebook (D-001).
+- A equipe quer gerar e publicar respostas automaticamente, sem revisão prévia, com travas antes do envio.
+- Quem tem permissão de publicar envia diretamente; o dono pode editar e apagar respostas e delegar essas permissões.
+- O dono escolhe na configuração inicial quais avaliações entram na publicação automática e pode delegar esse controle.
+- A primeira versão recebe apenas avaliações novas após a conexão; a equipe é cadastrada no próprio site, sem importação; número de carteirinha fica fora.
+- As telas previstas incluem login, avaliações e respostas, equipe e permissões, conexão com Google e Facebook, configuração da automação e onboarding.
+- A interface deve usar o design system da Síntese Labs anexado em docs/design-system/; uma logo própria de Mesa10 ainda precisa ser criada.
+- Respostas automáticas terão validações e travas antes do envio, com tentativas limitadas e alternativa de modelo quando necessário; se nenhuma resposta passar, a avaliação fica pendente sem publicação (dedução comunicada, sujeita a correção).
+- A pessoa condicionou a primeira entrega à publicação automática real nos dois canais; aceita criar contas verificadas e usar mocks durante o desenvolvimento.
+- A equipe usa Python no backend e React com TypeScript no frontend.
+- A pessoa escolheu FastAPI para o backend. React com TypeScript permanece no frontend; Vite é a ferramenta simples de build deduzida, reversível antes da implementação.
+- O início será um piloto sem volume conhecido de comércios ou avaliações; a arquitetura deve permitir expansão para todo o Brasil.
+- A pessoa escolheu Cloudflare para a hospedagem do piloto (D-003); banco de dados e plano de cobrança ainda não foram escolhidos.
+- Para o piloto, a pessoa pediu comparação das melhores opções gratuitas e preparação explícita para escala nacional antes de escolher banco, IA e plano de cobrança.
+- A pessoa aprovou o conjunto gratuito Cloudflare Pages, Python Workers, D1, Queues e Workers AI para o piloto, com expansão medida e decisão futura antes de qualquer plano pago (D-005).
+- A pessoa quer guardar avaliações, respostas e dados de autor por aproximadamente três anos, para reconhecer avaliações repetidas do mesmo autor quando o canal fornecer identificação confiável.
+- Para a IA, enviar texto da avaliação e nota após retirar nome e identificador do autor e mascarar dados pessoais no texto. Dados locais podem ser excluídos quando o estabelecimento encerrar a conta (D-004).
+
+## Steps
+
+| Step | Situation | Main questions |
+|---|---|---|
+| system-description | closed | 4 of 4 |
+| requirements | closed | 3 of 3 |
+| modeling | closed | 4 of 4 |
+| architecture | closed | 4 of 4 |
+| plan | closed | 3 of 3 |
+
+## Documents
+
+| Document | Situation | Where |
+|---|---|---|
+| system-description | ready | docs/system-description.md |
+| requirements | ready | docs/requirements.md |
+| research | ready | docs/research.md |
+| architecture | ready | docs/architecture.md |
+| decisions | ready | docs/decisions.md |
+| plan | ready | docs/plan.md |
+| use-cases | ready | docs/use-cases.md |
+| data-model | ready | docs/data-model.md |
+| data-classification | ready | docs/data-classification.md |
+| wireframes | ready | docs/wireframes.md |
+| design | ready | docs/design.md |
+| ai-features | ready | docs/ai-features.md |
+| test-plan | ready | docs/test-plan.md |
+| playbooks | ready | docs/playbooks/ |
+| code-roadmap | ready | docs/code-roadmap.md |
+
+## Main questions
+
+### system-description
+
+- [x] Qual problema o sistema resolve e para quem?
+- [x] O que a pessoa quer alcançar com ele?
+- [x] Como chega às pessoas que o usam?
+- [x] O que fica fora da primeira versão?
+
+### requirements
+
+- [x] O que cada tipo de usuário deve poder fazer e o que só alguns podem ver ou fazer?
+- [x] Quais limites restringem o projeto?
+- [x] Como saber que funcionou?
+
+### modeling
+
+- [x] Quais jornadas não podem falhar?
+- [x] Quais dados são guardados, se são pessoais e se há dados existentes a importar?
+- [x] Quais são as telas principais e existe identidade visual?
+- [x] O que a IA faz e o que acontece quando ela erra?
+
+### architecture
+
+- [x] Qual stack será usada?
+- [x] Onde o site será hospedado?
+- [x] Como os dados pessoais serão tratados?
+- [x] Quais escolhas geram custo e como serão controladas?
+
+### plan
+
+- [x] O que vem primeiro?
+- [x] Como o trabalho será testado e publicado?
+- [x] Quem faz o quê na equipe?
+
+## Refinement questions left for later
+
+- [ ] requirements: confirmar com Erick a prioridade e os critérios de aceitação indicados com asterisco na descoberta, para fixar os requisitos.
+- [x] plan: quantidade, papéis e divisão das duas frentes definidos.
+
+## Answers
+
+### system-description · Descoberta e primeira versão
+
+- O documento de descoberta descreve comerciantes pequenos e médios que acompanham avaliações de forma manual e esporádica; o objetivo proposto é facilitar a gestão de reputação e o fluxo de respostas.
+- A pessoa confirmou documentos em português, desenvolvimento com sua equipe e acesso à primeira versão somente por site.
+- A pessoa quer propor a Erick um MVP focado em avaliações e respostas, deixando estoque e controle de jornadas de fora. A aprovação de Erick ainda não foi informada.
+
+### requirements · Acesso da equipe
+
+- Somente o dono do estabelecimento convida pessoas e administra as permissões de gerentes e funcionários.
+- O dono pode liberar separadamente para gerentes e funcionários as permissões de ver avaliações, escrever respostas e publicar respostas. A publicação efetiva ainda depende da viabilidade da integração.
+
+### requirements · Prazo e custo
+
+- A pessoa informou que não há prazo fechado.
+- A orientação é gastar o mínimo possível; não foi fixado um teto mensal para o site ou a IA.
+
+### requirements · Critérios de entrega propostos
+
+- A pessoa quer avaliações reais de Google e Facebook na primeira versão.
+- Sugestões de resposta com IA são obrigatórias na primeira versão.
+- Publicar a resposta pelo site é preferível, mas a viabilidade depende de validação das integrações.
+
+### modeling · Resposta e publicação
+
+- A proposta é que a IA gere e publique respostas automaticamente sem revisão humana prévia, se a plataforma de origem permitir.
+- Usuário com permissão de publicar não precisa de aprovação do dono para enviar.
+- O dono pode editar e apagar respostas e delegar, separadamente, essas permissões a gerentes e funcionários.
+- O dono escolhe na configuração inicial quais avaliações recebem resposta automática e pode conceder a outra pessoa a permissão de controlar essa configuração.
+
+### modeling · Dados de avaliações e equipe
+
+- Para a primeira versão, só entram avaliações novas a partir da conexão com Google e Facebook; não haverá importação das antigas.
+- Gerentes e funcionários serão cadastrados diretamente no site; não haverá importação de planilha ou sistema anterior.
+- O número de carteirinha opcional citado na descoberta não é necessário na primeira versão.
+- A descoberta lista nome e e-mail da equipe e comentários de clientes que podem identificar pessoas; o tratamento inicial foi decidido em D-004.
+
+### modeling · Telas e identidade
+
+- A pessoa confirmou as telas de login, avaliações e respostas, equipe/permissões, conexão com Google e Facebook, configuração da automação e onboarding; não pediu outras para a primeira versão.
+- O design system da Síntese Labs está anexado em docs/design-system/ e será usado no site.
+- Mesa10 precisa de logo própria. O pacote contém logos da Síntese Labs, que são referência da marca de origem e não foram escolhidos como logo de Mesa10.
+
+### modeling · Falhas e travas da IA
+
+- A pessoa quer o fluxo normal totalmente automático, sem aprovação humana prévia.
+- A pessoa pediu guardrails e travas contra respostas inadequadas, mas ainda não definiu as categorias específicas.
+- Para indisponibilidade, pediu novas tentativas e modelos alternativos; provedores, limites de tentativas e custos não foram escolhidos.
+- Dedução técnica comunicada: validar formato, regras e moderação antes da chamada de publicação; se nenhuma tentativa passar, manter pendente e não declarar publicação.
+
+### architecture · Critério de entrega das integrações
+
+- A pessoa escolheu exigir publicação automática real tanto no Google quanto no Facebook antes da primeira entrega.
+- A pessoa aceita criar as contas verificadas necessárias e usar mocks para desenvolver, mas mocks não demonstram publicação real.
+
+### architecture · Linguagens conhecidas pela equipe
+
+- A pessoa informou Python para o backend e React com TypeScript para o frontend.
+- Após comparação com Django, a pessoa escolheu FastAPI para o backend.
+
+### architecture · Escala esperada
+
+- A pessoa informou que o projeto começa como piloto, sem estimativa confiável de comércios ou avaliações por mês.
+- A aplicação deve ser capaz de crescer para atender comércios em todo o Brasil.
+
+### architecture · Hospedagem
+
+- A pessoa escolheu Cloudflare para o piloto, após receber comparação com Railway e Render.
+- Pesquisa oficial confirma React em Pages, FastAPI em Python Workers, Cron Triggers, Queues e D1; o conjunto real de bibliotecas e integrações ainda precisa de prova.
+- A escolha entre D1 e PostgreSQL externo, assim como o plano de cobrança, será tratada nas próximas decisões de arquitetura e custo.
+
+### architecture · Dados pessoais e IA
+
+- A pessoa quer conservar avaliações, respostas e dados do autor no Mesa10 por cerca de três anos para consultar histórico e reconhecer autores recorrentes.
+- O nome e o identificador de autor não devem ser enviados à IA; texto e nota podem ser enviados após mascarar dados pessoais detectáveis no texto.
+- O estabelecimento pode encerrar a conta e pedir exclusão dos dados locais; prazos operacionais, backups, exceções legais e dados publicados em canais externos ainda precisam de regra detalhada.
+- A ANPD não fixa retenção universal de três anos; finalidade, base legal, responsabilidades e eventual transferência internacional serão validadas antes da implementação.
+
+### architecture · Pesquisa de opções gratuitas
+
+- A pessoa pediu pesquisa antes de escolher D1 ou PostgreSQL e plano gratuito ou pago; a pesquisa levou à escolha registrada em D-005.
+- Recomendação pesquisada e aprovada: Pages, Python Workers Free, D1 Free, Queues Free e Workers AI para um piloto de custo de plataforma zero dentro das cotas, com eventual migração a decidir para Workers Paid e distribuição/migração do banco conforme métricas.
+- O limite de 10 ms de CPU por invocação no Workers Free, a cota diária de IA, o teto de 500 MB por banco D1 Free e a retenção de 24 horas da fila não permitem prometer operação automática contínua sem verificação.
+
+### architecture · Escolha de custo e expansão
+
+- A pessoa aprovou Pages, Python Workers Free, D1 Free, Cron Triggers, Queues Free e Workers AI dentro da franquia gratuita para o piloto (D-005).
+- A arquitetura registra tarefas duráveis, deduplicação, reconciliação, métricas e gatilhos para ampliar execução ou banco quando necessário.
+- A contratação de Workers Paid, escolha de banco externo ou distribuição de D1 depende de nova decisão diante dos dados do piloto; nenhuma cobrança foi autorizada.
+- `docs/architecture.md` foi conferido contra FR-01 a FR-15, NFR-01 a NFR-07 e UC-01 a UC-04; lacunas de publicação no Facebook, CPU gratuita, detalhes de IA e privacidade foram explicitadas.
+
+### plan · Ordem das entregas
+
+- A pessoa aprovou a sequência: base mínima implantada e testada na Cloudflare; prova real de publicação em Google e Facebook; telas e fluxo completo do piloto; segurança e resistência a falhas; primeira entrega após demonstrar todos os critérios.
+- A prova dos canais deve vir logo após a base mínima, antes de construir todas as telas, porque D-001 depende da publicação real nos dois.
+
+### plan · Testes e liberação
+
+- A pessoa aprovou que mudanças só sejam integradas ou publicadas depois que os testes automáticos passarem.
+- A pessoa e sua equipe desenvolverão o software e são responsáveis por entregá-lo funcionando a Erick; Erick é o destinatário da entrega e manterá o produto depois.
+- A divisão interna de papéis e a forma precisa de aceite por Erick ainda serão definidas no plano; a liberação técnica ficará com a equipe até a entrega.
+
+### plan · Equipe e proposta de divisão
+
+- Informado: Sofia, Pedro e Calderón são full stack com maior inclinação para backend; Lucas atua em DevOps e dados.
+- A pessoa definiu a divisão: Pedro e Sofia desenvolvem conjuntamente backend e frontend do produto; Calderón e Lucas trabalham conjuntamente no modelo de IA, processamento e deploys na Cloudflare.
+- A proposta anterior que separava as integrações Google e Facebook entre Pedro e Calderón não foi adotada. As integrações de produto ficam com Pedro e Sofia, com apoio de Calderón e Lucas nas interfaces de IA e infraestrutura.
+- Cada mudança terá testes automáticos e revisão por outra pessoa da equipe; a divisão interna de cada par pode mudar por tarefa sem alterar estas frentes.
+
+### plan · Plano concluído
+
+- `docs/plan.md` reúne cinco fases e 18 tarefas, com uma spec por tarefa em `docs/specs/` e dependências explícitas.
+- `docs/test-plan.md` liga T-001 a T-023 às tarefas responsáveis; testes automáticos são condição para integrar e publicar mudanças.
+- As fases 1 e 2 entregam base executável e prova real dos dois canais antes do produto completo. A primeira entrega continua condicionada a D-001.
+
+## Decisions
+
+- D-001 · Publicação automática real nos dois canais para a primeira entrega · decided
+- D-002 · FastAPI no backend com React e TypeScript no frontend · decided
+- D-003 · Hospedagem do piloto na Cloudflare · decided
+- D-004 · Retenção e envio reduzido de dados à IA · decided
+- D-005 · Piloto gratuito na Cloudflare com caminho de expansão · decided
+
+## Open points
+
+- Google documenta leitura, publicação, edição e exclusão de respostas para perfis verificados; Meta documenta leitura de recomendações, mas publicação de respostas a elas ainda não foi confirmada. A primeira entrega espera comprovar o envio real nos dois canais.
+- Não há prazo fechado nem teto de custo; responsável pela aprovação e critérios finais dependem de acordo com Erick.
+- Definir base legal, papéis de controlador e operador, aviso de privacidade e eventual transferência internacional antes da implementação.
+- Permissões iniciais de gerente e funcionário antes da concessão pelo dono ainda não foram definidas; a especificação pode usar ausência de acesso como padrão, se necessário.
+- Falta definir os critérios concretos para selecionar avaliações na configuração inicial e se o dono pode alterá-los depois.
+- Edição e exclusão de respostas já publicadas nas plataformas de origem dependem de pesquisa técnica.
+- Detalhar o início da contagem dos três anos, a exclusão de backups e o prazo para atender encerramento da conta ou pedido individual.
+- A logo própria de Mesa10 precisa ser criada; o uso do design system deve ser conferido com a meta de acessibilidade das telas.
+- Regras concretas de resposta inadequada, limites de tentativas e comportamento final após esgotamento serão refinados no desenho técnico e nos testes.
+- D1 Free e Workers AI foram escolhidos para o piloto; a compatibilidade e o uso real de FastAPI em Workers Free precisam ser medidos. A contratação de plano pago, distribuição do D1 ou mudança de banco exigem decisão futura.
+- A verificação automática `blueprint check` não retornou no ambiente desta sessão; a estrutura foi conferida por leitura e o CLI deve ser executado quando disponível.
+
+## Next question
+
+Iniciar a tarefa 01-01 (base local da API FastAPI) quando a pessoa pedir desenvolvimento. A preparação do repositório está concluída; a verificação estrutural está registrada no diário.

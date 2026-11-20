@@ -1,0 +1,5 @@
+/* Webfonts. The codebase loads these via next/font/google (fetched at build
+   time, no binaries committed to the repo), so there are no local font files
+   to copy here — this @import reaches the same two families from Google
+   Fonts' CDN. See readme.md "Typography" for a note on self-hosting. */
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Carlito:wght@400;700&display=swap");

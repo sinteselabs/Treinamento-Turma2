@@ -1,0 +1,19 @@
+/* Motion vocabulary. Fades and slides on entrance (never bounces); loops are
+   slow and always paired with `prefers-reduced-motion` handling in the CSS
+   that uses them (see components.css). */
+:root {
+  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1); /* @kind other */
+  --duration-fast: 200ms; /* @kind other */
+  --duration-base: 300ms; /* @kind other */
+  --duration-shadow: 400ms; /* @kind other */
+  --duration-enter: 700ms; /* @kind other */
+  --duration-reveal: 700ms; /* @kind other */
+  --duration-count: 1500ms; /* @kind other */
+
+  /* Loop periods — deliberately mismatched so nothing on a page beats in sync */
+  --loop-step-idle: 5s; /* @kind other */
+  --loop-step-active: 2.5s; /* @kind other */
+  --loop-community-idle: 7s; /* @kind other */
+  --loop-community-active: 3.5s; /* @kind other */
+  --loop-marquee: 46s; /* @kind other */
+}
