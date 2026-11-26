@@ -1,6 +1,6 @@
 # IA, mascaramento e guardrails
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-04
+**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-04 · **Issue:** [#14](https://github.com/sinteselabs/Treinamento-Turma2/issues/14)
 
 ## O que faz
 

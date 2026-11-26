@@ -1,6 +1,6 @@
 # Base local do site React
 
-**Fase:** 1 · Base · **Situação:** não iniciada · **Precisa de:** nada
+**Fase:** 1 · Base · **Situação:** não iniciada · **Precisa de:** nada · **Issue:** [#2](https://github.com/sinteselabs/Treinamento-Turma2/issues/2)
 
 ## O que faz
 

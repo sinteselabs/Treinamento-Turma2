@@ -1,6 +1,6 @@
 # Contas e isolamento entre comércios
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 01-03
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 01-03 · **Issue:** [#8](https://github.com/sinteselabs/Treinamento-Turma2/issues/8)
 
 ## O que faz
 

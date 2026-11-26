@@ -47,26 +47,30 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 
 ## Tarefas
 
-| Nº | Tarefa e resultado | Responsáveis | Precisa de | Spec |
-|---|---|---|---|---|
-| 01-01 | Criar API FastAPI local, rota de saúde e teste passando | Pedro e Sofia | - | `specs/01-01-api-base.md` |
-| 01-02 | Criar site React/TS com design system e teste/build passando | Pedro e Sofia | - | `specs/01-02-site-base.md` |
-| 01-03 | Implantar base Pages/Workers/D1/Queues/Cron e pipeline | Lucas e Calderón | 01-01, 01-02 | `specs/01-03-cloudflare-base.md` |
-| 02-01 | Ler avaliações novas do Google com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-01-google-leitura.md` |
-| 02-02 | Publicar e confirmar resposta real no Google | Pedro e Sofia | 02-01 | `specs/02-02-google-publicacao.md` |
-| 02-03 | Ler recomendações novas do Facebook com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-03-facebook-leitura.md` |
-| 02-04 | Provar publicação real de resposta no Facebook | Pedro e Sofia, apoio de Lucas e Calderón | 02-03 | `specs/02-04-facebook-publicacao.md` |
-| 03-01 | Criar contas, sessões e isolamento por comércio | Pedro e Sofia | 01-03 | `specs/03-01-contas-comercios.md` |
-| 03-02 | Criar convites e seis permissões independentes | Pedro e Sofia | 03-01 | `specs/03-02-equipe-permissoes.md` |
-| 03-03 | Criar telas de login, equipe, onboarding e conexão | Pedro e Sofia | 03-02, 02-01, 02-03 | `specs/03-03-onboarding-equipe.md` |
-| 03-04 | Criar consulta de avaliações e histórico de autor | Pedro e Sofia | 03-01, 02-01, 02-03 | `specs/03-04-avaliacoes.md` |
-| 03-05 | Criar resposta manual, edição, exclusão e estados | Pedro e Sofia | 03-02, 03-04, 02-02, 02-04 | `specs/03-05-respostas.md` |
-| 03-06 | Criar configuração da seleção e ativação automática | Pedro e Sofia | 03-02, 03-04 | `specs/03-06-configuracao.md` |
-| 04-01 | Criar mascaramento, geração, validações e fallback da IA | Calderón e Lucas | 03-04 | `specs/04-01-ia-guardrails.md` |
-| 04-02 | Criar fila durável, tentativas, publicação e reconciliação | Calderón e Lucas, integração com Pedro e Sofia | 03-05, 03-06, 04-01 | `specs/04-02-automacao.md` |
-| 04-03 | Criar expiração e exclusão dos dados locais | Pedro e Sofia, apoio de Lucas | 03-05, 04-02 | `specs/04-03-retencao-exclusao.md` |
-| 05-01 | Verificar segurança, acessibilidade, desempenho e fluxo real | Toda a equipe | 03-03, 04-03 | `specs/05-01-validacao.md` |
-| 05-02 | Publicar versão validada e entregar operação a Erick | Toda a equipe; Lucas conduz deploy | 05-01 | `specs/05-02-entrega.md` |
+| Nº | Tarefa e resultado | Responsáveis | Precisa de | Spec | Issue |
+|---|---|---|---|---|---|
+| 01-01 | Criar API FastAPI local, rota de saúde e teste passando | Pedro e Sofia | - | `specs/01-01-api-base.md` | [#1](https://github.com/sinteselabs/Treinamento-Turma2/issues/1) |
+| 01-02 | Criar site React/TS com design system e teste/build passando | Pedro e Sofia | - | `specs/01-02-site-base.md` | [#2](https://github.com/sinteselabs/Treinamento-Turma2/issues/2) |
+| 01-03 | Implantar base Pages/Workers/D1/Queues/Cron e pipeline | Lucas e Calderón | 01-01, 01-02 | `specs/01-03-cloudflare-base.md` | [#3](https://github.com/sinteselabs/Treinamento-Turma2/issues/3) |
+| 02-01 | Ler avaliações novas do Google com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-01-google-leitura.md` | [#4](https://github.com/sinteselabs/Treinamento-Turma2/issues/4) |
+| 02-02 | Publicar e confirmar resposta real no Google | Pedro e Sofia | 02-01 | `specs/02-02-google-publicacao.md` | [#5](https://github.com/sinteselabs/Treinamento-Turma2/issues/5) |
+| 02-03 | Ler recomendações novas do Facebook com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-03-facebook-leitura.md` | [#6](https://github.com/sinteselabs/Treinamento-Turma2/issues/6) |
+| 02-04 | Provar publicação real de resposta no Facebook | Pedro e Sofia, apoio de Lucas e Calderón | 02-03 | `specs/02-04-facebook-publicacao.md` | [#7](https://github.com/sinteselabs/Treinamento-Turma2/issues/7) |
+| 03-01 | Criar contas, sessões e isolamento por comércio | Pedro e Sofia | 01-03 | `specs/03-01-contas-comercios.md` | [#8](https://github.com/sinteselabs/Treinamento-Turma2/issues/8) |
+| 03-02 | Criar convites e seis permissões independentes | Pedro e Sofia | 03-01 | `specs/03-02-equipe-permissoes.md` | [#9](https://github.com/sinteselabs/Treinamento-Turma2/issues/9) |
+| 03-03 | Criar telas de login, equipe, onboarding e conexão | Pedro e Sofia | 03-02, 02-01, 02-03 | `specs/03-03-onboarding-equipe.md` | [#10](https://github.com/sinteselabs/Treinamento-Turma2/issues/10) |
+| 03-04 | Criar consulta de avaliações e histórico de autor | Pedro e Sofia | 03-01, 02-01, 02-03 | `specs/03-04-avaliacoes.md` | [#11](https://github.com/sinteselabs/Treinamento-Turma2/issues/11) |
+| 03-05 | Criar resposta manual, edição, exclusão e estados | Pedro e Sofia | 03-02, 03-04, 02-02, 02-04 | `specs/03-05-respostas.md` | [#12](https://github.com/sinteselabs/Treinamento-Turma2/issues/12) |
+| 03-06 | Criar configuração da seleção e ativação automática | Pedro e Sofia | 03-02, 03-04 | `specs/03-06-configuracao.md` | [#13](https://github.com/sinteselabs/Treinamento-Turma2/issues/13) |
+| 04-01 | Criar mascaramento, geração, validações e fallback da IA | Calderón e Lucas | 03-04 | `specs/04-01-ia-guardrails.md` | [#14](https://github.com/sinteselabs/Treinamento-Turma2/issues/14) |
+| 04-02 | Criar fila durável, tentativas, publicação e reconciliação | Calderón e Lucas, integração com Pedro e Sofia | 03-05, 03-06, 04-01 | `specs/04-02-automacao.md` | [#15](https://github.com/sinteselabs/Treinamento-Turma2/issues/15) |
+| 04-03 | Criar expiração e exclusão dos dados locais | Pedro e Sofia, apoio de Lucas | 03-05, 04-02 | `specs/04-03-retencao-exclusao.md` | [#16](https://github.com/sinteselabs/Treinamento-Turma2/issues/16) |
+| 05-01 | Verificar segurança, acessibilidade, desempenho e fluxo real | Toda a equipe | 03-03, 04-03 | `specs/05-01-validacao.md` | [#17](https://github.com/sinteselabs/Treinamento-Turma2/issues/17) |
+| 05-02 | Publicar versão validada e entregar operação a Erick | Toda a equipe; Lucas conduz deploy | 05-01 | `specs/05-02-entrega.md` | [#18](https://github.com/sinteselabs/Treinamento-Turma2/issues/18) |
+
+### Acompanhamento no GitHub Issues
+
+Cada tarefa tem uma issue em `sinteselabs/Treinamento-Turma2`, com milestone da fase, labels `fase:*`, `frente:produto` ou `frente:ia-infra`, `D-001` quando aplicável, e dependências nativas ("blocked by") iguais à coluna "Precisa de". A spec continua sendo a fonte do escopo; a issue acompanha o andamento. Feche a issue pelo PR que conclui a tarefa (`Closes #N`) e só depois de cumprir a conclusão comum.
 
 ## Dependências de pessoas e serviços
 

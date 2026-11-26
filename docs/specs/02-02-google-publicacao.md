@@ -1,6 +1,6 @@
 # Publicação real no Google
 
-**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 02-01
+**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 02-01 · **Issue:** [#5](https://github.com/sinteselabs/Treinamento-Turma2/issues/5)
 
 ## O que faz
 

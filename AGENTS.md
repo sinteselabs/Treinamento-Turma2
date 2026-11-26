@@ -7,6 +7,7 @@ Mesa10 é um site para comércios receberem avaliações novas do Google e Faceb
 |---|---|
 | Documentos do produto | `docs/` |
 | Plano e specs das tarefas | `docs/plan.md`, `docs/specs/` |
+| Acompanhamento das tarefas | GitHub Issues (uma por spec, milestone por fase) |
 | Estado do projeto | `.blueprint/state.md` |
 | Decisões e razões | `docs/decisions.md` |
 | Testes a comprovar | `docs/test-plan.md` |

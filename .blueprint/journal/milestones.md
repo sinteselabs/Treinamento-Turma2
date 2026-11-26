@@ -14,3 +14,4 @@ Um marco por linha, do mais antigo ao mais recente.
 | 2026-11-20 | Arquitetura do piloto concluída | D-002 a D-005 definem FastAPI/React, Cloudflare e o conjunto gratuito; `docs/architecture.md` mapeia componentes, falhas, qualidades, custos e lacunas para o plano. |
 | 2026-11-20 | Plano de trabalho concluído | Cinco fases, 18 specs e T-001 a T-023 vinculados a tarefas; Pedro/Sofia cuidam do app e Calderón/Lucas da IA e Cloudflare. |
 | 2026-11-20 | Repositório preparado para desenvolvimento | `AGENTS.md`, mapa do código e dois playbooks orientam as frentes; a próxima tarefa é 01-01. |
+| 2026-11-26 | Tarefas no GitHub Issues | Issues #1 a #18 com milestones por fase, labels de frente e dependências; specs e plano apontam para elas. |
