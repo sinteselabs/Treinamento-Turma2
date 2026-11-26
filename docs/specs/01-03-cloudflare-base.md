@@ -1,6 +1,6 @@
 # Base implantada na Cloudflare
 
-**Fase:** 1 · Base · **Situação:** não iniciada · **Precisa de:** 01-01, 01-02
+**Fase:** 1 · Base · **Situação:** não iniciada · **Precisa de:** 01-01, 01-02 · **Issue:** [#3](https://github.com/sinteselabs/Treinamento-Turma2/issues/3)
 
 ## O que faz
 

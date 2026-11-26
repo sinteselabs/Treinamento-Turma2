@@ -1,6 +1,6 @@
 # Consulta de avaliações e autores
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-01, 02-01, 02-03
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-01, 02-01, 02-03 · **Issue:** [#11](https://github.com/sinteselabs/Treinamento-Turma2/issues/11)
 
 ## O que faz
 

@@ -1,6 +1,6 @@
 # Retenção e exclusão local
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-05, 04-02
+**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-05, 04-02 · **Issue:** [#16](https://github.com/sinteselabs/Treinamento-Turma2/issues/16)
 
 ## O que faz
 

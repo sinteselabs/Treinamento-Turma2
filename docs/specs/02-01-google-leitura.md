@@ -1,6 +1,6 @@
 # Leitura real de avaliações Google
 
-**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 01-03
+**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 01-03 · **Issue:** [#4](https://github.com/sinteselabs/Treinamento-Turma2/issues/4)
 
 ## O que faz
 
