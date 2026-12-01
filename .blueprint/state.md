@@ -83,7 +83,8 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 | design | ready | docs/design.md |
 | ai-features | ready | docs/ai-features.md |
 | test-plan | ready | docs/test-plan.md |
-| playbooks | ready | docs/playbooks/ |
+| playbook-aplicacao-web | ready | docs/playbooks/aplicacao-web.md |
+| playbook-ia-cloudflare | ready | docs/playbooks/ia-cloudflare.md |
 | code-roadmap | ready | docs/code-roadmap.md |
 
 ## Main questions
