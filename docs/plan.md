@@ -2,7 +2,7 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** 5 fases e 18 tarefas pequenas: base executável, prova real de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. A primeira entrega exige publicação automática comprovada nos dois canais (D-001).
+> **Em resumo:** 5 fases e 21 tarefas pequenas: base executável, prova real de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. A primeira entrega exige publicação automática comprovada nos dois canais (D-001).
 
 ## Como o trabalho avança
 
@@ -15,7 +15,7 @@
 ### Conclusão comum a toda tarefa
 
 - Critérios da spec verificados e resultado descrito nela, incluindo riscos, suposições e o que não foi comprovado.
-- Testes pertinentes passando; build, tipos, lint e verificação do projeto passando no pipeline configurado.
+- Testes pertinentes passando; build, tipos e lint quando aplicáveis. As checagens obrigatórias da aplicação devem estar verdes; a checagem documental Blueprint de 01-04 começa informativa e seu resultado deve ser registrado.
 - Revisão por outra pessoa, sem segredos em Git, e mapa do código atualizado para pastas criadas ou movidas.
 - A spec recebe comandos e resultado de teste reproduzível quando a entrega é feita.
 
@@ -28,12 +28,15 @@
 | Frontend local | `npm run dev` em `frontend/` (planejado) | 01-02 |
 | Testes, tipos e build frontend | `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build` em `frontend/` (planejados) | 01-02 |
 | Ponta a ponta | Playwright, comando a definir na tarefa, com contas e ambiente de teste separados | 05-01 |
-| Verificação automática | Pipeline em cada PR: testes, lint, tipos, build e checagem Blueprint; integração só com resultado verde | 01-03 |
+| CI documental | Checagem Blueprint em PR, inicialmente informativa; falhas visíveis sem bloquear integração | 01-04 |
+| CI da aplicação | Testes, lint, tipos e build em PR; integração somente com checagens obrigatórias verdes | 01-03 |
+| Migrações D1 | Esquema inicial versionado e validado em banco descartável | 01-05 |
+| Configuração Cloudflare | Bindings D1, Queues, Cron e Workers AI, com exemplo sem segredos | 01-06 |
 | Ambientes | Local, prévia isolada e piloto Cloudflare Free; produção real somente após D-001 e política de dados | 01-03, 05-02 |
-| Segredos | Variáveis e segredos do ambiente Cloudflare; exemplos sem valores no repositório | 01-03 |
+| Segredos | Variáveis e segredos do ambiente Cloudflare; exemplos sem valores reais no repositório | 01-06, 01-03 |
 | Publicação | Deploy versionado de Pages e Workers após checagens; rollback à versão anterior e migração de dados compatível | 01-03, 05-02 |
 
-Os comandos são contratos do plano; ainda não existem e serão confirmados quando as tarefas 01-01 a 01-03 criarem o código. `docs/test-plan.md` liga cada verificação à tarefa.
+Os comandos são contratos do plano; ainda não existem e serão confirmados quando as tarefas correspondentes criarem código e configuração. `docs/test-plan.md` liga cada verificação à tarefa.
 
 ## Fases
 
@@ -51,7 +54,10 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 |---|---|---|---|---|---|
 | 01-01 | Criar API FastAPI local, rota de saúde e teste passando | Pedro e Sofia | - | `specs/01-01-api-base.md` | [#1](https://github.com/sinteselabs/Treinamento-Turma2/issues/1) |
 | 01-02 | Criar site React/TS com design system e teste/build passando | Pedro e Sofia | - | `specs/01-02-site-base.md` | [#2](https://github.com/sinteselabs/Treinamento-Turma2/issues/2) |
-| 01-03 | Implantar base Pages/Workers/D1/Queues/Cron e pipeline | Lucas e Calderón | 01-01, 01-02 | `specs/01-03-cloudflare-base.md` | [#3](https://github.com/sinteselabs/Treinamento-Turma2/issues/3) |
+| 01-03 | Implantar prévia Pages/Worker e CI da aplicação | Lucas e Calderón | 01-01, 01-02, 01-04, 01-05, 01-06 | `specs/01-03-cloudflare-base.md` | [#3](https://github.com/sinteselabs/Treinamento-Turma2/issues/3) |
+| 01-04 | Criar CI documental Blueprint informativo | Lucas e Calderón | - | `specs/01-04-blueprint-check.md` | [#21](https://github.com/sinteselabs/Treinamento-Turma2/issues/21) |
+| 01-05 | Criar migração inicial do D1 | Lucas e Calderón | - | `specs/01-05-d1-migracao-inicial.md` | [#22](https://github.com/sinteselabs/Treinamento-Turma2/issues/22) |
+| 01-06 | Declarar configuração Cloudflare D1, Queues, Cron e Workers AI | Lucas e Calderón | - | `specs/01-06-cloudflare-config.md` | [#23](https://github.com/sinteselabs/Treinamento-Turma2/issues/23) |
 | 02-01 | Ler avaliações novas do Google com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-01-google-leitura.md` | [#4](https://github.com/sinteselabs/Treinamento-Turma2/issues/4) |
 | 02-02 | Publicar e confirmar resposta real no Google | Pedro e Sofia | 02-01 | `specs/02-02-google-publicacao.md` | [#5](https://github.com/sinteselabs/Treinamento-Turma2/issues/5) |
 | 02-03 | Ler recomendações novas do Facebook com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-03-facebook-leitura.md` | [#6](https://github.com/sinteselabs/Treinamento-Turma2/issues/6) |

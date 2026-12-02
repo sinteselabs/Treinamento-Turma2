@@ -28,9 +28,9 @@ Os contratos entre `backend/app/api/`, `backend/app/domain/` e `backend/app/adap
 ## Como o código será escrito
 
 - **Stack:** Python/FastAPI e React/TypeScript, por D-002; configuração concreta nas tarefas 01-01 e 01-02.
-- **Formato, lint e testes:** ferramentas e comandos previstos em `docs/plan.md`, confirmados nas tarefas 01-01 a 01-03.
+- **Formato, lint e testes:** ferramentas e comandos previstos em `docs/plan.md`; 01-04 cria CI documental informativo e 01-03 configura as checagens obrigatórias da aplicação após 01-01 e 01-02.
 - **Erros:** preservar o estado real de publicação e expor falhas recuperáveis, conforme `docs/architecture.md`.
-- **Migrações:** mudanças versionadas de D1 serão configuradas em 01-03; não há ferramenta de migração configurada ainda.
+- **Migrações:** a migração inicial versionada pertence a 01-05; 01-03 integra e verifica sua aplicação na prévia. Não há ferramenta de migração configurada ainda.
 - **Branches e revisão:** branch por mudança, revisão cruzada e testes verdes antes da integração, conforme `docs/plan.md`; não há padrão de nome de commit fixado.
 
 ## Não ler por padrão
@@ -49,9 +49,10 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 | API HTTP | `backend/app/api/` | Rotas FastAPI e contratos HTTP | 01-01 · Base local da API FastAPI |
 | Regras de domínio | `backend/app/domain/` | Contas, permissões, avaliações, respostas, automação e IA | 01-01 · Base local da API FastAPI |
 | Site web | `frontend/` | React/TypeScript, design system e telas | 01-02 · Base do site |
-| Adaptadores externos | `backend/app/adapters/` | D1, filas, Workers AI, Google e Meta | 01-03 · Base implantada na Cloudflare |
-| Migrações | `backend/migrations/` | Esquema versionado do D1 | 01-03 · Base implantada na Cloudflare |
+| Adaptadores externos | `backend/app/adapters/` | D1, filas, Workers AI, Google e Meta | 01-03 · Prévia Pages/Worker e integração |
+| Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
 | Testes integrados | `tests/` | Contratos, integrações e jornadas entre módulos | 01-01 · Base local da API FastAPI |
-| Configuração de deploy | `backend/wrangler.jsonc` | Worker, D1, filas, Cron e ambientes | 01-03 · Base implantada na Cloudflare |
-| Pipeline | `.github/workflows/` | Checagens de PR e deploy | 01-03 · Base implantada na Cloudflare |
+| Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings D1, Queues, Cron, Workers AI e exemplo sem segredos | 01-06 · Configuração declarativa |
+| CI documental | `.github/workflows/blueprint-check.yml` | Checagem Blueprint inicialmente informativa | 01-04 · CI documental |
+| CI e deploy da aplicação | `.github/workflows/` | Testes, tipos, lint, build e publicação após integração | 01-03 · Prévia Pages/Worker |
 <!-- /blueprint:planned -->
