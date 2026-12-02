@@ -2,7 +2,7 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** A primeira entrega exige publicação automática real nos dois canais. Este plano liga as decisões D-001 a D-005, os casos de falha F-01 a F-07 e as qualidades Q-01 a Q-09 da arquitetura a verificações concretas. As tarefas responsáveis serão preenchidas no plano de execução.
+> **Em resumo:** A primeira entrega exige publicação automática real nos dois canais. Este plano liga as decisões D-001 a D-005, os casos de falha F-01 a F-07 e as qualidades Q-01 a Q-09 da arquitetura a verificações concretas. As tarefas responsáveis estão ligadas ao plano de execução; T-024 a T-026 verificam as entregas independentes da antiga 01-03.
 
 ## A verificar
 
@@ -31,3 +31,6 @@
 | T-021 | A arquitetura mantém isolamento e desempenho sob crescimento simulado e identifica quando ampliar banco e execução. | Carga | Q-08 | 05-01 | Crescer comércios/avaliações em cenário de teste, medir tamanho D1, CPU, fila, erros e atraso. | A fazer |
 | T-022 | Retenção, exclusão e redução do payload enviado à IA seguem a política final. | Privacidade | Q-09 | 04-03 | Conferir contagem de prazo, exclusão, logs e conteúdo de requisições à IA. | A fazer |
 | T-023 | AI-01 produz respostas pertinentes para avaliações normais e bloqueia instruções maliciosas, ofensas, recusas, saídas vazias ou inválidas antes da publicação. | Avaliação de IA | AI-01 | 04-01 | Executar os cinco exemplos de `docs/ai-features.md`, conferir tom e conteúdo, e repetir após troca de modelo ou instrução. | A fazer |
+| T-024 | CI documental Blueprint produz resultado legível em PR sem bloquear integração inicialmente. | Workflow | Blueprint, issue #3 | 01-04 | Executar PR de teste válido e com falha documental controlada; verificar relatório e caráter informativo. | A fazer |
+| T-025 | Migração inicial D1 cria esquema alinhado ao modelo e preserva vínculos por comércio. | Integração de dados | D-003, D-004 | 01-05 | Aplicar em D1 local vazio, inspecionar esquema/restrições e exercitar IDs de comércios distintos e duplicatas. | A fazer |
+| T-026 | Configuração declarativa Cloudflare é válida e não contém segredos. | Configuração | D-003, D-005 | 01-06 | Validar sintaxe, bindings e separação de ambientes; inspecionar exemplo e ausência de IDs/credenciais reais. | A fazer |
