@@ -1,6 +1,6 @@
 # Configuração declarativa Cloudflare
 
-**Fase:** 1 · Base · **Situação:** em revisão · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#23](https://github.com/sinteselabs/Treinamento-Turma2/issues/23)
+**Fase:** 1 · Base · **Situação:** concluída · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#23](https://github.com/sinteselabs/Treinamento-Turma2/issues/23)
 
 ## O que faz
 
