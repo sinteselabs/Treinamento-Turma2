@@ -158,3 +158,160 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_connections_active_external
 
 CREATE INDEX IF NOT EXISTS idx_channel_connections_sync
     ON channel_connections (status, last_sync_at);
+
+-- ----------------------------------------------------------------------------
+-- 5. Avaliações recebidas após a conexão (docs/data-model.md,
+--    docs/data-classification.md, D-004, D-006, FR-05, Q-04, T-025)
+--    * Dados pessoais: `author_name`, `author_external_id` e `review_text`
+--      podem identificar pessoas. `author_name` e `author_external_id` ficam
+--      no Mesa10 para histórico/recorrência e NUNCA seguem para a IA (D-004).
+--    * Campos não fornecidos pelo canal ficam NULL (não são inventados).
+--    * `rating` (1..5, ex. Google) e `recommendation_type` (ex. Facebook) são
+--      opcionais para acomodar ambos os canais sem forçar conversão artificial.
+--    * POLÍTICA EM ABERTO (retenção ~3 anos, D-004 / 04-03): o marco inicial
+--      da contagem, o prazo exato por categoria, a rotina de expiração e a
+--      exclusão em backups continuam abertos; `retention_expires_at` permanece
+--      NULL até que a política seja fechada e aplicada em 04-03.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS reviews (
+    id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
+    commerce_id TEXT NOT NULL REFERENCES commerces (id) ON DELETE RESTRICT,
+    channel_connection_id TEXT NOT NULL,
+    channel TEXT NOT NULL CHECK (channel IN ('google', 'facebook')),
+    external_review_id TEXT NOT NULL CHECK (length(trim(external_review_id)) > 0),
+    author_name TEXT,
+    author_external_id TEXT,
+    rating INTEGER CHECK (rating IS NULL OR (rating BETWEEN 1 AND 5)),
+    recommendation_type TEXT
+        CHECK (recommendation_type IS NULL OR recommendation_type IN ('positive', 'negative')),
+    review_text TEXT,
+    published_at TEXT,
+    received_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    retention_expires_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (commerce_id, id),
+    UNIQUE (commerce_id, id, channel),
+    UNIQUE (commerce_id, channel, external_review_id),
+    FOREIGN KEY (commerce_id, channel_connection_id, channel)
+        REFERENCES channel_connections (commerce_id, id, channel) ON DELETE RESTRICT
+);
+
+-- Paginação por comércio e data de recebimento (Q-04 / NFR-04).
+CREATE INDEX IF NOT EXISTS idx_reviews_commerce_received
+    ON reviews (commerce_id, received_at DESC, id);
+
+-- Reconhecimento de avaliações repetidas do mesmo autor com ID confiável (D-004).
+CREATE INDEX IF NOT EXISTS idx_reviews_commerce_author
+    ON reviews (commerce_id, channel, author_external_id)
+    WHERE author_external_id IS NOT NULL;
+
+-- Apoio futuro à rotina de expiração (04-03) sem fixar cálculo silencioso agora.
+CREATE INDEX IF NOT EXISTS idx_reviews_retention_expires
+    ON reviews (retention_expires_at)
+    WHERE retention_expires_at IS NOT NULL;
+
+-- ----------------------------------------------------------------------------
+-- 6. Respostas às avaliações (docs/data-model.md, docs/architecture.md UC-03/
+--    UC-04, F-03, F-05, T-009, T-011, D-001, D-004, D-006)
+--    * Toda resposta pertence a uma avaliação do MESMO comércio (FK composta).
+--    * `version` viabiliza controle otimista de concorrência (F-05, T-011).
+--    * Valores de `status` padronizados em inglês conforme D-006 (equivalentes
+--      na interface pt-BR / UC-03: pending=pendente, generating=gerando,
+--      validating=validando, ready=pronta, publishing=publicando,
+--      published=publicada, temporary_failure=falha temporária,
+--      blocked=bloqueada, uncertain_result=resultado incerto, deleted=apagada).
+--    * Texto vazio nunca pode avançar para validação ou publicação.
+--    * `status = 'published'` exige `published_at` preenchido (nunca declarar
+--      publicação sem confirmação real do canal — D-001, UC-03).
+--    * `UNIQUE (commerce_id, id)` mantém chave composta pronta para migrações
+--      incrementais (ex.: `automation_tasks` em 04-02).
+--    * POLÍTICA EM ABERTO: retenção de histórico de respostas, edição/exclusão
+--      externa na Meta (D-001 / 02-04) e efeito de exclusão local sobre cópia
+--      externa (03-05 / 04-03). Exclusão local não remove resposta já pública
+--      no canal por padrão (D-004).
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS responses (
+    id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
+    commerce_id TEXT NOT NULL REFERENCES commerces (id) ON DELETE RESTRICT,
+    review_id TEXT NOT NULL,
+    channel TEXT NOT NULL CHECK (channel IN ('google', 'facebook')),
+    body TEXT CHECK (body IS NULL OR length(trim(body)) > 0),
+    origin TEXT NOT NULL CHECK (origin IN ('ai', 'human', 'ai_edited')),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN (
+            'pending',
+            'generating',
+            'validating',
+            'ready',
+            'publishing',
+            'published',
+            'temporary_failure',
+            'blocked',
+            'uncertain_result',
+            'deleted'
+        )),
+    version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+    external_reply_id TEXT,
+    author_member_id TEXT,
+    tone TEXT,
+    ai_model TEXT,
+    last_error_code TEXT,
+    published_at TEXT,
+    deleted_at TEXT,
+    retention_expires_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    CHECK (
+        status NOT IN ('validating', 'ready', 'publishing', 'published', 'uncertain_result')
+        OR (body IS NOT NULL AND length(trim(body)) > 0)
+    ),
+    CHECK (status <> 'published' OR published_at IS NOT NULL),
+    CHECK (status <> 'deleted' OR deleted_at IS NOT NULL),
+    UNIQUE (commerce_id, id),
+    FOREIGN KEY (commerce_id, review_id, channel)
+        REFERENCES reviews (commerce_id, id, channel) ON DELETE RESTRICT,
+    FOREIGN KEY (commerce_id, author_member_id)
+        REFERENCES members (commerce_id, id) ON DELETE RESTRICT
+);
+
+-- Impede publicação duplicada ou concorrente para a mesma avaliação
+-- (docs/data-model.md, F-03, F-04, T-009, T-010, D-005).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_responses_one_published_per_review
+    ON responses (commerce_id, review_id)
+    WHERE status IN ('publishing', 'published', 'uncertain_result');
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_responses_external_reply_unique
+    ON responses (commerce_id, channel, external_reply_id)
+    WHERE external_reply_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_responses_commerce_review
+    ON responses (commerce_id, review_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_responses_retention_expires
+    ON responses (retention_expires_at)
+    WHERE retention_expires_at IS NOT NULL;
+
+-- ----------------------------------------------------------------------------
+-- 7. Configuração de automação por comércio (docs/data-model.md, FR-11, FR-13,
+--    D-006, 03-06)
+--    * Uma configuração por comércio, desligada por padrão (`enabled = 0`).
+--    * POLÍTICA EM ABERTO: critérios concretos de seleção de avaliações,
+--      lista de tons permitidos e regras de alteração pós-onboarding ainda
+--      dependem de validação com Erick (03-06). `selection_criteria_json`
+--      preserva o contrato versionado sem fixar critérios não aprovados.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS automation_configs (
+    id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
+    commerce_id TEXT NOT NULL UNIQUE REFERENCES commerces (id) ON DELETE RESTRICT,
+    enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
+    selection_criteria_json TEXT NOT NULL DEFAULT '{}'
+        CHECK (json_valid(selection_criteria_json)),
+    default_tone TEXT,
+    config_version INTEGER NOT NULL DEFAULT 1 CHECK (config_version >= 1),
+    updated_by_member_id TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    FOREIGN KEY (commerce_id, updated_by_member_id)
+        REFERENCES members (commerce_id, id) ON DELETE RESTRICT
+);
