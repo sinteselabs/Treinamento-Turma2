@@ -1,0 +1,119 @@
+# Tarefa: 01-04 · CI documental Blueprint informativo (Issue #21 · Teste T-024)
+#
+# Propósito:
+#   Executar a checagem documental do Blueprint em cada Pull Request e publicar
+#   a saída completa de forma legível no resumo do job ($GITHUB_STEP_SUMMARY).
+#
+# Escopo:
+#   Leitura do repositório inteiro em modo somente leitura (.blueprint/, docs/,
+#   AGENTS.md e caminhos referenciados). Não executa pytest, testes frontend,
+#   tipos, lint, build ou deploy (escopo da tarefa 01-03).
+#
+# Segurança:
+#   Permissões mínimas (contents: read) e nenhum segredo configurado.
+#
+# Caráter informativo:
+#   O passo de verificação usa continue-on-error: true para deixar eventuais
+#   falhas documentais claramente visíveis (aviso na anotação, resultado do
+#   passo e resumo completo) sem bloquear o merge nesta etapa.
+#   A promoção desta checagem para obrigatória exige revisão posterior da equipe
+#   (remover continue-on-error: true e configurar proteção de branch).
+
+name: Blueprint Check (Informativo)
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blueprint-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  blueprint-check:
+    name: Blueprint check (01-04 · T-024 · informativo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Executar blueprintlabs@0.4.1 check (informativo · T-024)
+        id: blueprint_check
+        # Mantido como informativo nesta etapa (01-04 / T-024); promoção a
+        # obrigatório exige revisão posterior da equipe.
+        continue-on-error: true
+        shell: bash
+        run: |
+          log_file="${RUNNER_TEMP:-/tmp}/blueprint-check.log"
+
+          set +e
+          npx --yes blueprintlabs@0.4.1 check > "${log_file}" 2>&1
+          exit_code=$?
+          set -e
+
+          cat "${log_file}"
+          echo "exit_code=${exit_code}" >> "${GITHUB_OUTPUT}"
+
+          if [ "${exit_code}" -eq 1 ]; then
+            echo "::warning title=Blueprint check informativo (01-04 / #21 / T-024)::Foram encontrados problemas documentais. Esta checagem é informativa e não bloqueia o merge; consulte o resumo do job para a saída completa."
+          elif [ "${exit_code}" -ne 0 ]; then
+            echo "::warning title=Blueprint check informativo (01-04 / #21 / T-024)::Falha ao executar npx --yes blueprintlabs@0.4.1 check (código de saída ${exit_code}). Esta checagem é informativa e não bloqueia o merge."
+          fi
+
+          exit "${exit_code}"
+
+      - name: Publicar resumo no GitHub Step Summary (T-024)
+        if: always()
+        shell: bash
+        env:
+          CHECK_EXIT_CODE: ${{ steps.blueprint_check.outputs.exit_code }}
+        run: |
+          log_file="${RUNNER_TEMP:-/tmp}/blueprint-check.log"
+          exit_code="${CHECK_EXIT_CODE:-desconhecido}"
+
+          case "${exit_code}" in
+            0)
+              status_text="Aprovado — nenhum problema documental encontrado (código de saída 0)."
+              ;;
+            1)
+              status_text="Atenção — problemas documentais encontrados (código de saída 1). Checagem informativa: não bloqueia o merge."
+              ;;
+            *)
+              status_text="Atenção — não foi possível concluir a checagem normalmente (código de saída ${exit_code}). Checagem informativa: não bloqueia o merge."
+              ;;
+          esac
+
+          {
+            echo "## Blueprint Check (Informativo) — Tarefa 01-04 · T-024"
+            echo ""
+            echo "**Resultado:** ${status_text}"
+            echo ""
+            echo "| Campo | Valor |"
+            echo "|---|---|"
+            echo "| Tarefa / Issue | \`01-04\` · [#21](https://github.com/sinteselabs/Treinamento-Turma2/issues/21) |"
+            echo "| Teste do plano | \`T-024\` |"
+            echo "| Comando e versão | \`npx --yes blueprintlabs@0.4.1 check\` |"
+            echo "| Escopo | Leitura do repositório inteiro (\`.blueprint/\`, \`docs/\`, \`AGENTS.md\` e caminhos referenciados) |"
+            echo "| Permissões | \`contents: read\` (sem segredos) |"
+            echo "| Caráter | Informativo (\`continue-on-error: true\`); promoção a obrigatório exige revisão posterior |"
+            echo ""
+            echo "### Saída completa"
+            echo ""
+            echo '````text'
+            if [ -s "${log_file}" ]; then
+              cat "${log_file}"
+            else
+              echo "(nenhuma saída capturada)"
+            fi
+            echo '````'
+            echo ""
+            echo "> **Limite:** esta checagem valida a integridade documental do Blueprint. Testes, tipos, lint, build e deploy da aplicação pertencem à tarefa \`01-03\`."
+          } >> "${GITHUB_STEP_SUMMARY}"
