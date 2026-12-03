@@ -1,6 +1,6 @@
 # Migração inicial do D1
 
-**Fase:** 1 · Base · **Situação:** em revisão · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#22](https://github.com/sinteselabs/Treinamento-Turma2/issues/22)
+**Fase:** 1 · Base · **Situação:** concluída · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#22](https://github.com/sinteselabs/Treinamento-Turma2/issues/22)
 
 ## O que faz
 
