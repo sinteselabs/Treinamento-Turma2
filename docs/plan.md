@@ -2,7 +2,7 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** 5 fases e 21 tarefas pequenas: base executável, prova real de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. A primeira entrega exige publicação automática comprovada nos dois canais (D-001).
+> **Em resumo:** 5 fases e 22 tarefas pequenas: base executável, prova real de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. A primeira entrega exige publicação automática comprovada nos dois canais (D-001).
 
 ## Como o trabalho avança
 
@@ -33,7 +33,7 @@
 | Migrações D1 | Esquema inicial versionado e validado em banco descartável | 01-05 |
 | Configuração Cloudflare | Bindings D1, Queues, Cron e Workers AI, com exemplo sem segredos | 01-06 |
 | Ambientes | Local, prévia isolada e piloto Cloudflare Free; produção real somente após D-001 e política de dados | 01-03, 05-02 |
-| Segredos | Variáveis e segredos do ambiente Cloudflare; exemplos sem valores reais no repositório | 01-06, 01-03 |
+| Segredos | Variáveis e segredos do ambiente Cloudflare; exemplos sem valores reais no repositório; proteção de arquivos locais e logs OAuth antes de uso real | 01-06, 01-07, 01-03 |
 | Publicação | Deploy versionado de Pages e Workers após checagens; rollback à versão anterior e migração de dados compatível | 01-03, 05-02 |
 
 Os comandos são contratos do plano; ainda não existem e serão confirmados quando as tarefas correspondentes criarem código e configuração. `docs/test-plan.md` liga cada verificação à tarefa.
@@ -58,6 +58,7 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 | 01-04 | Criar CI documental Blueprint informativo | Lucas e Calderón | - | `specs/01-04-blueprint-check.md` | [#21](https://github.com/sinteselabs/Treinamento-Turma2/issues/21) |
 | 01-05 | Criar migração inicial do D1 | Lucas e Calderón | - | `specs/01-05-d1-migracao-inicial.md` | [#22](https://github.com/sinteselabs/Treinamento-Turma2/issues/22) |
 | 01-06 | Declarar configuração Cloudflare D1, Queues, Cron e Workers AI | Lucas e Calderón | - | `specs/01-06-cloudflare-config.md` | [#23](https://github.com/sinteselabs/Treinamento-Turma2/issues/23) |
+| 01-07 | Proteger segredos locais e callbacks OAuth antes da implantação | Calderón e Lucas | 01-06; antes de credenciais ou OAuth reais | `specs/01-07-segredos-oauth.md` | [#28](https://github.com/sinteselabs/Treinamento-Turma2/issues/28) |
 | 02-01 | Ler avaliações novas do Google com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-01-google-leitura.md` | [#4](https://github.com/sinteselabs/Treinamento-Turma2/issues/4) |
 | 02-02 | Publicar e confirmar resposta real no Google | Pedro e Sofia | 02-01 | `specs/02-02-google-publicacao.md` | [#5](https://github.com/sinteselabs/Treinamento-Turma2/issues/5) |
 | 02-03 | Ler recomendações novas do Facebook com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-03-facebook-leitura.md` | [#6](https://github.com/sinteselabs/Treinamento-Turma2/issues/6) |
