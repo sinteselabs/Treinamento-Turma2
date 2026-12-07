@@ -8,8 +8,8 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-11-20T15:30:15Z
-updated_by: Codex
+updated: 2026-12-03T11:38:36Z
+updated_by: Antigravity
 ---
 
 # Project state
@@ -250,6 +250,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D-003 · Hospedagem do piloto na Cloudflare · decided
 - D-004 · Retenção e envio reduzido de dados à IA · decided
 - D-005 · Piloto gratuito na Cloudflare com caminho de expansão · decided
+- D-006 · Identificadores técnicos em inglês com interface e documentação em português · decided
 
 ## Open points
 

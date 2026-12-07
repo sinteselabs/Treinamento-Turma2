@@ -51,3 +51,13 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Fontes:** páginas oficiais de preços e limites de Cloudflare, Neon e Supabase lidas em 2026-11-20; comparação e plano de escala em `docs/research.md`.
 - **Situação:** decided
 - **A testar:** implantar FastAPI, autenticação, D1, fila, mascaramento, guardrails e chamadas externas em Workers Free e medir CPU; aferir consumo de armazenamento, operações de fila e Neurons da IA; comprovar recuperação após 24 horas e publicação real nos dois canais. Se limites gratuitos impedirem D-001, trazer a decisão de custo de volta antes de contratar plano pago.
+
+## D-006 · Identificadores técnicos em inglês com interface e documentação em português
+
+- **Decisão:** usar inglês (`snake_case` no banco e contratos JSON) para nomes de tabelas, colunas, valores de `status`/enums, código-fonte e contratos da API do Mesa10, mantendo a interface do usuário (rótulos, mensagens e formatação) e a documentação do projeto em português (`pt-BR`).
+- **Motivo:** a pessoa escolheu a opção recomendada para manter consistência com Python/FastAPI, TypeScript e SQL, evitar mistura de idiomas entre as duas frentes (Pedro/Sofia e Calderón/Lucas) e desacoplar o texto exibido ao comerciante das chaves técnicas persistidas.
+- **Alternativas:** adotar português em todo o banco e API aproximaria os nomes dos documentos de produto, mas geraria mistura com convenções das bibliotecas; manter inglês na estrutura e português apenas nos valores de `status` criaria inconsistência de idioma dentro das mesmas tabelas.
+- **Decidido por:** Lucas (pessoa responsável nesta sessão, aceitando a recomendação) · **Data:** 2026-12-03
+- **Fontes:** revisão da migração inicial D1 (`01-05`) frente a `docs/data-model.md`, `docs/architecture.md` e critérios da equipe em `.blueprint/state.md`.
+- **Situação:** decided
+- **A testar:** conferir na revisão das migrações D1 (`01-05` e migrações incrementais futuras) e dos contratos HTTP/UI que todos os identificadores e valores de `status` no banco e na API estão em inglês, com tradução para `pt-BR` na interface.
