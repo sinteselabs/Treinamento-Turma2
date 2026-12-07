@@ -2,7 +2,7 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** A primeira entrega exige publicação automática real nos dois canais. Este plano liga as decisões D-001 a D-005, os casos de falha F-01 a F-07 e as qualidades Q-01 a Q-09 da arquitetura a verificações concretas. As tarefas responsáveis estão ligadas ao plano de execução; T-024 a T-026 verificam as entregas independentes da antiga 01-03.
+> **Em resumo:** A primeira entrega exige publicação automática real nos dois canais. Este plano liga as decisões D-001 a D-005, os casos de falha F-01 a F-07 e as qualidades Q-01 a Q-09 da arquitetura a verificações concretas. As tarefas responsáveis estão ligadas ao plano de execução; T-024 a T-026 verificam as entregas independentes da antiga 01-03; T-027 cobre a proteção de segredos locais e callbacks OAuth da 01-07.
 
 ## A verificar
 
@@ -34,3 +34,4 @@
 | T-024 | CI documental Blueprint produz resultado legível em PR sem bloquear integração inicialmente. | Workflow | Blueprint, issue #3 | 01-04 | Executar PR de teste válido e com falha documental controlada; verificar relatório e caráter informativo. | A fazer |
 | T-025 | Migração inicial D1 cria esquema alinhado ao modelo e preserva vínculos por comércio. | Integração de dados | D-003, D-004 | 01-05 | Aplicar em D1 local vazio, inspecionar esquema/restrições e exercitar IDs de comércios distintos e duplicatas. | A fazer |
 | T-026 | Configuração declarativa Cloudflare é válida e não contém segredos. | Configuração | D-003, D-005 | 01-06 | Validar sintaxe, bindings e separação de ambientes; inspecionar exemplo e ausência de IDs/credenciais reais. | A fazer |
+| T-027 | Arquivos locais com segredos não entram no Git e parâmetros OAuth não persistem em logs/traces do Worker. | Configuração e segurança | D-003, D-004, D-005; issue #28 | 01-07 | Conferir git check-ignore e git ls-files; validar schema/CLI do Wrangler e testar callback fictícia com code/state, inspecionando logs/traces ou a captura desativada. | A fazer |
