@@ -1,0 +1,63 @@
+/* Tokens da Síntese Labs, consultados em docs/design-system/tokens. */
+:root {
+  color-scheme: dark;
+  --background: #11100f;
+  --foreground: #f6f4ef;
+  --card: #232329;
+  --border: #4a4750;
+  --ring: #b657fe;
+  --radius: 0.625rem;
+  --space-4: 1rem;
+  --space-8: 2rem;
+  --space-16: 4rem;
+  --font-sans: Calibri, Carlito, ui-sans-serif, system-ui, sans-serif;
+  --font-heading: Sora, var(--font-sans);
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 1rem/1.6 var(--font-sans);
+}
+
+.site-header,
+main {
+  width: min(36rem, calc(100% - var(--space-8)));
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.site-header {
+  padding-block: var(--space-4);
+}
+
+a {
+  display: inline-block;
+  padding-block: 0.25rem;
+  color: var(--foreground);
+  text-underline-offset: 0.2em;
+}
+
+main {
+  margin-block: var(--space-16);
+  padding: clamp(var(--space-4), 5vw, var(--space-8));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+main:focus,
+a:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 4px;
+}
+
+h1 {
+  margin: 0;
+  font: 700 clamp(2.25rem, 8vw, 4rem)/1.15 var(--font-heading);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
