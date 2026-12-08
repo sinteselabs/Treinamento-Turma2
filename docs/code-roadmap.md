@@ -1,6 +1,6 @@
 # Mapa do código
 
-> **Em resumo:** ainda não existe código da aplicação. A arquitetura prevê `frontend/` para o site, `backend/` para a API e processamento, e `tests/` para verificações. Cada área passa de planejada a existente na tarefa que a cria.
+> **Em resumo:** a arquitetura organiza `frontend/` para o site, `backend/` para a API e processamento, e `tests/` para verificações. Cada área passa de planejada a existente na tarefa que a cria.
 
 ## Como usar
 
@@ -14,12 +14,12 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
-
-Nenhuma área de código existe ainda; os comandos de teste por área entram aqui quando forem criados.
+| API HTTP | `backend/app/main.py` | FastAPI, rota de saúde e OpenAPI | Alterar o app ou o contrato HTTP. Teste com `uv run pytest` em `backend/`. |
+| Testes da API | `tests/test_api_base.py` | Saúde, OpenAPI e rota inexistente | Alterar a base HTTP |
 
 ## Pontos de entrada
 
-`AGENTS.md` orienta o trabalho; `.blueprint/state.md` indica o estado atual. O servidor e o site serão criados nas tarefas 01-01 e 01-02.
+`AGENTS.md` orienta o trabalho; `.blueprint/state.md` indica o estado atual. A API local inicia em `backend/app/main.py`; o site pertence à tarefa 01-02.
 
 ## Código compartilhado
 
@@ -46,12 +46,10 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
-| API HTTP | `backend/app/api/` | Rotas FastAPI e contratos HTTP | 01-01 · Base local da API FastAPI |
 | Regras de domínio | `backend/app/domain/` | Contas, permissões, avaliações, respostas, automação e IA | 01-01 · Base local da API FastAPI |
 | Site web | `frontend/` | React/TypeScript, design system e telas | 01-02 · Base do site |
 | Adaptadores externos | `backend/app/adapters/` | D1, filas, Workers AI, Google e Meta | 01-03 · Prévia Pages/Worker e integração |
 | Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
-| Testes integrados | `tests/` | Contratos, integrações e jornadas entre módulos | 01-01 · Base local da API FastAPI |
 | Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings D1, Queues, Cron, Workers AI e exemplo sem segredos | 01-06 · Configuração declarativa |
 | CI documental | `.github/workflows/blueprint-check.yml` | Checagem Blueprint inicialmente informativa | 01-04 · CI documental |
 | CI e deploy da aplicação | `.github/workflows/` | Testes, tipos, lint, build e publicação após integração | 01-03 · Prévia Pages/Worker |
