@@ -1,6 +1,6 @@
 # 01-07 · Proteger segredos locais e callbacks OAuth antes da implantação
 
-**Fase:** 1 · Base · **Situação:** planejada · **Precisa de:** 01-06 · **Issue:** [#28](https://github.com/sinteselabs/Treinamento-Turma2/issues/28)
+**Fase:** 1 · Base · **Situação:** implementada em branch; revisão pendente · **Precisa de:** 01-06 · **Issue:** [#28](https://github.com/sinteselabs/Treinamento-Turma2/issues/28)
 
 ## O que faz
 
@@ -12,9 +12,9 @@ Não implanta recursos Cloudflare, não cria credenciais, não muda o fluxo OAut
 
 ## Concluída quando
 
-- [ ] O .gitignore exclui backend/.env, backend/.env.*, backend/.dev.vars, backend/.dev.vars.* e backend/.wrangler/, preservando backend/.env.example; nenhum arquivo com segredo real está rastreado.
-- [ ] A configuração de observabilidade aceita pelo Wrangler usado no projeto impede a persistência de code, state e outros parâmetros das callbacks OAuth em logs e traces. Se a remoção da query string não for suportada, a captura correspondente fica desativada até solução validada.
-- [ ] O comportamento é demonstrado com parâmetros fictícios; comandos e resultados ficam registrados na seção de entrega desta spec.
+- [x] O .gitignore exclui backend/.env, backend/.env.*, backend/.dev.vars, backend/.dev.vars.* e backend/.wrangler/, preservando backend/.env.example; nenhum arquivo com segredo real está rastreado.
+- [x] A configuração de observabilidade aceita pelo Wrangler usado no projeto impede a persistência de code, state e outros parâmetros das callbacks OAuth em logs e traces. A captura ficou desativada até teste remoto da redação de query strings.
+- [x] A alternativa de captura desativada foi comprovada por configuração aceita pelo Wrangler; comandos e resultados ficam registrados abaixo. Nenhuma callback foi enviada a um Worker implantado nesta entrega.
 
 ## Ordem e dependências
 
@@ -28,7 +28,7 @@ A proteção do Git deve estar aplicada **antes de criar arquivos locais com seg
 
 ## Onde no código
 
-.gitignore, backend/wrangler.jsonc e, se necessário, docs/playbooks/ia-cloudflare.md. A presente entrega é somente a especificação; a implementação ocorrerá em PR próprio da issue #28.
+`.gitignore`, `backend/wrangler.jsonc` e `docs/playbooks/ia-cloudflare.md`. A implementação pertence ao PR da issue #28.
 
 ## Testes
 
@@ -45,3 +45,14 @@ Issue #28, revisão do PR #27, D-003, D-004, D-005 e T-026. A 01-03 continua res
 ## Resultado da entrega
 
 **2026-12-07 — planejamento:** esta spec, o vínculo no plano e T-027 foram propostos em PR documental. Nenhuma regra de Git ou configuração de Worker foi alterada nesta entrega. A validação de runtime e o teste de callback permanecem não verificados até a implementação da issue #28.
+
+**2026-12-08 — implementação:** `.gitignore` passou a ignorar os arquivos locais de credenciais e o cache do Wrangler, com exceção explícita para `.env.example`. `backend/wrangler.jsonc` desliga observabilidade, logs persistidos, logs de invocação e traces nos ambientes raiz, `preview` e `pilot` (configuração herdada). `redact_query_string: true` fica preparado para uma futura habilitação, sujeita a teste remoto com parâmetros fictícios. O playbook documenta a verificação antes de OAuth real.
+
+**Comandos e resultados observados:**
+
+- `git check-ignore -v --no-index backend/.env backend/.env.preview backend/.dev.vars backend/.dev.vars.preview backend/.wrangler/teste`: os cinco caminhos foram ignorados pelas regras esperadas. `git check-ignore --no-index backend/.env.example` retornou 1 (não ignorado). `git ls-files backend/.env backend/.env.* backend/.dev.vars backend/.dev.vars.* backend/.wrangler/**` listou apenas `backend/.env.example`; nenhum segredo real rastreado foi encontrado.
+- Em `backend/`, `npx --yes wrangler@4.171.1 deploy --dry-run --env preview --outdir .wrangler/issue-28-preview` e o mesmo comando com `pilot` passaram (código 0); `deploy --dry-run --outdir .wrangler/issue-28-local` passou para a configuração raiz, com o aviso esperado de ambiente não especificado. Nenhum deploy remoto foi feito. O `dry-run` aceitou `redact_query_string`, `persist` e os campos que desativam logs e traces.
+- Para T-027, a alternativa segura é a captura desligada. A configuração aceita pelo Wrangler mostra `observability.enabled: false`, `logs.enabled: false`, `logs.invocation_logs: false`, `logs.persist: false`, `traces.enabled: false` e `traces.persist: false`. O caso `?code=TESTE&state=TESTE` não foi enviado a um Worker remoto porque a 01-03 ainda não provisionou a prévia. Antes de reativar a captura ou implantar OAuth real, repetir esse caso fictício num Worker isolado e inspecionar logs/traces persistidos.
+- `npx --yes blueprintlabs check` passou: todas as verificações aplicáveis retornaram `ok`; uma verificação de decisão substituída foi ignorada por não haver tal decisão. Esta checagem é informativa pela 01-04.
+
+**Riscos e limites:** o `dry-run` confirma aceitação da configuração, não o comportamento remoto da Cloudflare. Logs/traces do Worker ficam indisponíveis para medir T-003/T-020; usar métricas sem URL até a prova remota. Um log escrito explicitamente pela aplicação com URL ou token ainda exigirá revisão nas tarefas de OAuth. A revisão por outra pessoa e o pipeline do PR continuam pendentes.
