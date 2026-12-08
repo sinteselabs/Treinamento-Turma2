@@ -4,7 +4,7 @@ import plugin from '@typescript-eslint/eslint-plugin'
 
 export default [
   {
-    files: ['src/**/*.{jsx,tsx}'],
+    files: ['src/**/*.{js,jsx,ts,tsx}'],
     languageOptions: { parser },
     plugins: { '@typescript-eslint': plugin },
     rules: {
