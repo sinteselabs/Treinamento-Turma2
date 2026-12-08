@@ -16,10 +16,11 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
 | API HTTP | `backend/app/main.py` | FastAPI, rota de saúde e OpenAPI | Alterar o app ou o contrato HTTP. Teste com `uv run pytest` em `backend/`. |
 | Testes da API | `tests/test_api_base.py` | Saúde, OpenAPI e rota inexistente | Alterar a base HTTP |
+| Site web | `frontend/` | React/TypeScript, Vite, tela inicial em pt-BR e tokens do design system | Alterar a interface. Teste com `npm run test` em `frontend/`. |
 
 ## Pontos de entrada
 
-`AGENTS.md` orienta o trabalho; `.blueprint/state.md` indica o estado atual. A API local inicia em `backend/app/main.py`; o site pertence à tarefa 01-02.
+`AGENTS.md` orienta o trabalho; `.blueprint/state.md` indica o estado atual. A API local inicia em `backend/app/main.py`; o site local inicia em `frontend/index.html`.
 
 ## Código compartilhado
 
@@ -47,7 +48,6 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
 | Regras de domínio | `backend/app/domain/` | Contas, permissões, avaliações, respostas, automação e IA | 01-01 · Base local da API FastAPI |
-| Site web | `frontend/` | React/TypeScript, design system e telas | 01-02 · Base do site |
 | Adaptadores externos | `backend/app/adapters/` | D1, filas, Workers AI, Google e Meta | 01-03 · Prévia Pages/Worker e integração |
 | Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
 | Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings D1, Queues, Cron, Workers AI e exemplo sem segredos | 01-06 · Configuração declarativa |
