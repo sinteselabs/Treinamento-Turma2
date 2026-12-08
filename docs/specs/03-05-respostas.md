@@ -1,6 +1,6 @@
 # Respostas manuais, edição e exclusão
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-02, 03-04, 02-02, 02-04 · **Issue:** [#12](https://github.com/sinteselabs/Treinamento-Turma2/issues/12)
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-02, 03-04, 02-02, 02-04 · **Issue:** [#12](https://github.com/sinteselabs/Treinamento-Turma2/issues/12)
 
 ## O que faz
 
