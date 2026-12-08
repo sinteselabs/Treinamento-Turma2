@@ -17,6 +17,7 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | API HTTP | `backend/app/main.py` | FastAPI, rota de saúde e OpenAPI | Alterar o app ou o contrato HTTP. Teste com `uv run pytest` em `backend/`. |
 | Testes da API | `tests/test_api_base.py` | Saúde, OpenAPI e rota inexistente | Alterar a base HTTP |
 | Site web | `frontend/` | React/TypeScript, Vite, tela inicial em pt-BR e tokens do design system | Alterar a interface. Teste com `npm run test` em `frontend/`. |
+| Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings e observabilidade; arquivos locais de segredos são ignorados por `.gitignore` | 01-06 ou 01-07. Validar com `wrangler deploy --dry-run` em `backend/`. |
 
 ## Pontos de entrada
 
@@ -50,7 +51,6 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 | Regras de domínio | `backend/app/domain/` | Contas, permissões, avaliações, respostas, automação e IA | 01-01 · Base local da API FastAPI |
 | Adaptadores externos | `backend/app/adapters/` | D1, filas, Workers AI, Google e Meta | 01-03 · Prévia Pages/Worker e integração |
 | Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
-| Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings D1, Queues, Cron, Workers AI e exemplo sem segredos | 01-06 · Configuração declarativa |
 | CI documental | `.github/workflows/blueprint-check.yml` | Checagem Blueprint inicialmente informativa | 01-04 · CI documental |
 | CI e deploy da aplicação | `.github/workflows/` | Testes, tipos, lint, build e publicação após integração | 01-03 · Prévia Pages/Worker |
 <!-- /blueprint:planned -->

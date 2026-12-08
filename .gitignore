@@ -1,1 +1,9 @@
 .claude/
+
+# T-027 · Segredos locais do backend (D-004).
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
+/backend/.dev.vars
+/backend/.dev.vars.*
+/backend/.wrangler/
