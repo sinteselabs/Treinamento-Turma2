@@ -36,9 +36,9 @@ D-002, D-003, D-005.
 ## Resultado da entrega
 
 - `app.main:app` usa FastAPI por D-002. `GET /health` expõe `{"status":"ok"}` e entra no OpenAPI padrão. Os três testes cobrem a base local citada pela spec em T-003.
-- A configuração usa Python 3.12 ou posterior e separa HTTPX e pytest no grupo de desenvolvimento. O pytest descobre `../tests` a partir de `backend/`.
+- A configuração usa Python 3.12 ou posterior e mantém FastAPI nas dependências de runtime e instala HTTPX, pytest e Uvicorn pelo grupo de desenvolvimento. O pytest descobre `../tests` a partir de `backend/`.
 - Comece a revisão por `backend/pyproject.toml:5`, onde estão as dependências cuja compatibilidade com Pyodide ainda precisa ser demonstrada, e por `backend/app/main.py:7`, onde está o contrato HTTP.
-- O lock foi gerado com `uv lock --offline` após preparar o cache de dependências. A revisão do diff pelo Playmaker conferiu o escopo, o contrato HTTP e a cobertura de testes. A aprovação da equipe fica no PR.
+- O lock foi atualizado com `uv lock` e passou em `uv lock --check`. A instalação com `--no-dev` incluiu FastAPI e deixou o Uvicorn de fora. A revisão do diff pelo Playmaker conferiu o escopo, o contrato HTTP e a cobertura de testes. A aprovação da equipe fica no PR.
 - A verificação em Cloudflare Workers e o CI obrigatório da aplicação ficam para 01-03. A checagem Blueprint informativa aponta os caminhos ausentes `frontend/` e `.claude/skills/`, também ausentes em `main`.
 
 ## Como testar
