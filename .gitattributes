@@ -1,0 +1,6 @@
+# Padroniza fim de linha LF entre Windows, macOS e Linux (01-03).
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.ico binary

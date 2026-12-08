@@ -6,6 +6,7 @@ dependencies = ["fastapi"]
 
 [dependency-groups]
 dev = ["httpx", "pytest", "uvicorn"]
+worker = ["workers-py", "workers-runtime-sdk"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

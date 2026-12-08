@@ -1,0 +1,20 @@
+// Mesa10 · Configuração Cloudflare Pages/Workers Static Assets (Frontend Prévia)
+// Tarefa: 01-03 (Issue #3) · Decisões: D-002, D-003, D-005 · Teste: T-003
+// Publica estritamente os artefatos compilados de `frontend/dist/`.
+{
+  "name": "mesa10-web-preview",
+  "compatibility_date": "2026-12-03",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    {
+      "pattern": "mesa10-preview.lucasmalinski.dev",
+      "custom_domain": true
+    }
+  ]
+}

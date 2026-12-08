@@ -1,0 +1,116 @@
+# Tarefa: 01-03 · Prévia Pages/Worker e CI da aplicação (Issue #3 · Testes T-003, T-020)
+#
+# Propósito:
+#   Publicar o ambiente isolado de PRÉVIA (`preview`) na Cloudflare Free:
+#   - Frontend React/Vite no Cloudflare Pages (`mesa10-web-preview`)
+#   - Backend FastAPI Python Worker (`mesa10-api-preview`, --env preview)
+#   Somente executa após todas as checagens de backend e frontend passarem.
+#   O ambiente `pilot` (produção) NÃO é publicado por este workflow (escopo da 05-02).
+#
+# Segredos necessários no repositório (Settings -> Secrets and variables -> Actions):
+#   - CLOUDFLARE_ACCOUNT_ID
+#   - CLOUDFLARE_API_TOKEN (Pages:Edit, Workers Scripts:Edit, D1:Edit, Queues:Edit, Account Settings:Read)
+
+name: Deploy Prévia (Cloudflare Free)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-preview
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Validar backend e frontend antes do deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Validar backend (uv lock & pytest)
+        working-directory: backend
+        run: |
+          uv lock --check
+          uv run --locked pytest -v
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Validar frontend (test, typecheck, lint, build)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test
+          npm run typecheck
+          npm run lint
+          npm run build
+
+  deploy-preview:
+    name: Publicar prévia (Pages + Worker preview)
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: preview
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Conferir segredos Cloudflare configurados
+        shell: bash
+        run: |
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID}" ] || [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN devem estar configurados nos Secrets do GitHub Actions."
+            exit 1
+          fi
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build do frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Publicar frontend na prévia (Cloudflare Pages / Static Assets)
+        working-directory: frontend
+        run: npx --yes wrangler@4 deploy
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Aplicar migrações D1 na prévia
+        working-directory: backend
+        run: npx --yes wrangler@4 d1 migrations apply mesa10-db-preview --remote --env preview
+
+      - name: Publicar backend Python Worker (preview)
+        working-directory: backend
+        run: uv run --locked --group worker pywrangler deploy --env preview

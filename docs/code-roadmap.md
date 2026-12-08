@@ -14,9 +14,12 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
-| API HTTP | `backend/app/main.py` | FastAPI, rota de saúde e OpenAPI | Alterar o app ou o contrato HTTP. Teste com `uv run pytest` em `backend/`. |
-| Testes da API | `tests/test_api_base.py` | Saúde, OpenAPI e rota inexistente | Alterar a base HTTP |
+| API HTTP | `backend/app/main.py` | FastAPI, rota de saúde, OpenAPI e entrypoint Python Worker (`Default`) | Alterar o app ou o contrato HTTP. Teste com `uv run --locked pytest` em `backend/`. |
+| Adaptadores Cloudflare | `backend/app/adapters/cloudflare.py` | Smoke checks de D1, produtor/consumidor de Queue e handler de Cron | Alterar integração com bindings Cloudflare. Teste com `uv run --locked pytest` em `backend/`. |
+| Testes da API e adaptadores | `tests/test_api_base.py`, `tests/test_worker_adapters.py` | Saúde, OpenAPI, rota inexistente, D1 (`0001_init.sql`), Queue e Cron | Alterar a base HTTP ou adaptadores Cloudflare |
 | Site web | `frontend/` | React/TypeScript, Vite, tela inicial em pt-BR e tokens do design system | Alterar a interface. Teste com `npm run test` em `frontend/`. |
+| CI da aplicação | `.github/workflows/ci.yml` | Checagens obrigatórias de backend (`uv lock`, `pytest`) e frontend (`test`, `typecheck`, `lint`, `build`) | Alterar comandos ou passos de CI em PR |
+| Deploy de prévia | `.github/workflows/deploy-preview.yml`, `frontend/wrangler.jsonc` | Publicação automática/manual da prévia Cloudflare Free (Pages/Static Assets + Worker `--env preview`) | Alterar deploy ou bindings de prévia |
 | Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings e observabilidade; arquivos locais de segredos são ignorados por `.gitignore` | 01-06 ou 01-07. Validar com `wrangler deploy --dry-run` em `backend/`. |
 
 ## Pontos de entrada
@@ -49,8 +52,6 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
 | Regras de domínio | `backend/app/domain/` | Contas, permissões, avaliações, respostas, automação e IA | 01-01 · Base local da API FastAPI |
-| Adaptadores externos | `backend/app/adapters/` | D1, filas, Workers AI, Google e Meta | 01-03 · Prévia Pages/Worker e integração |
 | Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
 | CI documental | `.github/workflows/blueprint-check.yml` | Checagem Blueprint inicialmente informativa | 01-04 · CI documental |
-| CI e deploy da aplicação | `.github/workflows/` | Testes, tipos, lint, build e publicação após integração | 01-03 · Prévia Pages/Worker |
 <!-- /blueprint:planned -->
