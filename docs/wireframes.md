@@ -4,6 +4,10 @@
 
 > **Em resumo:** A primeira versão tem login, onboarding, avaliações e respostas, equipe e permissões, conexões com Google/Facebook e configuração da automação. O desenho abaixo indica conteúdo e ordem, não a aparência final. O site deve funcionar em celular e computador.
 
+## Wireframes visuais
+
+O canvas [Mesa10 — Telas](https://claude.ai/artifact/GCy2rHThF7mkXsHouSgczG) mostra as seis telas em computador (1280 px) e celular (360 px), com ajustes para tema, perfil (dono, gerente ou funcionário), cada permissão e estados de vazio, erro, carregamento e falha de canal. As notas do canal trazem ordem de foco e leitura, nomes de controles e os pontos ainda a decidir. Fonte editável e versão navegável são o mesmo canvas, aberto a quem tem o link (tarefa 03-00).
+
 ## Telas
 
 | Tela | Quem vê | Ação principal | Jornada |
