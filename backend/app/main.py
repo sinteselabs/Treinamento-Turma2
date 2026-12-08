@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Request
 try:
     from app.adapters.cloudflare import (
         check_d1_schema,
+        enqueue_smoke_task,
         get_binding,
         handle_scheduled,
         process_queue_batch,
@@ -12,6 +13,7 @@ try:
 except ImportError:
     from adapters.cloudflare import (
         check_d1_schema,
+        enqueue_smoke_task,
         get_binding,
         handle_scheduled,
         process_queue_batch,
@@ -48,6 +50,25 @@ async def health_bindings(request: Request) -> dict[str, Any]:
         "queue_bound": get_binding(env, "AUTOMATION_QUEUE") is not None,
         "ai_bound": get_binding(env, "AI") is not None,
     }
+
+
+@app.post("/health/queue-smoke")
+async def health_queue_smoke(request: Request) -> dict[str, Any]:
+    """Enqueue an ID-only smoke message to verify Queue producer/consumer (01-03 · T-003).
+
+    Fail-closed outside local/preview environments (returns 404 in pilot or when APP_ENV is unset).
+    """
+    env = request.scope.get("env")
+    app_env = str(get_binding(env, "APP_ENV") or "")
+    if app_env not in _SMOKE_ALLOWED_ENVS:
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    queue = get_binding(env, "AUTOMATION_QUEUE")
+    if queue is None:
+        raise HTTPException(status_code=503, detail="Queue binding unavailable")
+
+    payload = await enqueue_smoke_task(queue, task_id="smoke-preview")
+    return {"status": "enqueued", "env": app_env, "payload": payload}
 
 
 # D-003: Cloudflare Python Workers entrypoint (HTTP via ASGI + Queue + Cron).

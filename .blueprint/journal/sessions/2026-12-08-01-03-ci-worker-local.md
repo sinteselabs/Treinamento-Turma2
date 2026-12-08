@@ -2,17 +2,21 @@
 
 - **Branch:** `feat/01-03-ci-worker-local`
 - **Tarefa:** `01-03 · Prévia Pages/Worker e CI da aplicação` (Issue [#3](https://github.com/sinteselabs/Treinamento-Turma2/issues/3))
-- **Situação:** implementada e verificada localmente e na prévia Cloudflare Free; pronta para push e revisão do Calderón.
+- **Situação:** em revisão ([PR #34](https://github.com/sinteselabs/Treinamento-Turma2/pull/34)); ajustes da revisão do Calderón aplicados e verificados ao vivo na prévia Cloudflare Free.
 
 ## Feito
 
 - Criados `.github/workflows/ci.yml`, `.github/workflows/deploy-preview.yml`, `.gitattributes` (`eol=lf`) e `backend/.python-version` (`3.13`).
-- Criado `backend/app/adapters/cloudflare.py` e atualizado `backend/app/main.py` (`Default(WorkerEntrypoint)` + `GET /health/bindings` restrito a `local`/`preview`).
-- Criado `tests/test_worker_adapters.py` (**10/10 testes passando** no backend, incluindo fail-closed de `/health/bindings` sem `APP_ENV`) e validados todos os checks do frontend (`test`, `typecheck`, `lint`, `build`).
-- Provisionada a prévia isolada na Cloudflare Free (`mesa10-db-preview` com `0001_init.sql` aplicada, `mesa10-automation-preview` + DLQ, `mesa10-web-preview` e `mesa10-api-preview`).
-- Smoke tests ao vivo aprovados em `https://mesa10-preview.lucasmalinski.dev` e `https://mesa10-api-preview.lucasmalinski.dev` (`/health` 200; `/health/bindings` 200 com 7/7 tabelas D1 + Queue + AI; `wrangler versions list` OK para rollback).
+- Criado `backend/app/adapters/cloudflare.py` e atualizado `backend/app/main.py` (`Default(WorkerEntrypoint)`, `GET /health/bindings` e `POST /health/queue-smoke`, ambos fail-closed restritos a `local`/`preview`).
+- Criado `tests/test_worker_adapters.py` (**12/12 testes passando** no backend) e validados todos os checks do frontend (`test`, `typecheck`, `lint`, `build`).
+- Provisionada a prévia isolada na Cloudflare Free (`mesa10-db-preview` com `0001_init.sql`, `mesa10-automation-preview` + DLQ, `mesa10-web-preview` protegido por Cloudflare Access e `mesa10-api-preview`).
+- Comprovados ao vivo em Workers Observability:
+  - D1: `GET /health/bindings` → 200 (`7/7` tabelas, `cpuTimeMs: 26 ms`).
+  - Cron `*/30 * * * *`: `eventType: "scheduled"`, `outcome: "ok"`, `d1_all OK`, `cpuTimeMs: 9 ms`.
+  - Queue `mesa10-automation-preview`: `POST /health/queue-smoke` → `queue_send OK` + consumer `eventType: "queue"`, `outcome: "ok"`, `cpuTimeMs: 3 ms`.
+  - Alerta de `D-005`: rotas FastAPI HTTP mediram `18–58 ms` de CPU (acima do teto nominal de 10 ms Free, sem erro `1102` até agora); registrado sem contratar plano pago.
+- Secrets `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN` já cadastrados no GitHub Actions e conferidos via `gh secret list`.
 
-## Pendências pós-merge
+## Em aberto (bloqueio externo de permissão)
 
-- Cadastrar `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN` nos Secrets do GitHub Actions e ativar checagens obrigatórias de `.github/workflows/ci.yml` na proteção de `main`.
-- Acompanhar `cpu_time_ms` e primeira execução real do Cron/Queue em Workers Observability.
+- Ativar *required status checks* de `.github/workflows/ci.yml` na proteção da branch `main` exige permissão `admin` na org `sinteselabs` (equipe possui `maintain`). Mantido aberto na spec `01-03` para um admin da organização habilitar.
