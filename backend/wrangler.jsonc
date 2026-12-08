@@ -33,16 +33,20 @@
     "python_workers"
   ],
 
-  // Observabilidade: logs estruturados e traces habilitados para medir CPU/latência (T-003, T-020).
-  // Atenção (D-004): nunca gravar texto bruto com PII, dados de autor ou segredos nos logs.
+  // T-027 (D-004): callbacks OAuth levam code/state na URL. Até uma callback
+  // fictícia comprovar a redação em logs/traces persistidos na Cloudflare,
+  // desativar a captura. A medição de T-003/T-020 deve usar métricas sem URL.
   "observability": {
-    "enabled": true,
+    "enabled": false,
+    "redact_query_string": true,
     "logs": {
-      "enabled": true,
-      "invocation_logs": true
+      "enabled": false,
+      "invocation_logs": false,
+      "persist": false
     },
     "traces": {
-      "enabled": true
+      "enabled": false,
+      "persist": false
     }
   },
 
