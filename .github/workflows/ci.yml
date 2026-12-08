@@ -1,0 +1,77 @@
+# Tarefa: 01-03 · Prévia Pages/Worker e CI da aplicação (Issue #3 · Teste T-003)
+#
+# Propósito:
+#   Executar testes do backend (Python/FastAPI) e verificações do frontend
+#   (testes, tipos, lint e build) em todo Pull Request e em push na main.
+#   O workflow documental .github/workflows/blueprint-check.yml (01-04) continua
+#   separado e informativo.
+
+name: CI da Aplicação
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · uv lock & pytest (01-03 · T-003)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Conferir lockfile
+        run: uv lock --check
+
+      - name: Rodar testes da API e adaptadores
+        run: uv run --locked pytest -v
+
+  frontend:
+    name: Frontend · test, typecheck, lint & build (01-03 · T-014/T-015)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Rodar testes unitários
+        run: npm run test
+
+      - name: Checar tipos TypeScript
+        run: npm run typecheck
+
+      - name: Rodar lint
+        run: npm run lint
+
+      - name: Validar build de produção
+        run: npm run build
