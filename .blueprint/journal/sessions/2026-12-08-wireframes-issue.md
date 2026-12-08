@@ -12,10 +12,10 @@ Criar uma issue para adicionar o wireframe ao Mesa10 e uma spec conforme os padr
 
 - Criada a issue [#32](https://github.com/sinteselabs/Treinamento-Turma2/issues/32), com milestone Fase 3, labels `fase:3-produto`, `frente:produto` e `spec`.
 - Criada `docs/specs/03-00-wireframes-visuais.md` para transformar o roteiro textual existente em wireframes visuais das seis telas, com variantes de celular e computador, estados e revisão por papel.
-- Atualizado `docs/plan.md` para incluir a tarefa 03-00 e registrar seu vínculo com as tarefas de interface 03-03 a 03-06.
+- Atualizados `docs/plan.md` e as specs 03-03 a 03-06 para incluir a tarefa 03-00 como dependência.
+- Registradas no GitHub as quatro relações nativas "is blocking" de #32 para #10, #11, #12 e #13; a recarga da página confirmou as quatro.
 
 ## Em aberto
 
 - Produzir e revisar os wireframes; a issue e a spec não são evidência de que o artefato visual existe.
-- Conferir e registrar dependências nativas no GitHub para as issues de interface, além dos vínculos descritos no plano.
 - Revisão por outra pessoa e checagens do PR documental antes de integrar.

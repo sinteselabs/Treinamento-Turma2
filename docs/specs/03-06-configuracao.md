@@ -1,6 +1,6 @@
 # Configuração da automação
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-02, 03-04 · **Issue:** [#13](https://github.com/sinteselabs/Treinamento-Turma2/issues/13)
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-02, 03-04 · **Issue:** [#13](https://github.com/sinteselabs/Treinamento-Turma2/issues/13)
 
 ## O que faz
 
