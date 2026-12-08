@@ -251,6 +251,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D-004 · Retenção e envio reduzido de dados à IA · decided
 - D-005 · Piloto gratuito na Cloudflare com caminho de expansão · decided
 - D-006 · Identificadores técnicos em inglês com interface e documentação em português · decided
+- D-007 · Remoção de endpoints HTTP de escrita de smoke após comprovação · decided
 
 ## Open points
 

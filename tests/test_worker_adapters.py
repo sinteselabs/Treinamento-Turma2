@@ -138,23 +138,10 @@ def test_t003_health_bindings_is_disabled_when_app_env_is_missing():
     assert response.status_code == 404
 
 
-def test_t003_queue_smoke_enqueues_in_preview():
-    queue = _FakeQueue()
-    env = {"APP_ENV": "preview", "AUTOMATION_QUEUE": queue}
-    with TestClient(_asgi_with_env(env)) as client:
-        response = client.post("/health/queue-smoke")
-
-    assert response.status_code == 200
-    assert response.json()["status"] == "enqueued"
-    assert queue.sent == [{"task_id": "smoke-preview", "kind": "smoke"}]
-
-
-def test_t003_queue_smoke_is_disabled_in_pilot_and_without_env():
-    with TestClient(_asgi_with_env({"APP_ENV": "pilot"})) as client:
+def test_d007_queue_smoke_http_route_is_not_exposed():
+    with TestClient(_asgi_with_env({"APP_ENV": "preview", "AUTOMATION_QUEUE": _FakeQueue()})) as client:
         assert client.post("/health/queue-smoke").status_code == 404
-
-    with TestClient(app) as client:
-        assert client.post("/health/queue-smoke").status_code == 404
+        assert client.get("/health/queue-smoke").status_code == 404
 
 
 def test_t003_queue_producer_and_consumer_ack_messages():

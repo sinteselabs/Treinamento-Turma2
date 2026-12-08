@@ -38,10 +38,10 @@ D-003, D-005, Q-07 e discussão da issue #3.
 ## Resultado da entrega
 
 - **CI obrigatório e portabilidade:** criados `.github/workflows/ci.yml` (`uv lock --check`, `uv run --locked pytest -v` no backend; `npm ci`, `test`, `typecheck`, `lint`, `build` no frontend), `.github/workflows/deploy-preview.yml` (deploy automático na prévia filtrado para `backend/**` e `frontend/**` após CI verde + `workflow_dispatch`), `.gitattributes` (`eol=lf`) e `backend/.python-version` (`3.13`). O workflow `.github/workflows/blueprint-check.yml` (`01-04`) permanece informativo.
-- **Python Worker + adaptadores:** criados `backend/app/adapters/cloudflare.py` (`check_d1_schema`, `enqueue_smoke_task`, `process_queue_batch`, `handle_scheduled`) e atualizado `backend/app/main.py` com `Default(WorkerEntrypoint)` (`fetch` via ASGI, `queue`, `scheduled`), `GET /health/bindings` e `POST /health/queue-smoke` (ambos *fail-closed*, restritos a `local`/`preview`; `404` em `pilot` ou sem `APP_ENV`). `workers-py` e `workers-runtime-sdk` isolados em `[dependency-groups].worker` no `backend/pyproject.toml`.
+- **Python Worker + adaptadores:** criados `backend/app/adapters/cloudflare.py` (`check_d1_schema`, `enqueue_smoke_task`, `process_queue_batch`, `handle_scheduled`) e atualizado `backend/app/main.py` com `Default(WorkerEntrypoint)` (`fetch` via ASGI, `queue`, `scheduled`) e `GET /health/bindings` (*fail-closed*, restrito a `local`/`preview`; `404` em `pilot` ou sem `APP_ENV`). Por **D-007**, a rota temporária `POST /health/queue-smoke` usada na comprovação da Queue foi removida após a evidência real (`404` confirmado na prévia) para não expor escrita sem autenticação às cotas gratuitas. `workers-py` e `workers-runtime-sdk` isolados em `[dependency-groups].worker` no `backend/pyproject.toml`.
 - **Prévia Cloudflare Free provisionada e no ar (`env.pilot` intocado até `05-02`):**
   - Frontend (`mesa10-web-preview`, `frontend/wrangler.jsonc` servindo apenas `./dist`): `https://mesa10-preview.lucasmalinski.dev` (Custom Domain, Version `ac48b11d-f824-443b-ad8f-e2b639dc9895`; protegido por Cloudflare Access para a equipe; rota `workers.dev` desativada).
-  - Backend (`mesa10-api-preview`, `--env preview`): `https://mesa10-api-preview.lucasmalinski.dev` (Custom Domain, Version `a3568698-56fd-409e-bd56-3cc059f7ea05`, bundle `2386,27 KiB` gzip < 3 MiB Free, startup snapshot `2068 ms`; rota `workers.dev` desativada).
+  - Backend (`mesa10-api-preview`, `--env preview`): `https://mesa10-api-preview.lucasmalinski.dev` (Custom Domain, Version `25887178-efc5-4350-89fd-5b5003db65e0`, bundle `2386,10 KiB` gzip < 3 MiB Free; rota `workers.dev` desativada).
   - D1 (`mesa10-db-preview`, ID `8a979cc1-3818-4761-967d-f6acfab52049`): `0001_init.sql` aplicada remotamente (`19 commands in 4.28ms`).
   - Queues: `mesa10-automation-preview` (producer + consumer) e `mesa10-automation-preview-dlq`; Cron `*/30 * * * *`; binding `AI`.
 - **Smoke tests reais e CPU medida em Workers Observability (`T-003`, `T-020`, `D-005`):**
@@ -57,13 +57,13 @@ D-003, D-005, Q-07 e discussão da issue #3.
 
 ## Como testar
 
-1. Em `backend/`: `uv lock --check` e `uv run --locked pytest -v` → **12/12 passaram** (`test_api_base.py` + `test_worker_adapters.py` com `0001_init.sql` em SQLite em memória e proteção fail-closed de `/health/bindings` e `/health/queue-smoke`).
+1. Em `backend/`: `uv lock --check` e `uv run --locked pytest -v` → **11/11 passaram** (`test_api_base.py` + `test_worker_adapters.py` com `0001_init.sql` em SQLite em memória, proteção fail-closed de `/health/bindings` e garantia `D-007` de que `/health/queue-smoke` retorna `404`).
 2. Em `frontend/`: `npm ci`, `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build` → **todos passaram** (exit 0).
 3. Prévia ao vivo:
-   - `GET https://mesa10-preview.lucasmalinski.dev/` → HTTP 200 (protegido por Cloudflare Access para a equipe).
+   - `GET https://mesa10-preview.lucasmalinski.dev/` → `302` para Cloudflare Access (protegido para os 4 e-mails da equipe).
    - `GET https://mesa10-api-preview.lucasmalinski.dev/health` → HTTP 200 (`{"status":"ok"}`).
    - `GET https://mesa10-api-preview.lucasmalinski.dev/health/bindings` → HTTP 200 (`d1.ok=true`, `table_count=7`, `queue_bound=true`, `ai_bound=true`, `cpuTimeMs: 26 ms`).
-   - `POST https://mesa10-api-preview.lucasmalinski.dev/health/queue-smoke` → HTTP 200 (`enqueued`) + evento real `eventType: "queue"` em `mesa10-automation-preview` (`outcome: "ok"`, `cpuTimeMs: 3 ms`).
+   - `POST` / `GET https://mesa10-api-preview.lucasmalinski.dev/health/queue-smoke` → HTTP `404` após remoção da rota por `D-007` (evidência da Queue real já registrada na revisão anterior: `eventType: "queue"`, `outcome: "ok"`, `cpuTimeMs: 3 ms`).
    - Cron real `*/30 * * * *` em Workers Observability → `eventType: "scheduled"`, `outcome: "ok"`, `d1_all OK`, `cpuTimeMs: 9 ms`.
    - `gh secret list` → confirma `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN` cadastrados.
    - `npx --yes wrangler@4 versions list --env preview` em `backend/` → lista versões para rollback.

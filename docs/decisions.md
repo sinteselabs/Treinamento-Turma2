@@ -61,3 +61,13 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Fontes:** revisão da migração inicial D1 (`01-05`) frente a `docs/data-model.md`, `docs/architecture.md` e critérios da equipe em `.blueprint/state.md`.
 - **Situação:** decided
 - **A testar:** conferir na revisão das migrações D1 (`01-05` e migrações incrementais futuras) e dos contratos HTTP/UI que todos os identificadores e valores de `status` no banco e na API estão em inglês, com tradução para `pt-BR` na interface.
+
+## D-007 · Remoção de endpoints HTTP de escrita de smoke após comprovação
+
+- **Decisão:** não manter endpoints HTTP de escrita sem autenticação (como `POST /health/queue-smoke`) expostos na API de prévia após a comprovação do smoke test; a verificação de escrita/consumo de filas permanece nos adaptadores (`backend/app/adapters/cloudflare.py`) e nos testes automatizados, enquanto a superfície HTTP pública da prévia expõe apenas leitura diagnóstica controlada (`GET /health` e `GET /health/bindings`, *fail-closed* fora de `local`/`preview`).
+- **Motivo:** a pessoa aceitou a recomendação após o achado de revisão no PR #34 para eliminar o risco de drenagem das cotas gratuitas de Queues (10 mil ops/dia) e Workers por chamadas externas repetidas, sem depender de configuração externa de Cloudflare Access na API nem criar atrito com CORS ou futuros callbacks OAuth (Fase 2).
+- **Alternativas:** manter `POST /health/queue-smoke` protegido por Cloudflare Access apenas nesse path foi considerado, mas manteria dependência de configuração manual fora do repositório para cada conta/ambiente e superfície desnecessária após a comprovação já registrada na 01-03.
+- **Decidido por:** Lucas (aceitando a recomendação nesta sessão) · **Data:** 2026-12-08
+- **Fontes:** revisão de segurança do PR #34 (issue #3), limites Cloudflare Free em `docs/research.md` (`D-005`) e evidência real da Queue em `docs/specs/01-03-cloudflare-base.md`.
+- **Situação:** decided
+- **A testar:** confirmar via teste automatizado e na URL real da prévia que `POST /health/queue-smoke` retorna `404` após o redeploy, e que nenhum endpoint de escrita futuro seja exposto sem autenticação/autorização (`T-012`, `T-019`).

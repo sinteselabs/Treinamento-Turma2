@@ -7,8 +7,8 @@
 ## Feito
 
 - Criados `.github/workflows/ci.yml`, `.github/workflows/deploy-preview.yml`, `.gitattributes` (`eol=lf`) e `backend/.python-version` (`3.13`).
-- Criado `backend/app/adapters/cloudflare.py` e atualizado `backend/app/main.py` (`Default(WorkerEntrypoint)`, `GET /health/bindings` e `POST /health/queue-smoke`, ambos fail-closed restritos a `local`/`preview`).
-- Criado `tests/test_worker_adapters.py` (**12/12 testes passando** no backend) e validados todos os checks do frontend (`test`, `typecheck`, `lint`, `build`).
+- Criado `backend/app/adapters/cloudflare.py` e atualizado `backend/app/main.py` (`Default(WorkerEntrypoint)` e `GET /health/bindings` fail-closed restrito a `local`/`preview`). Por **D-007**, a rota temporária `POST /health/queue-smoke` foi removida após a comprovação real da Queue na prévia (`404` confirmado ao vivo).
+- Criado `tests/test_worker_adapters.py` (**11/11 testes passando** no backend) e validados todos os checks do frontend (`test`, `typecheck`, `lint`, `build`).
 - Provisionada a prévia isolada na Cloudflare Free (`mesa10-db-preview` com `0001_init.sql`, `mesa10-automation-preview` + DLQ, `mesa10-web-preview` protegido por Cloudflare Access e `mesa10-api-preview`).
 - Comprovados ao vivo em Workers Observability:
   - D1: `GET /health/bindings` → 200 (`7/7` tabelas, `cpuTimeMs: 26 ms`).
