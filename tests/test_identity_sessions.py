@@ -429,3 +429,32 @@ def test_e2e_two_accounts_signup_login_cross_access_logout(world):
     assert b_browser.get("/auth/session").status_code == 200
     assert b_browser.post("/auth/logout").status_code == 204
     assert b_browser.get("/auth/session").status_code == 401
+
+
+def test_fr01_signup_race_on_same_email_still_returns_409(world, monkeypatch):
+    """Dois cadastros simultâneos passam pela checagem prévia; o índice único decide."""
+    from app.adapters import d1_identity as store
+
+    _signup(world.client(), "Padaria A", "a@exemplo.com")
+
+    async def never_taken(db, email):
+        return False
+
+    monkeypatch.setattr(store, "email_taken", never_taken)
+    response = world.client().post("/auth/signup", json={
+        "commerce_name": "Padaria B", "owner_name": "B", "email": "A@exemplo.com", "password": PASSWORD})
+    assert response.status_code == 409
+    assert world.db.conn.execute("SELECT COUNT(*) FROM commerces").fetchone()[0] == 1  # batch desfeito
+
+
+def test_signup_other_db_failure_is_not_reported_as_409(world, monkeypatch):
+    async def broken_batch(statements):
+        raise RuntimeError("D1_ERROR: Network connection lost.")
+
+    monkeypatch.setattr(world.db, "batch", broken_batch)
+    client = TestClient(world.client().app, base_url="https://testserver", raise_server_exceptions=False)
+    response = client.post("/auth/signup", json={
+        "commerce_name": "Padaria", "owner_name": "Ana", "email": "a@exemplo.com", "password": PASSWORD})
+    assert response.status_code == 500
+    assert "e-mail" not in response.text
+    assert api.SESSION_COOKIE not in response.headers.get("set-cookie", "")

@@ -56,8 +56,14 @@ async def create_commerce_with_owner(
     ]
     try:
         await db.batch(_js_list(statements))
-    except Exception:  # e-mail repetido em corrida com outro cadastro
-        return False
+    except Exception as exc:
+        # Só o e-mail repetido (corrida entre dois cadastros) vira conflito. A mensagem
+        # é a do SQLite tanto no sqlite3 quanto no erro JS do D1. Qualquer outra falha
+        # sobe e vira 500, sem se disfarçar de "e-mail já tem conta".
+        message = str(exc)
+        if "UNIQUE constraint failed" in message and "members.email" in message:
+            return False
+        raise
     return True
 
 

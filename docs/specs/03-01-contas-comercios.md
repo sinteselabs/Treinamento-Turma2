@@ -48,10 +48,11 @@ FR-01, FR-02, NFR-06.
 - Um e-mail pertence a um único integrante em todo o Mesa10, para o login por e-mail não ser ambíguo. Se uma pessoa precisar atuar em dois comércios (03-02), será preciso escolher o comércio após o login.
 - Sessão de 12 h sem renovação.
 - O dono não ganha linha em `member_permissions`; as permissões são da 03-02.
+- Só a violação de `UNIQUE` em `members.email` vira 409; qualquer outra falha do banco sobe como 500.
 - O cadastro responde 409 para e-mail já usado, o que revela que o e-mail tem conta. Isso é aceito no cadastro, mas não no login.
 
 **Limites e riscos**
-- **CPU:** o hash com 600 mil iterações levou cerca de 184–203 ms em CPython nativo nesta máquina, muito acima dos 10 ms de CPU por invocação do Workers Free (D-005), e no Pyodide tende a ser mais lento. O limite de CPU real não foi verificado, porque a equipe não fará deploy agora. Antes do piloto, medir na prévia e decidir entre PBKDF2 nativo via WebCrypto, menos iterações com justificativa ou plano pago (nova decisão).
+- **CPU:** o hash com 600 mil iterações levou cerca de 184–205 ms em CPython nativo nesta máquina, muito acima dos 10 ms de CPU por invocação do Workers Free (D-005), e no Pyodide tende a ser mais lento. O limite de CPU real não foi verificado, porque a equipe não fará deploy agora. Antes do piloto, medir na prévia e decidir entre PBKDF2 nativo via WebCrypto, menos iterações com justificativa ou plano pago (nova decisão).
 - O runtime real do Workers não foi verificado: `batch` com `to_js`, conversão de `first()` e `bind` sem `None` só foram testados com o D1 falso em SQLite.
 - CSRF depende de `SameSite=Lax` e de não haver rotas de escrita via GET. Se o site ficar em outro domínio que a API, conferir CORS e `SameSite` na 03-03.
 - Não há limite de tentativas de login (força bruta); fica para a fase 4 (segurança e resistência a falhas).
@@ -71,13 +72,13 @@ uv lock --check
 ```
 
 **Resultado observado em 2026-12-08:**
-- `52 passed, 1 warning in 2.10s`. Destes, 41 testes estão em `tests/test_identity_sessions.py`; os demais são das tarefas anteriores. O aviso é a depreciação do `httpx` no `TestClient` do Starlette, sem relação com esta tarefa.
-- O teste de custo imprimiu `PBKDF2 600000 iterações: 203 ms`.
+- `54 passed, 1 warning in 2.35s`. Destes, 43 testes estão em `tests/test_identity_sessions.py`; os demais são das tarefas anteriores. O aviso é a depreciação do `httpx` no `TestClient` do Starlette, sem relação com esta tarefa.
+- O teste de custo imprimiu `PBKDF2 600000 iterações: 205 ms`.
 - `uv lock --check` resolveu 35 pacotes sem erro.
 - Nesta máquina, o `uv` falha ao baixar o Python 3.13 de `.python-version` (falta o diretório `cpython-3.13.18`). Por isso os dois comandos rodaram com `--python` apontando o Python 3.12.16 já instalado pelo uv, com o mesmo `uv.lock`. A CI usa a sua própria versão.
 - O frontend não foi alterado, então os comandos `npm` não se aplicam.
 
-**Prova de que os testes de rota pegam rota esquecida:** uma rota `GET /leak/{member_id}` sem `require_actor`, adicionada em memória, fez falhar `test_t019_every_commerce_route_requires_session` e `test_t019_cross_commerce_access_by_id_is_denied_on_every_route` (2 falhas, 39 passaram).
+**Prova de que os testes de rota pegam rota esquecida:** uma rota `GET /leak/{member_id}` sem `require_actor`, adicionada em memória, fez falhar `test_t019_every_commerce_route_requires_session` e `test_t019_cross_commerce_access_by_id_is_denied_on_every_route` (2 falhas, 39 passaram; prova feita antes dos 2 testes de falha do banco).
 
 ### Como cada item foi comprovado
 
@@ -88,6 +89,7 @@ Os nomes abaixo são funções de `tests/test_identity_sessions.py`.
 | Unidade · ator e comércio | `test_unit_actor_is_immutable_and_carries_commerce`, `test_unit_normalize_email` (7 casos), `test_unit_password_rules_and_tokens`, `test_d008_password_hash_roundtrip_and_never_stores_plain_text` | Comprovado |
 | Integração · sessões e D1 | Todos os testes com a fixture `world`: aplicam `0001` e `0002` num SQLite com a interface do D1 (`prepare/bind/first/run/batch`) e recusam `None` em `bind` | Comprovado com D1 simulado; D1 real não verificado |
 | Cadastro válido, cookie e e-mail normalizado | `test_fr01_signup_sets_secure_session_cookie` (`" Ana@Exemplo.com "` vira `ana@exemplo.com`) | Comprovado |
+| Corrida de e-mail duplicado ainda responde 409; outra falha do D1 responde 500, não 409 | `test_fr01_signup_race_on_same_email_still_returns_409` (checagem prévia contornada, o índice único decide e o batch é desfeito), `test_signup_other_db_failure_is_not_reported_as_409` | Comprovado com D1 simulado. O texto do erro do D1 real (`UNIQUE constraint failed: members.email`) não foi verificado |
 | Cadastro com e-mail duplicado (inclusive em outra caixa) ou senha curta | `test_fr01_signup_rejects_duplicate_email_and_weak_password` | Comprovado |
 | Cadastro com campo faltando, nome em branco, e-mail inválido ou senha longa demais | `test_fr01_signup_rejects_missing_or_invalid_fields` (6 casos): responde 422, não cria comércio nem cookie | Comprovado |
 | Senha nunca em resposta, banco ou log; guarda-se o hash | `test_fr01_password_never_in_db_responses_or_logs` (dump completo do banco, respostas de cadastro e login e `caplog` em DEBUG) | Comprovado |
