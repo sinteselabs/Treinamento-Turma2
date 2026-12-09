@@ -89,4 +89,5 @@ Roteiro para a revisão com outra pessoa, no canvas, em 1280 px e 360 px:
 Resultado observado em 2026-12-08 (Claude Code):
 
 - A lógica das telas alteradas foi executada fora do canvas para cada perfil e combinação de permissões, sem erros, e os botões e avisos esperados foram calculados corretamente. O JSON dos ajustes e o JavaScript dos 14 quadros passaram na checagem de sintaxe.
-- Não verificado: a aparência dos quadros de 360 px e das telas alteradas não foi aberta nem capturada nesta sessão. A revisão humana dos passos 1 a 6 ainda não foi feita.
+- Conferido no navegador (canvas publicado, estado padrão de cada quadro): as seis telas de 360 px se reorganizam em coluna, com o menu no topo e a navegação rolável na horizontal. Corrigido em seguida: os quadros tinham altura fixa, o que deixava uma faixa branca abaixo de Login, Onboarding, Avaliações e Conexões e criava uma rolagem interna na Automação. Agora o fundo do quadro segue o tema, e as alturas foram ajustadas ao conteúdo (Login 860, Onboarding 1400, Avaliações 2200, Conexões 1320, Automação 2800 e Equipe 2000 px).
+- Não verificado: os outros perfis, permissões e estados em 360 px, o tema claro e as telas de computador alteradas não foram abertos um a um. A revisão humana dos passos 1 a 6 ainda não foi feita.
