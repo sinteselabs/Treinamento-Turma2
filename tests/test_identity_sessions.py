@@ -1,6 +1,7 @@
 """03-01 · Contas, sessões e isolamento por comércio (FR-01, FR-02, NFR-06, D-008, T-019)."""
 
 import asyncio
+import logging
 import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
@@ -226,7 +227,10 @@ def test_t019_cross_commerce_access_by_id_is_denied_on_every_route(world):
     checked = 0
     for method, route_path in _commerce_routes():
         path = route_path.format(**b_ids)  # KeyError aqui = parâmetro novo sem ID de B
-        response = a_client.request(method, path, params={"commerce_id": b_ids["commerce_id"]})
+        response = a_client.request(method, path, params={"commerce_id": b_ids["commerce_id"]},
+                                    headers={"X-Commerce-Id": b_ids["commerce_id"]})
+        if "{" in route_path:  # rota que recebe ID: o recurso de B não existe para A
+            assert response.status_code in (403, 404), (method, route_path)
         # Nada do comércio B aparece para a sessão de A, nem pedindo o ID dele.
         assert b["member"]["id"] not in response.text, (method, route_path)
         assert b["commerce"]["id"] not in response.text, (method, route_path)
@@ -253,3 +257,175 @@ def test_t019_store_member_lookup_is_scoped_by_commerce(world):
     a = _signup(world.client(), "Padaria A", "a@exemplo.com")
     b = _signup(world.client(), "Mercado B", "b@exemplo.com")
     assert asyncio.run(store.get_member(world.db, a["commerce"]["id"], b["member"]["id"])) is None
+
+
+# --- Casos adicionais pedidos na revisão da issue #8 ------------------------
+
+
+def _add_member(db, commerce_id: str, role: str, email: str) -> str:
+    """Gerente/funcionário entram por convite na 03-02; aqui são inseridos direto
+    no banco só para provar que FR-01 vale para os três papéis."""
+    member_id = identity.new_id()
+    db.conn.execute(
+        "INSERT INTO members (id, commerce_id, name, email, role, status, password_hash)"
+        " VALUES (?, ?, ?, ?, ?, 'active', ?)",
+        (member_id, commerce_id, f"Pessoa {role}", email, role, identity.hash_password(PASSWORD)),
+    )
+    db.conn.commit()
+    return member_id
+
+
+def test_unit_actor_is_immutable_and_carries_commerce():
+    actor = identity.Actor(member_id="m1", commerce_id="c1", role="owner")
+    assert (actor.member_id, actor.commerce_id, actor.role) == ("m1", "c1", "owner")
+    with pytest.raises(AttributeError):
+        actor.commerce_id = "c2"  # type: ignore[misc]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(" Ana@Exemplo.COM ", "ana@exemplo.com"), ("ana@exemplo.com", "ana@exemplo.com"),
+     ("sem-arroba", None), ("@exemplo.com", None), ("ana@semponto", None),
+     ("ana maria@exemplo.com", None), ("a" * 250 + "@ex.com", None)],
+)
+def test_unit_normalize_email(raw, expected):
+    assert identity.normalize_email(raw) == expected
+
+
+def test_unit_password_rules_and_tokens():
+    assert identity.password_problem("x" * 9) and identity.password_problem("x" * 129)
+    assert identity.password_problem("x" * 10) is None and identity.password_problem("x" * 128) is None
+    tokens = {identity.new_session_token() for _ in range(50)}
+    assert len(tokens) == 50 and all(len(t) >= 43 for t in tokens)
+    sid = identity.session_id_for("abc")
+    assert len(sid) == 64 and sid == identity.session_id_for("abc") != identity.session_id_for("abd")
+    assert identity.session_expires_at(START) == "2026-12-09T00:00:00Z"
+    assert not identity.verify_password(PASSWORD, "bcrypt$1000$AAAA$AAAA")
+
+
+def test_fr01_password_never_in_db_responses_or_logs(world, caplog):
+    caplog.set_level(logging.DEBUG)
+    client = world.client()
+    signup = client.post("/auth/signup", json={"commerce_name": "Padaria", "owner_name": "Ana",
+                                               "email": "a@exemplo.com", "password": PASSWORD})
+    login = client.post("/auth/login", json={"email": "a@exemplo.com", "password": PASSWORD})
+    stored = world.db.conn.execute("SELECT password_hash FROM members").fetchone()[0]
+    assert stored.startswith("pbkdf2_sha256$") and PASSWORD not in stored
+    dump = "\n".join(world.db.conn.iterdump())
+    assert PASSWORD not in dump
+    assert PASSWORD not in signup.text and PASSWORD not in login.text
+    assert "password_hash" not in signup.text and "pbkdf2" not in login.text
+    assert PASSWORD not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"email": "a@exemplo.com", "password": PASSWORD, "owner_name": "Ana"},       # sem comércio
+     {"commerce_name": "P", "owner_name": "Ana", "password": PASSWORD},          # sem e-mail
+     {"commerce_name": "P", "owner_name": "Ana", "email": "a@exemplo.com"},      # sem senha
+     {"commerce_name": " ", "owner_name": "Ana", "email": "a@exemplo.com", "password": PASSWORD},
+     {"commerce_name": "P", "owner_name": "Ana", "email": "invalido", "password": PASSWORD},
+     {"commerce_name": "P", "owner_name": "Ana", "email": "a@exemplo.com", "password": "x" * 129}],
+)
+def test_fr01_signup_rejects_missing_or_invalid_fields(world, payload):
+    response = world.client().post("/auth/signup", json=payload)
+    assert response.status_code == 422
+    assert world.db.conn.execute("SELECT COUNT(*) FROM commerces").fetchone()[0] == 0
+    assert api.SESSION_COOKIE not in response.headers.get("set-cookie", "")
+
+
+@pytest.mark.parametrize("payload", [{}, {"email": "a@exemplo.com"}, {"password": PASSWORD},
+                                     {"email": "", "password": PASSWORD}])
+def test_fr01_login_rejects_missing_fields(world, payload):
+    _signup(world.client(), "Padaria", "a@exemplo.com")
+    response = world.client().post("/auth/login", json=payload)
+    assert response.status_code in (401, 422)
+    assert api.SESSION_COOKIE not in response.headers.get("set-cookie", "")
+
+
+def test_fr01_manager_and_staff_can_log_in_and_out(world):
+    owner = _signup(world.client(), "Padaria", "dono@exemplo.com")
+    for role in ("manager", "staff"):
+        _add_member(world.db, owner["commerce"]["id"], role, f"{role}@exemplo.com")
+        client = world.client()
+        login = client.post("/auth/login", json={"email": f"{role}@exemplo.com", "password": PASSWORD})
+        assert login.status_code == 200 and login.json()["member"]["role"] == role
+        assert client.get("/auth/session").json()["commerce"]["id"] == owner["commerce"]["id"]
+        assert client.post("/auth/logout").status_code == 204
+        assert client.get("/auth/session").status_code == 401
+
+
+@pytest.mark.parametrize("token", ["", "x", "token-aleatorio-que-nunca-existiu", "A" * 43])
+def test_t019_random_or_tampered_token_is_rejected(world, token):
+    client = world.client()
+    _signup(client, "Padaria", "a@exemplo.com")
+    real = client.cookies.get(api.SESSION_COOKIE)
+    client.cookies.clear()
+    client.cookies.set(api.SESSION_COOKIE, token or real[:-1] + ("A" if real[-1] != "A" else "B"))
+    assert client.get("/auth/session").status_code == 401
+
+
+def test_t019_session_hash_from_db_is_not_a_valid_cookie(world):
+    """Quem ler a tabela sessions não consegue usar o valor guardado como cookie."""
+    client = world.client()
+    _signup(client, "Padaria", "a@exemplo.com")
+    stored = world.db.conn.execute("SELECT id FROM sessions").fetchone()[0]
+    client.cookies.clear()
+    client.cookies.set(api.SESSION_COOKIE, stored)
+    assert client.get("/auth/session").status_code == 401
+
+
+def test_t019_commerce_id_in_body_does_not_switch_commerce(world):
+    _signup(world.client(), "Padaria A", "a@exemplo.com")
+    b = _signup(world.client(), "Mercado B", "b@exemplo.com")
+    client = world.client()
+    login = client.post("/auth/login", json={"email": "a@exemplo.com", "password": PASSWORD,
+                                             "commerce_id": b["commerce"]["id"]},
+                        headers={"X-Commerce-Id": b["commerce"]["id"]})
+    assert login.json()["commerce"]["name"] == "Padaria A"
+    signup = world.client().post("/auth/signup", json={
+        "commerce_name": "Novo C", "owner_name": "C", "email": "c@exemplo.com",
+        "password": PASSWORD, "commerce_id": b["commerce"]["id"]})
+    assert signup.json()["commerce"]["id"] != b["commerce"]["id"]
+    assert world.db.conn.execute(
+        "SELECT COUNT(*) FROM members WHERE commerce_id = ?", (b["commerce"]["id"],)).fetchone()[0] == 1
+
+
+def test_nfr06_cookie_is_not_sent_over_plain_http(world):
+    """O atributo Secure faz o cliente não enviar a sessão sem HTTPS. O redirecionamento
+    para HTTPS e o TLS são da Cloudflare: não verificados localmente."""
+    https = world.client()
+    _signup(https, "Padaria", "a@exemplo.com")
+    http = TestClient(https.app, base_url="http://testserver")
+    http.cookies = https.cookies
+    assert http.get("/auth/session").status_code == 401
+    assert https.get("/auth/session").status_code == 200
+
+
+def test_e2e_two_accounts_signup_login_cross_access_logout(world):
+    # Cadastro das duas contas, cada uma no seu navegador.
+    a_browser, b_browser = world.client(), world.client()
+    a = _signup(a_browser, "Padaria A", "a@exemplo.com")
+    b = _signup(b_browser, "Mercado B", "b@exemplo.com")
+    assert a_browser.post("/auth/logout").status_code == 204
+    assert b_browser.post("/auth/logout").status_code == 204
+
+    # Login de novo, com e-mail em caixa diferente.
+    assert a_browser.post("/auth/login", json={"email": "A@exemplo.com", "password": PASSWORD}).status_code == 200
+    assert b_browser.post("/auth/login", json={"email": "B@exemplo.com", "password": PASSWORD}).status_code == 200
+    assert a_browser.get("/auth/session").json()["commerce"]["id"] == a["commerce"]["id"]
+    assert b_browser.get("/auth/session").json()["commerce"]["id"] == b["commerce"]["id"]
+
+    # Acesso cruzado por ID nos dois sentidos: 404 sem vazar nome ou e-mail.
+    cross_ab = a_browser.get(f"/members/{b['member']['id']}")
+    cross_ba = b_browser.get(f"/members/{a['member']['id']}")
+    assert cross_ab.status_code == cross_ba.status_code == 404
+    assert "b@exemplo.com" not in cross_ab.text and "a@exemplo.com" not in cross_ba.text
+    assert a_browser.get(f"/members/{a['member']['id']}").json()["email"] == "a@exemplo.com"
+
+    # Logout de A não derruba B.
+    assert a_browser.post("/auth/logout").status_code == 204
+    assert a_browser.get("/auth/session").status_code == 401
+    assert b_browser.get("/auth/session").status_code == 200
+    assert b_browser.post("/auth/logout").status_code == 204
+    assert b_browser.get("/auth/session").status_code == 401

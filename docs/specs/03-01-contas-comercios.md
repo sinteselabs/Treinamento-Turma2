@@ -51,7 +51,7 @@ FR-01, FR-02, NFR-06.
 - O cadastro responde 409 para e-mail já usado, o que revela que o e-mail tem conta. Isso é aceito no cadastro, mas não no login.
 
 **Limites e riscos**
-- **CPU:** o hash com 600 mil iterações levou cerca de 184 ms em CPython nativo nesta máquina, muito acima dos 10 ms de CPU por invocação do Workers Free (D-005), e no Pyodide tende a ser mais lento. O limite de CPU real não foi verificado, porque a equipe não fará deploy agora. Antes do piloto, medir na prévia e decidir entre PBKDF2 nativo via WebCrypto, menos iterações com justificativa ou plano pago (nova decisão).
+- **CPU:** o hash com 600 mil iterações levou cerca de 184–203 ms em CPython nativo nesta máquina, muito acima dos 10 ms de CPU por invocação do Workers Free (D-005), e no Pyodide tende a ser mais lento. O limite de CPU real não foi verificado, porque a equipe não fará deploy agora. Antes do piloto, medir na prévia e decidir entre PBKDF2 nativo via WebCrypto, menos iterações com justificativa ou plano pago (nova decisão).
 - O runtime real do Workers não foi verificado: `batch` com `to_js`, conversão de `first()` e `bind` sem `None` só foram testados com o D1 falso em SQLite.
 - CSRF depende de `SameSite=Lax` e de não haver rotas de escrita via GET. Se o site ficar em outro domínio que a API, conferir CORS e `SameSite` na 03-03.
 - Não há limite de tentativas de login (força bruta); fica para a fase 4 (segurança e resistência a falhas).
@@ -63,14 +63,48 @@ FR-01, FR-02, NFR-06.
 Em `backend/`:
 
 ```powershell
-uv run --locked --python <caminho do Python 3.12> pytest -q -s
+uv run --locked pytest -q -s
 ```
 
-**Resultado observado em 2026-12-08:** 23 testes passaram, 13 deles novos em `tests/test_identity_sessions.py`. O teste de custo imprimiu `PBKDF2 600000 iterações: 184 ms`. Nesta máquina, o `uv` falhou ao baixar o Python 3.13 de `.python-version` (erro do diretório `cpython-3.13.18`), então a suíte rodou no Python 3.12.16 com o mesmo `uv.lock` (`--locked`). A CI roda com a versão própria.
+```powershell
+uv lock --check
+```
 
-**O que cada critério comprova (T-019)**
-- **Isolamento:** `test_t019_every_commerce_route_requires_session` percorre todas as rotas do OpenAPI e exige 401 sem sessão. `test_t019_cross_commerce_access_by_id_is_denied_on_every_route` chama toda rota com a sessão de A e os IDs de B (no caminho e em `?commerce_id=`) e exige que nada de B apareça. Também há os testes de `commerce_id` vindo só da sessão e da consulta escopada no adaptador.
-- **Prova manual dos testes de rota:** uma rota `GET /leak/{member_id}` sem `require_actor`, adicionada em memória, fez os dois testes acima falharem.
-- **Login, logout e expiração:** `test_fr01_login_logout_and_session` cobre o token revogado após o logout. `test_fr01_session_expires_after_ttl` vale 1 s antes do prazo e falha no prazo. `test_fr01_signup_sets_secure_session_cookie` confere os atributos do cookie. Os demais cobrem duplicidade, senha fraca e integrante desativado.
+**Resultado observado em 2026-12-08:**
+- `52 passed, 1 warning in 2.10s`. Destes, 41 testes estão em `tests/test_identity_sessions.py`; os demais são das tarefas anteriores. O aviso é a depreciação do `httpx` no `TestClient` do Starlette, sem relação com esta tarefa.
+- O teste de custo imprimiu `PBKDF2 600000 iterações: 203 ms`.
+- `uv lock --check` resolveu 35 pacotes sem erro.
+- Nesta máquina, o `uv` falha ao baixar o Python 3.13 de `.python-version` (falta o diretório `cpython-3.13.18`). Por isso os dois comandos rodaram com `--python` apontando o Python 3.12.16 já instalado pelo uv, com o mesmo `uv.lock`. A CI usa a sua própria versão.
+- O frontend não foi alterado, então os comandos `npm` não se aplicam.
 
-**Não verificado:** execução no Python Worker real e no D1 real, CPU do login no Workers Free, HTTPS de ponta a ponta na prévia e frontend (não alterado).
+**Prova de que os testes de rota pegam rota esquecida:** uma rota `GET /leak/{member_id}` sem `require_actor`, adicionada em memória, fez falhar `test_t019_every_commerce_route_requires_session` e `test_t019_cross_commerce_access_by_id_is_denied_on_every_route` (2 falhas, 39 passaram).
+
+### Como cada item foi comprovado
+
+Os nomes abaixo são funções de `tests/test_identity_sessions.py`.
+
+| Item | Teste(s) | Situação |
+|---|---|---|
+| Unidade · ator e comércio | `test_unit_actor_is_immutable_and_carries_commerce`, `test_unit_normalize_email` (7 casos), `test_unit_password_rules_and_tokens`, `test_d008_password_hash_roundtrip_and_never_stores_plain_text` | Comprovado |
+| Integração · sessões e D1 | Todos os testes com a fixture `world`: aplicam `0001` e `0002` num SQLite com a interface do D1 (`prepare/bind/first/run/batch`) e recusam `None` em `bind` | Comprovado com D1 simulado; D1 real não verificado |
+| Cadastro válido, cookie e e-mail normalizado | `test_fr01_signup_sets_secure_session_cookie` (`" Ana@Exemplo.com "` vira `ana@exemplo.com`) | Comprovado |
+| Cadastro com e-mail duplicado (inclusive em outra caixa) ou senha curta | `test_fr01_signup_rejects_duplicate_email_and_weak_password` | Comprovado |
+| Cadastro com campo faltando, nome em branco, e-mail inválido ou senha longa demais | `test_fr01_signup_rejects_missing_or_invalid_fields` (6 casos): responde 422, não cria comércio nem cookie | Comprovado |
+| Senha nunca em resposta, banco ou log; guarda-se o hash | `test_fr01_password_never_in_db_responses_or_logs` (dump completo do banco, respostas de cadastro e login e `caplog` em DEBUG) | Comprovado |
+| Login certo, senha errada, e-mail inexistente com a mesma mensagem | `test_fr01_login_logout_and_session` | Comprovado |
+| Login com campo faltando | `test_fr01_login_rejects_missing_fields` (4 casos): responde 401 ou 422, sem cookie | Comprovado |
+| Gerente e funcionário entram e saem (FR-01) | `test_fr01_manager_and_staff_can_log_in_and_out`. Os integrantes são inseridos direto no banco, porque convites são da 03-02 | Comprovado |
+| Cookie `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age=43200` | `test_fr01_signup_sets_secure_session_cookie` | Comprovado |
+| Banco guarda o hash do token, não o token | `test_d008_session_table_stores_only_token_hash`, `test_t019_session_hash_from_db_is_not_a_valid_cookie` | Comprovado |
+| Sessão expirada recusada, com relógio controlado | `test_fr01_session_expires_after_ttl` (vale 1 s antes do prazo e falha no prazo) | Comprovado |
+| Mesmo cookie recusado após logout | `test_fr01_login_logout_and_session` (token reapresentado após o logout) | Comprovado |
+| Token aleatório ou adulterado recusado | `test_t019_random_or_tampered_token_is_rejected` (4 casos, inclusive o token real com um caractere trocado) | Comprovado |
+| Sem cookie responde 401 | `test_t019_every_commerce_route_requires_session` (todas as rotas) | Comprovado |
+| Integrante desativado perde a sessão e o login | `test_fr01_disabled_member_loses_session` | Comprovado |
+| Acesso cruzado por ID em toda rota responde 403/404 sem vazar dados (FR-02, NFR-06) | `test_t019_cross_commerce_access_by_id_is_denied_on_every_route`, `test_t019_store_member_lookup_is_scoped_by_commerce` | Comprovado nas rotas existentes. Avaliações, respostas e configurações ainda não têm rota; quando tiverem, entram automaticamente nesse teste |
+| `commerce_id` na query, no header ou no corpo é ignorado | `test_t019_commerce_comes_from_session_not_from_browser` (query e header), `test_t019_cross_commerce_access_by_id_is_denied_on_every_route` (query e header em toda rota), `test_t019_commerce_id_in_body_does_not_switch_commerce` (corpo de login e cadastro) | Comprovado |
+| Rota nova sem proteção faz o teste falhar | Os dois testes que percorrem o OpenAPI, mais a prova com a rota vazada acima | Comprovado; rota com `include_in_schema=False` escaparia da varredura e exige revisão |
+| Transporte (NFR-06) | `test_nfr06_cookie_is_not_sent_over_plain_http`: com `Secure`, o cliente não envia a sessão por HTTP e recebe 401 | O que o código cobre está comprovado. Redirecionamento para HTTPS, TLS e HSTS ficam na Cloudflare e **não foram verificados** (sem deploy) |
+| Ponta a ponta com duas contas | `test_e2e_two_accounts_signup_login_cross_access_logout`: cadastro, logout, novo login, acesso cruzado nos dois sentidos e logout independente | Comprovado na API em processo; navegador e Worker reais não verificados |
+
+**Não verificado:** execução no Python Worker real e no D1 real (`batch` com `to_js` no Pyodide), CPU do login no Workers Free, HTTPS de ponta a ponta na prévia e frontend (não alterado).

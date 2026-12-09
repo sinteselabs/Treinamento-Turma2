@@ -105,6 +105,8 @@ async def signup(
     body: SignupIn, response: Response, db: Any = Depends(get_db), now: datetime = Depends(get_now)
 ) -> dict[str, Any]:
     """FR-01: cria comércio e conta do dono e já abre a sessão."""
+    if not body.commerce_name.strip() or not body.owner_name.strip():
+        raise HTTPException(status_code=422, detail="Informe o nome do comércio e o seu nome.")
     email = identity.normalize_email(body.email)
     if email is None:
         raise HTTPException(status_code=422, detail="Informe um e-mail válido.")
