@@ -18,6 +18,8 @@ from app.main import app
 MIGRATIONS = Path(__file__).resolve().parent.parent / "backend" / "migrations"
 START = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
 PASSWORD = "senha-forte-123"
+# hashlib.pbkdf2_hmac("sha256", b"senha-forte-123", b"mesa10-salt-0001", 1000).hex()
+EXPECTED_VECTOR_HEX = "5fda2a5e2e095cda417ec8ce5657a5b37708d5298649ab07a306200ac1aaa77d"
 # Rotas de diagnóstico e documentação que não expõem dado de comércio.
 NON_COMMERCE_PATHS = {"/health", "/health/bindings", "/openapi.json", "/docs", "/redoc",
                       "/docs/oauth2-redirect"}
@@ -113,12 +115,22 @@ def _signup(client, name: str, email: str):
 
 
 def test_d008_password_hash_roundtrip_and_never_stores_plain_text():
-    stored = identity.hash_password(PASSWORD, iterations=1_000)
+    stored = asyncio.run(identity.hash_password(PASSWORD, iterations=1_000))
     assert PASSWORD not in stored and stored.startswith("pbkdf2_sha256$1000$")
-    assert identity.verify_password(PASSWORD, stored)
-    assert not identity.verify_password("outra-senha-123", stored)
-    assert not identity.verify_password(PASSWORD, None)
-    assert not identity.verify_password(PASSWORD, "lixo")
+    assert asyncio.run(identity.verify_password(PASSWORD, stored))
+    assert not asyncio.run(identity.verify_password("outra-senha-123", stored))
+    assert not asyncio.run(identity.verify_password(PASSWORD, None))
+    assert not asyncio.run(identity.verify_password(PASSWORD, "lixo"))
+
+
+def test_d008_pbkdf2_fixed_vector_shared_by_cpython_and_webcrypto():
+    """Vetor fixo calculado com hashlib.pbkdf2_hmac. No pytest roda só o caminho
+    CPython; o caminho WebCrypto (Pyodide) foi conferido com o mesmo vetor no
+    `pywrangler dev` (ver spec), para um hash criado num runtime valer no outro."""
+    digest = asyncio.run(identity.pbkdf2_sha256(b"senha-forte-123", b"mesa10-salt-0001", 1_000))
+    assert digest.hex() == EXPECTED_VECTOR_HEX
+    stored = "pbkdf2_sha256$1000$" + identity._b64(b"mesa10-salt-0001") + "$" + identity._b64(digest)
+    assert asyncio.run(identity.verify_password("senha-forte-123", stored))
 
 
 def test_d008_session_table_stores_only_token_hash(world):
@@ -132,7 +144,7 @@ def test_d008_session_table_stores_only_token_hash(world):
 def test_d008_pbkdf2_cost_measured_locally():
     """Estimativa local do custo do hash real; CPU no Workers Free não verificada (D-005)."""
     started = time.perf_counter()
-    identity.hash_password(PASSWORD)
+    asyncio.run(identity.hash_password(PASSWORD))
     elapsed_ms = (time.perf_counter() - started) * 1000
     print(f"\nPBKDF2 {identity.PBKDF2_ITERATIONS} iterações: {elapsed_ms:.0f} ms")
     assert elapsed_ms > 10  # registra que o hash forte excede 10 ms mesmo em CPython nativo
@@ -269,7 +281,7 @@ def _add_member(db, commerce_id: str, role: str, email: str) -> str:
     db.conn.execute(
         "INSERT INTO members (id, commerce_id, name, email, role, status, password_hash)"
         " VALUES (?, ?, ?, ?, ?, 'active', ?)",
-        (member_id, commerce_id, f"Pessoa {role}", email, role, identity.hash_password(PASSWORD)),
+        (member_id, commerce_id, f"Pessoa {role}", email, role, asyncio.run(identity.hash_password(PASSWORD))),
     )
     db.conn.commit()
     return member_id
@@ -300,7 +312,7 @@ def test_unit_password_rules_and_tokens():
     sid = identity.session_id_for("abc")
     assert len(sid) == 64 and sid == identity.session_id_for("abc") != identity.session_id_for("abd")
     assert identity.session_expires_at(START) == "2026-12-09T00:00:00Z"
-    assert not identity.verify_password(PASSWORD, "bcrypt$1000$AAAA$AAAA")
+    assert not asyncio.run(identity.verify_password(PASSWORD, "bcrypt$1000$AAAA$AAAA"))
 
 
 def test_fr01_password_never_in_db_responses_or_logs(world, caplog):
@@ -458,3 +470,10 @@ def test_signup_other_db_failure_is_not_reported_as_409(world, monkeypatch):
     assert response.status_code == 500
     assert "e-mail" not in response.text
     assert api.SESSION_COOKIE not in response.headers.get("set-cookie", "")
+
+
+def test_d008_dummy_hash_is_precomputed_for_default_cost():
+    """Login com e-mail inexistente custa um hash só, também na primeira vez."""
+    stored = identity._dummy_hashes[identity.PBKDF2_ITERATIONS]
+    assert stored.startswith(f"pbkdf2_sha256${identity.PBKDF2_ITERATIONS}$")
+    assert asyncio.run(identity.verify_password("mesa10-dummy-password", stored))

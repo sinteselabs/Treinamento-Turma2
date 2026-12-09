@@ -3,7 +3,7 @@
 Tarefa 03-01 · FR-01, FR-02, NFR-06, D-008 · Teste: T-019.
 Toda leitura de dado de comércio recebe `commerce_id` vindo da sessão e o usa
 no WHERE; nenhuma função busca integrante só por ID.
-Nunca passar None em bind: no Pyodide ele vira `undefined`, que o D1 rejeita.
+Evitar None em bind: o D1 rejeita `undefined` se o valor chegar ao JS sem conversão.
 """
 
 from __future__ import annotations
@@ -14,14 +14,6 @@ try:
     from app.adapters.cloudflare import _to_python
 except ImportError:
     from adapters.cloudflare import _to_python
-
-
-def _js_list(items: list[Any]) -> Any:
-    try:
-        from pyodide.ffi import to_js
-    except ImportError:
-        return items
-    return to_js(items)
 
 
 async def _first(db: Any, sql: str, *params: Any) -> dict[str, Any] | None:
@@ -55,7 +47,9 @@ async def create_commerce_with_owner(
         ).bind(member_id, commerce_id, owner_name, email, password_hash),
     ]
     try:
-        await db.batch(_js_list(statements))
+        # Lista Python: o SDK `workers` converte para JS. `to_js` aqui quebrava no
+        # workerd ("borrowed proxy was automatically destroyed").
+        await db.batch(statements)
     except Exception as exc:
         # Só o e-mail repetido (corrida entre dois cadastros) vira conflito. A mensagem
         # é a do SQLite tanto no sqlite3 quanto no erro JS do D1. Qualquer outra falha

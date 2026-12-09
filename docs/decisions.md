@@ -81,4 +81,6 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Fontes:** `docs/wireframes.md` (login com método a decidir), `docs/architecture.md` (módulo `identity`, limites de CPU), `backend/migrations/0001_init.sql`.
 - **Situação:** decided
 - **Pendências:** "esqueci a senha" e convites por e-mail ficam para quando houver serviço de e-mail; o link mágico pode entrar depois como complemento.
-- **A testar:** medir na prévia a CPU do login com o número de iterações escolhido, frente aos 10 ms por invocação do Workers Free (D-005). Se não couber, avaliar PBKDF2 nativo via WebCrypto ou trazer de volta a decisão de custo antes de contratar plano pago.
+- **Implementação:** no Worker, o PBKDF2 usa WebCrypto (`crypto.subtle`), porque o Pyodide não tem `hashlib.pbkdf2_hmac`; no CPython, usa `hashlib`. Os dois geram o mesmo hash, com 600 mil iterações.
+- **Custo medido (workerd local, 2026-12-08):** cerca de 400 ms de CPU por hash (390–470 ms), contra os 10 ms do Workers Free. Nem 10 mil iterações cabem (11–15 ms, mais cerca de 10 ms de base do FastAPI). **Publicar o login exige Workers Paid ou outra decisão registrada antes** (D-005); nenhuma cobrança foi autorizada.
+- **A testar:** CPU real por invocação no Worker remoto, quando houver deploy.

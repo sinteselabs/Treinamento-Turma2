@@ -124,7 +124,7 @@ async def signup(
         member_id=member_id,
         owner_name=body.owner_name.strip(),
         email=email,
-        password_hash=identity.hash_password(body.password),
+        password_hash=await identity.hash_password(body.password),
     )
     if not created:
         raise HTTPException(status_code=409, detail="Este e-mail já tem conta.")
@@ -140,9 +140,9 @@ async def login(
     email = identity.normalize_email(body.email) or ""
     member = await store.find_member_for_login(db, email) if email else None
     if member is None:
-        identity.spend_password_check(body.password)
+        await identity.spend_password_check(body.password)
         raise HTTPException(status_code=401, detail=_INVALID_LOGIN)
-    if not identity.verify_password(body.password, member["password_hash"]):
+    if not await identity.verify_password(body.password, member["password_hash"]):
         raise HTTPException(status_code=401, detail=_INVALID_LOGIN)
     await _open_session(
         db, response, commerce_id=member["commerce_id"], member_id=member["id"], now=now

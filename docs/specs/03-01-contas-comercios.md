@@ -52,8 +52,8 @@ FR-01, FR-02, NFR-06.
 - O cadastro responde 409 para e-mail já usado, o que revela que o e-mail tem conta. Isso é aceito no cadastro, mas não no login.
 
 **Limites e riscos**
-- **CPU:** o hash com 600 mil iterações levou cerca de 184–205 ms em CPython nativo nesta máquina, muito acima dos 10 ms de CPU por invocação do Workers Free (D-005), e no Pyodide tende a ser mais lento. O limite de CPU real não foi verificado, porque a equipe não fará deploy agora. Antes do piloto, medir na prévia e decidir entre PBKDF2 nativo via WebCrypto, menos iterações com justificativa ou plano pago (nova decisão).
-- O runtime real do Workers não foi verificado: `batch` com `to_js`, conversão de `first()` e `bind` sem `None` só foram testados com o D1 falso em SQLite.
+- **CPU:** no Pyodide não existe `hashlib.pbkdf2_hmac`. Por isso o hash usa WebCrypto (`crypto.subtle`) no Worker e `hashlib` no CPython, com o mesmo formato e o mesmo resultado. No workerd local (`pywrangler dev`), cadastro e login com 600 mil iterações levaram de 305 a 475 ms por requisição, contra 12 a 20 ms do `/health`. Isso fica muito acima dos 10 ms de CPU do Workers Free (D-005): **publicar exige plano pago ou outra decisão antes**. Medições do workerd informadas pela sessão principal: 10 mil iterações ≈ 11–15 ms, 100 mil ≈ 50 ms, 600 mil ≈ 390–470 ms; uma rota vazia do FastAPI ≈ 9–11 ms. A CPU no Worker remoto não foi verificada.
+- **Runtime:** testado no workerd local com D1 local; a Cloudflare remota não foi verificada. No workerd, `db.batch` precisa receber uma lista Python, porque o SDK `workers` converte os argumentos; o `to_js` anterior quebrava com "borrowed proxy was automatically destroyed" e foi removido. O texto real do erro de `UNIQUE` do D1 na corrida de cadastro não foi provocado no workerd.
 - CSRF depende de `SameSite=Lax` e de não haver rotas de escrita via GET. Se o site ficar em outro domínio que a API, conferir CORS e `SameSite` na 03-03.
 - Não há limite de tentativas de login (força bruta); fica para a fase 4 (segurança e resistência a falhas).
 - "Esqueci a senha" e convites por e-mail ficam pendentes até haver serviço de e-mail (D-008).
@@ -72,13 +72,48 @@ uv lock --check
 ```
 
 **Resultado observado em 2026-12-08:**
-- `54 passed, 1 warning in 2.35s`. Destes, 43 testes estão em `tests/test_identity_sessions.py`; os demais são das tarefas anteriores. O aviso é a depreciação do `httpx` no `TestClient` do Starlette, sem relação com esta tarefa.
-- O teste de custo imprimiu `PBKDF2 600000 iterações: 205 ms`.
+- `56 passed, 1 warning in 2.28s`. Destes, 45 testes estão em `tests/test_identity_sessions.py`; os demais são das tarefas anteriores. O aviso é a depreciação do `httpx` no `TestClient` do Starlette, sem relação com esta tarefa.
+- O teste de custo imprimiu `PBKDF2 600000 iterações: 193 ms` (CPython, caminho `hashlib`).
 - `uv lock --check` resolveu 35 pacotes sem erro.
 - Nesta máquina, o `uv` falha ao baixar o Python 3.13 de `.python-version` (falta o diretório `cpython-3.13.18`). Por isso os dois comandos rodaram com `--python` apontando o Python 3.12.16 já instalado pelo uv, com o mesmo `uv.lock`. A CI usa a sua própria versão.
 - O frontend não foi alterado, então os comandos `npm` não se aplicam.
 
 **Prova de que os testes de rota pegam rota esquecida:** uma rota `GET /leak/{member_id}` sem `require_actor`, adicionada em memória, fez falhar `test_t019_every_commerce_route_requires_session` e `test_t019_cross_commerce_access_by_id_is_denied_on_every_route` (2 falhas, 39 passaram; prova feita antes dos 2 testes de falha do banco).
+
+### Prova no runtime real local (workerd + Pyodide + D1 local)
+
+Foi usada uma cópia temporária do `wrangler.jsonc` sem os três blocos `"ai"`, porque a ligação de IA exige credencial remota. O `wrangler.jsonc` versionado não foi alterado. A cópia ficou em `backend/`, porque o wrangler procura `python_modules` na pasta da configuração, e foi apagada depois. O estado do D1 ficou fora do repositório (`--persist-to`).
+
+```powershell
+uv run --locked --group worker pywrangler d1 migrations apply DB --local -c <cópia> --persist-to <estado>
+```
+
+```powershell
+uv run --locked --group worker pywrangler dev -c <cópia> --persist-to <estado> --port 8787 --ip 127.0.0.1
+```
+
+As migrações `0001_init.sql` e `0002_sessions.sql` foram aplicadas com ✅. Com `curl` em `http://127.0.0.1:8787`, os resultados foram (tempo total por requisição):
+
+| Passo | Resposta |
+|---|---|
+| Cadastro do comércio A | 201 · 0,34 s · `Set-Cookie: mesa10_session=…; HttpOnly; Max-Age=43200; Path=/; SameSite=lax; Secure` |
+| Cadastro do comércio B | 201 · 0,41 s (`db.batch` funcionou no D1 local) |
+| Cadastro com o e-mail de A em maiúsculas | 409 · 0,016 s |
+| Login com senha errada / com e-mail inexistente | 401 / 401, mesma mensagem |
+| Login de A com e-mail em maiúsculas | 200 · 0,48 s |
+| `GET /auth/session` com cookie / sem cookie / com token adulterado | 200 / 401 / 401 |
+| `GET /members/{id de A}` com a sessão de A | 200 |
+| `GET /members/{id de B}` com a sessão de A | 404 `Integrante não encontrado.` |
+| `GET /members/{id de A}?commerce_id=…` com a sessão de B | 404 |
+| Logout de A | 204 · `Set-Cookie: mesa10_session=""; …; Max-Age=0; …; Secure` |
+| `GET /auth/session` com o cookie após o logout | 401 |
+| Sessões de A (do cadastro) e de B | 200 e 200; o logout revoga só a própria sessão |
+
+**Compatibilidade do hash entre runtimes:**
+- O hash que o WebCrypto gerou para A, lido do D1 local, foi verificado no CPython: senha certa `True`, senha errada `False`.
+- Um hash gerado no CPython foi gravado para B: login no workerd com essa senha deu 200 (0,41 s), e com a senha antiga deu 401.
+
+**Achado e correção:** antes, o primeiro login com e-mail inexistente levava 0,76 s, o dobro, porque calculava o hash falso na hora e revelava que a conta não existe. O hash falso agora é pré-calculado. Depois da correção: 312–341 ms com e-mail inexistente e 319–346 ms com senha errada.
 
 ### Como cada item foi comprovado
 
@@ -87,6 +122,8 @@ Os nomes abaixo são funções de `tests/test_identity_sessions.py`.
 | Item | Teste(s) | Situação |
 |---|---|---|
 | Unidade · ator e comércio | `test_unit_actor_is_immutable_and_carries_commerce`, `test_unit_normalize_email` (7 casos), `test_unit_password_rules_and_tokens`, `test_d008_password_hash_roundtrip_and_never_stores_plain_text` | Comprovado |
+| Hash idêntico em CPython e WebCrypto | `test_d008_pbkdf2_fixed_vector_shared_by_cpython_and_webcrypto` (vetor fixo do `hashlib`; no pytest só roda o caminho CPython) e a prova cruzada no workerd descrita abaixo | Comprovado |
+| Login com e-mail inexistente custa o mesmo que senha errada | `test_d008_dummy_hash_is_precomputed_for_default_cost`. No workerd: 312–341 ms com e-mail inexistente e 319–346 ms com senha errada | Comprovado |
 | Integração · sessões e D1 | Todos os testes com a fixture `world`: aplicam `0001` e `0002` num SQLite com a interface do D1 (`prepare/bind/first/run/batch`) e recusam `None` em `bind` | Comprovado com D1 simulado; D1 real não verificado |
 | Cadastro válido, cookie e e-mail normalizado | `test_fr01_signup_sets_secure_session_cookie` (`" Ana@Exemplo.com "` vira `ana@exemplo.com`) | Comprovado |
 | Corrida de e-mail duplicado ainda responde 409; outra falha do D1 responde 500, não 409 | `test_fr01_signup_race_on_same_email_still_returns_409` (checagem prévia contornada, o índice único decide e o batch é desfeito), `test_signup_other_db_failure_is_not_reported_as_409` | Comprovado com D1 simulado. O texto do erro do D1 real (`UNIQUE constraint failed: members.email`) não foi verificado |
@@ -109,4 +146,4 @@ Os nomes abaixo são funções de `tests/test_identity_sessions.py`.
 | Transporte (NFR-06) | `test_nfr06_cookie_is_not_sent_over_plain_http`: com `Secure`, o cliente não envia a sessão por HTTP e recebe 401 | O que o código cobre está comprovado. Redirecionamento para HTTPS, TLS e HSTS ficam na Cloudflare e **não foram verificados** (sem deploy) |
 | Ponta a ponta com duas contas | `test_e2e_two_accounts_signup_login_cross_access_logout`: cadastro, logout, novo login, acesso cruzado nos dois sentidos e logout independente | Comprovado na API em processo; navegador e Worker reais não verificados |
 
-**Não verificado:** execução no Python Worker real e no D1 real (`batch` com `to_js` no Pyodide), CPU do login no Workers Free, HTTPS de ponta a ponta na prévia e frontend (não alterado).
+**Não verificado:** Worker e D1 na Cloudflare remota, CPU por invocação no Workers Free (o tempo do workerd local é só uma estimativa), HTTPS de ponta a ponta, mensagem real do erro de `UNIQUE` do D1 e frontend (não alterado).
