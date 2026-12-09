@@ -71,3 +71,14 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Fontes:** revisão de segurança do PR #34 (issue #3), limites Cloudflare Free em `docs/research.md` (`D-005`) e evidência real da Queue em `docs/specs/01-03-cloudflare-base.md`.
 - **Situação:** decided
 - **A testar:** confirmar via teste automatizado e na URL real da prévia que `POST /health/queue-smoke` retorna `404` após o redeploy, e que nenhum endpoint de escrita futuro seja exposto sem autenticação/autorização (`T-012`, `T-019`).
+
+## D-008 · Login por e-mail e senha com sessão em cookie
+
+- **Decisão:** dono, gerente e funcionário entram com e-mail e senha. A senha é guardada somente como hash PBKDF2-HMAC-SHA256 com sal aleatório, e o número de iterações fica gravado no próprio hash para poder ser aumentado depois. Cada login abre uma sessão com token aleatório, enviado ao navegador em cookie `HttpOnly`, `Secure` e `SameSite=Lax`, e guardado no D1 apenas como SHA-256, com expiração e revogação no logout. O comércio da requisição vem sempre da sessão (FR-02, NFR-06).
+- **Motivo:** a pessoa escolheu a opção recomendada porque não gera custo nem exige fornecedor novo, não acrescenta dado pessoal além de nome e e-mail, já previstos em `docs/data-model.md`, e usa a coluna `members.password_hash` da migração 0001.
+- **Alternativas:** B · link mágico por e-mail dispensaria senha, mas exigiria escolher agora um provedor de envio de e-mail, com custo e decisão nova. C · entrar com Google (OIDC) obrigaria toda a equipe a ter conta Google e acoplaria o login à conexão do Perfil da Empresa (02-01).
+- **Decidido por:** pessoa responsável pelo projeto, nesta sessão · **Data:** 2026-12-08
+- **Fontes:** `docs/wireframes.md` (login com método a decidir), `docs/architecture.md` (módulo `identity`, limites de CPU), `backend/migrations/0001_init.sql`.
+- **Situação:** decided
+- **Pendências:** "esqueci a senha" e convites por e-mail ficam para quando houver serviço de e-mail; o link mágico pode entrar depois como complemento.
+- **A testar:** medir na prévia a CPU do login com o número de iterações escolhido, frente aos 10 ms por invocação do Workers Free (D-005). Se não couber, avaliar PBKDF2 nativo via WebCrypto ou trazer de volta a decisão de custo antes de contratar plano pago.

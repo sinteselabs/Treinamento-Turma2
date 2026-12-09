@@ -9,6 +9,7 @@ try:
         handle_scheduled,
         process_queue_batch,
     )
+    from app.api.identity import router as identity_router
 except ImportError:
     from adapters.cloudflare import (
         check_d1_schema,
@@ -16,9 +17,12 @@ except ImportError:
         handle_scheduled,
         process_queue_batch,
     )
+    from api.identity import router as identity_router
 
 # D-002: FastAPI is the backend framework.
 app = FastAPI(title="Mesa10 API")
+# 03-01: cadastro, login, logout e sessão; FR-01, FR-02, NFR-06, D-008.
+app.include_router(identity_router)
 
 _SMOKE_ALLOWED_ENVS = frozenset({"local", "preview"})
 

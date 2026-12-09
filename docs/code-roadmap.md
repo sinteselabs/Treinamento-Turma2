@@ -16,6 +16,9 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
 | API HTTP | `backend/app/main.py` | FastAPI, rota de saúde, OpenAPI e entrypoint Python Worker (`Default`) | Alterar o app ou o contrato HTTP. Teste com `uv run --locked pytest` em `backend/`. |
 | Adaptadores Cloudflare | `backend/app/adapters/cloudflare.py` | Smoke checks de D1, produtor/consumidor de Queue e handler de Cron | Alterar integração com bindings Cloudflare. Teste com `uv run --locked pytest` em `backend/`. |
+| Contas e sessões | `backend/app/api/identity.py`, `backend/app/domain/identity.py`, `backend/app/adapters/d1_identity.py` | Cadastro, login/logout, sessão em cookie, `require_actor` e consultas escopadas por comércio (03-01, D-008) | Criar rota com dado de comércio (use `require_actor`) ou alterar autenticação. Teste com `uv run --locked pytest` em `backend/`. |
+| Migrações D1 | `backend/migrations/` | `0001_init.sql` (esquema inicial) e `0002_sessions.sql` (sessões e e-mail único); migrações só para frente | Alterar o esquema: crie um arquivo novo, nunca edite um já aplicado |
+| Testes de identidade | `tests/test_identity_sessions.py` | Senha, sessão, expiração e acesso cruzado em toda rota (T-019) | Criar ou alterar rotas |
 | Testes da API e adaptadores | `tests/test_api_base.py`, `tests/test_worker_adapters.py` | Saúde, OpenAPI, rota inexistente, D1 (`0001_init.sql`), Queue e Cron | Alterar a base HTTP ou adaptadores Cloudflare |
 | Site web | `frontend/` | React/TypeScript, Vite, tela inicial em pt-BR e tokens do design system | Alterar a interface. Teste com `npm run test` em `frontend/`. |
 | CI da aplicação | `.github/workflows/ci.yml` | Checagens obrigatórias de backend (`uv lock`, `pytest`) e frontend (`test`, `typecheck`, `lint`, `build`) | Alterar comandos ou passos de CI em PR |
@@ -28,7 +31,7 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 
 ## Código compartilhado
 
-Os contratos entre `backend/app/api/`, `backend/app/domain/` e `backend/app/adapters/` serão definidos nas tarefas que os criarem. Consulte `docs/architecture.md` antes de alterá-los.
+`backend/app/api/` recebe HTTP e obtém o ator com `require_actor`; `backend/app/domain/` guarda regras puras; `backend/app/adapters/` fala com D1 e bindings, sempre recebendo `commerce_id` da sessão. Rotas novas com dado de comércio entram automaticamente nos testes de T-019. Consulte `docs/architecture.md` antes de alterá-los.
 
 ## Como o código será escrito
 
@@ -51,7 +54,6 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
-| Regras de domínio | `backend/app/domain/` | Contas, permissões, avaliações, respostas, automação e IA | 01-01 · Base local da API FastAPI |
-| Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
+| Regras de domínio (demais) | `backend/app/domain/` | Permissões, avaliações, respostas, automação e IA (identidade já existe) | 03-02 em diante |
 | CI documental | `.github/workflows/blueprint-check.yml` | Checagem Blueprint inicialmente informativa | 01-04 · CI documental |
 <!-- /blueprint:planned -->
