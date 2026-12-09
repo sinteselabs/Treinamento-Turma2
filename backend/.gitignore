@@ -2,3 +2,6 @@ __pycache__/
 .venv-workers/
 python_modules/
 pylock.toml
+
+# Experimento de medição: configuração local gerada por medicao/preparar.py
+wrangler.local.jsonc

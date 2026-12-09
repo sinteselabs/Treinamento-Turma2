@@ -24,6 +24,13 @@ app = FastAPI(title="Mesa10 API")
 # 03-01: cadastro, login, logout e sessão; FR-01, FR-02, NFR-06, D-008.
 app.include_router(identity_router)
 
+# EXPERIMENTO (branch exp/medicao-cpu-login, nunca integrar): rotas de medição.
+try:
+    from app.bench import router as bench_router
+except ImportError:
+    from bench import router as bench_router
+app.include_router(bench_router)
+
 _SMOKE_ALLOWED_ENVS = frozenset({"local", "preview"})
 
 
