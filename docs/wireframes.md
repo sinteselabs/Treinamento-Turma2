@@ -6,7 +6,7 @@
 
 ## Wireframes visuais
 
-O canvas [Mesa10 — Telas](https://claude.ai/artifact/GCy2rHThF7mkXsHouSgczG) mostra as seis telas em computador (1280 px) e celular (360 px), com ajustes para tema, perfil (dono, gerente ou funcionário), cada permissão e estados de vazio, erro, carregamento e falha de canal. As notas do canal trazem ordem de foco e leitura, nomes de controles e os pontos ainda a decidir. Fonte editável e versão navegável são o mesmo canvas, aberto a quem tem o link (tarefa 03-00).
+O canvas [Mesa10 — Telas](https://claude.ai/artifact/GCy2rHThF7mkXsHouSgczG) mostra as seis telas em computador (1280 px) e celular (360 px), com ajustes para tema, perfil (dono, gerente ou funcionário), cada permissão e estados de vazio, erro, carregamento e falha de canal. As notas do canvas trazem ordem de foco e leitura, nomes de controles e os pontos ainda a decidir. No modo Play, os quadros de celular navegam entre si. O canvas é ao mesmo tempo a versão navegável, aberta a quem tem o link, e a fonte editável: a equipe edita pelo próprio canvas, compartilhado com permissão de edição (tarefa 03-00).
 
 ## Telas
 
