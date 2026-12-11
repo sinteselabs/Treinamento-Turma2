@@ -40,6 +40,10 @@ O adaptador normaliza recomendação, autor, tipo positivo/negativo, data e ID
 externo; rejeita registros sem ID externo; filtra pelo marco posterior à conexão
 e remove duplicatas por ID dentro da coleta e contra IDs já conhecidos.
 
+Também normaliza `rating` quando a API fornecer uma nota inteira válida entre
+1 e 5, sem inventar campo opcional; preserva `created_time` em UTC e distingue
+JSON/resposta malformada das falhas temporárias da API.
+
 Falhas OAuth com token inválido, expirado ou permissão insuficiente são
 classificadas separadamente de outros erros temporários da API. Credenciais não
 são registradas no código ou nos testes.
@@ -64,11 +68,13 @@ Comandos solicitados:
 
 Resultado observado:
 
-- A ferramenta bloqueou a execução de `uv`, Python e `npm` antes dos testes,
-  informando que era necessário usuário interativo; nenhum resultado de suite
-  pôde ser produzido neste ambiente.
-- `git diff --check origin/main...HEAD` passou sem erros.
-- Os testes unitários e a integração simulada de T-007 foram adicionados em
-  `tests/test_meta_adapters.py`, mas não foram executados nesta entrega.
+- A tentativa anterior informou `uv: not found`. Nesta entrega, `uv` foi
+  localizado em `~/.local/bin/uv`, mas o ambiente bloqueou a execução dos
+  processos Python/Node com “Permission denied” e exigência de usuário
+  interativo; nenhum resultado de suite pôde ser produzido no terminal.
+- `git diff --check origin/main...HEAD` foi executado e passou sem erros.
+- Os testes unitários e a integração simulada de T-007 foram adicionados ou
+  ampliados em `tests/test_meta_adapters.py`; sua execução ficou não verificada
+  pelo bloqueio operacional do ambiente.
 - Evidência real da API Meta não foi realizada porque não foram fornecidas
   credenciais autorizadas nem uma Página de teste.

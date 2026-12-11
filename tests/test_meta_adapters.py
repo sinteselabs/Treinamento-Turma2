@@ -61,6 +61,28 @@ def test_missing_external_id_is_not_invented():
     assert normalize_meta_recommendation({"review_text": "sem id"}) is None
 
 
+def test_normalizes_optional_rating_from_meta_payload():
+    review = normalize_meta_recommendation(
+        {
+            "id": "recommendation-rating",
+            "rating": 5,
+            "created_time": "2026-12-10T12:30:00Z",
+        }
+    )
+
+    assert review is not None
+    assert review["rating"] == 5
+
+
+def test_invalid_optional_rating_is_not_invented():
+    review = normalize_meta_recommendation(
+        {"id": "recommendation-rating", "rating": 99}
+    )
+
+    assert review is not None
+    assert review["rating"] is None
+
+
 def test_fetch_only_recommendations_after_connection_and_deduplicates():
     calls = []
 
@@ -139,4 +161,30 @@ def test_other_api_error_is_distinct_from_authorization():
 
     adapter = MetaAdapter("page-123", "valid-token", http_get=fake_get)
     with pytest.raises(MetaAPIError, match="API Meta"):
+        asyncio.run(adapter.fetch_new_reviews())
+
+
+def test_missing_token_returns_clear_authorization_failure():
+    with pytest.raises(MetaAuthorizationError, match="não informado"):
+        MetaAdapter("page-123", "")
+
+
+def test_invalid_connection_mark_is_rejected():
+    adapter = MetaAdapter("page-123", "valid-token")
+    with pytest.raises(ValueError, match="connected_at"):
+        asyncio.run(adapter.fetch_new_reviews(connected_at="not-a-date"))
+
+
+def test_malformed_json_is_a_meta_api_error():
+    class MalformedResponse:
+        status_code = 200
+
+        def json(self):
+            raise ValueError("not json")
+
+    async def fake_get(url, *, params):
+        return MalformedResponse()
+
+    adapter = MetaAdapter("page-123", "valid-token", http_get=fake_get)
+    with pytest.raises(MetaAPIError, match="JSON válido"):
         asyncio.run(adapter.fetch_new_reviews())

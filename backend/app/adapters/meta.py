@@ -10,8 +10,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import urlencode
-
 HttpGet = Callable[..., Any]
 
 
@@ -67,6 +65,16 @@ def normalize_meta_recommendation(raw: Mapping[str, Any]) -> dict[str, Any] | No
     if recommendation_type not in {"positive", "negative"}:
         recommendation_type = None
 
+    rating = raw.get("rating")
+    if isinstance(rating, bool):
+        rating = None
+    elif isinstance(rating, (int, float)):
+        rating = int(rating) if float(rating).is_integer() else None
+        if rating is not None and not 1 <= rating <= 5:
+            rating = None
+    else:
+        rating = None
+
     created_at = _parse_datetime(raw.get("created_time"))
     text = raw.get("review_text")
     if text is not None and not isinstance(text, str):
@@ -82,7 +90,7 @@ def normalize_meta_recommendation(raw: Mapping[str, Any]) -> dict[str, Any] | No
             if reviewer.get("id") is not None and str(reviewer["id"]).strip()
             else None
         ),
-        "rating": None,
+        "rating": rating,
         "recommendation_type": recommendation_type,
         "review_text": text,
         "published_at": _format_datetime(created_at) if created_at else None,
@@ -160,13 +168,19 @@ def _response_payload(response: Any) -> Mapping[str, Any]:
         return response
     payload_method = getattr(response, "json", None)
     if callable(payload_method):
-        payload = payload_method()
+        try:
+            payload = payload_method()
+        except Exception as exc:
+            raise MetaAPIError("Resposta da API Meta não contém JSON válido.") from exc
         if isinstance(payload, Mapping):
             return payload
     raise MetaAPIError("Resposta da API Meta não contém JSON válido.")
 
 
 def _response_status(response: Any) -> int:
+    if isinstance(response, Mapping):
+        status = response.get("status_code", 200)
+        return int(status if status is not None else 200)
     status = getattr(response, "status_code", 200)
     return int(status if status is not None else 200)
 
@@ -202,6 +216,8 @@ class MetaAdapter:
             if isinstance(connected_at, datetime)
             else _parse_datetime(connected_at)
         )
+        if connected_at is not None and connected_since is None:
+            raise ValueError("connected_at must be a valid datetime")
         if isinstance(connected_since, datetime) and connected_since.tzinfo is None:
             connected_since = connected_since.replace(tzinfo=timezone.utc)
         if isinstance(connected_since, datetime):
