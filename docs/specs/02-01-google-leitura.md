@@ -5,19 +5,27 @@
 ## O que faz
 
 Conexão autorizada e leitura de avaliações novas do Google com IDs externos.
+Nesta entrega, o adaptador Google usa o catálogo sintético e determinístico
+de `backend/app/adapters/synthetic_reviews.py`. O contrato normaliza ID externo,
+canal, texto, nota, autor fictício e datas UTC.
 
 ## O que não faz
 
-Publicação entra em 02-02.
+Publicação entra em 02-02. O catálogo sintético não usa conta real, não chama
+a API do Google e não comprova leitura ou publicação em uma conta autorizada.
+Para a validação real, 02-02 e T-001 permanecem exigidos.
 
 ## Concluída quando
 
-- [ ] Avaliação posterior à conexão é lida com origem e ID.
-- [ ] Token inválido não produz sincronização falsa.
+- [ ] Contrato sintético normaliza avaliações Google com origem e ID estável.
+- [ ] Datas inválidas e IDs ausentes são rejeitados.
+- [ ] Reprocessamento sintético não cria duplicatas.
+- [ ] Token inválido real não produz sincronização falsa; ainda não verificado sem conta Google.
 
 ## Testes
 
-- Unidade: normalização e deduplicação. Integração: API real e falhas simuladas.
+- Unidade: contrato, normalização e deduplicação de mocks sintéticos.
+- Integração futura: API real do Google e falhas simuladas.
 - **Linhas do plano de testes:** T-007 (Google)
 
 ## Como será construída
@@ -35,8 +43,19 @@ FR-05, UC-02, D-001.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+Criados o contrato `NormalizedReview`, o catálogo sintético Google/Facebook e
+testes unitários de validação e deduplicação. Os dados são fictícios e não
+contêm PII real nem credenciais. Esta entrega valida o formato plug-and-play,
+não a integração ou publicação externa real.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+```bash
+export PATH=/home/sofi/.local/bin:/home/sofi/.nvm/versions/node/v22.23.1/bin:$PATH
+cd backend
+uv run --locked pytest
+```
+
+Resultado observado nesta entrega: não verificado nesta sessão. O ambiente
+bloqueou `uv run --locked pytest` antes da execução com a mensagem de que era
+necessária uma sessão interativa. O gate precisa ser reexecutado pelo supervisor.
