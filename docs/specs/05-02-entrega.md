@@ -12,7 +12,7 @@ Não inclui estoque, jornadas ou avaliações antigas.
 
 ## Concluída quando
 
-- [ ] Equipe demonstra fluxo real nos dois canais e entrega credenciais por canal seguro.
+- [ ] Equipe demonstra o fluxo sintético nos dois canais, identifica o modo simulado e entrega somente as credenciais efetivamente usadas por canal seguro.
 - [ ] Erick recebe instruções de uso, monitoramento, custos e restauração.
 - [ ] Aceite final e pendências são registrados.
 
@@ -32,7 +32,7 @@ frontend/, backend/app/, tests/, configuração de deploy, docs/ (áreas planeja
 
 ## Origem
 
-D-001, D-003, D-005.
+D-003, D-005, D-008, D-009.
 
 ## Resultado da entrega
 

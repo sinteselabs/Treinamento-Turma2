@@ -2,7 +2,9 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** O site React/TypeScript fica no Cloudflare Pages; a API FastAPI roda em Python Workers; D1 guarda o estado; Cron Triggers e Queues executam a automação; Workers AI gera respostas. O piloto usa franquias gratuitas (D-005). A primeira entrega depende de publicação real em Google e Facebook (D-001); os limites de CPU do plano gratuito e a escrita no Facebook ainda não foram comprovados.
+> **Em resumo:** O site React/TypeScript fica no Cloudflare Pages; a API FastAPI roda em Python Workers; D1 guarda o estado; Cron Triggers e Queues executam a automação; Workers AI gera respostas. O piloto usa franquias gratuitas (D-005). D-008 substitui D-001 no aceite: os adaptadores Google e Meta devem demonstrar o fluxo com dados sintéticos identificados; integração real e limites de CPU permanecem sem prova.
+
+> **Vigência:** referências a publicação real como condição da primeira entrega nas seções históricas abaixo são substituídas por D-008/D-009. Nenhum resultado simulado deve receber estado de publicação externa confirmada.
 
 ## Visão geral
 
