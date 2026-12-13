@@ -48,7 +48,9 @@ uv run --locked pytest
 
 Resultado observado nesta entrega: a preencher após a execução dos gates.
 
-No ambiente desta sessão, `uv run --locked pytest` e os comandos npm foram
-bloqueados antes da execução pela ausência de aprovação interativa. Portanto,
-resultado observado do backend e do frontend não pôde ser verificado nesta
-entrega.
+Resultado observado nesta entrega: o gate backend foi solicitado, mas o
+ambiente bloqueou a execução antes de iniciar `uv run --locked pytest` por
+ausência de sessão interativa disponível para aprovação. Os gates frontend e
+`git diff --check origin/main...HEAD` também precisam ser registrados após
+execução ou confirmação pelo ambiente. Nenhuma publicação ou chamada externa
+foi feita durante esta entrega.

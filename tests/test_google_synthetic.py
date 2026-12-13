@@ -62,6 +62,30 @@ def test_fetch_supports_stable_pagination():
     assert len({review.external_id for review in first.reviews + second.reviews}) == 4
 
 
+def test_pagination_preserves_the_temporal_cutoff():
+    adapter = GoogleSyntheticAdapter()
+
+    first = adapter.fetch_new_reviews(
+        CONNECTION,
+        since_cursor="2026-02-11T16:25:00Z",
+        page_size=2,
+    )
+    second = adapter.fetch_new_reviews(
+        CONNECTION,
+        since_cursor=first.next_cursor,
+        page_size=2,
+    )
+
+    assert [review.external_id for review in first.reviews] == [
+        "google-synthetic-003",
+        "google-synthetic-004",
+    ]
+    assert [review.external_id for review in second.reviews] == [
+        "google-synthetic-005",
+        "google-synthetic-006",
+    ]
+
+
 def test_publish_success_and_get_reply_are_explicitly_simulated():
     adapter = GoogleSyntheticAdapter()
 
@@ -131,6 +155,21 @@ def test_wrong_review_is_rejected():
 
     with pytest.raises(GoogleSyntheticWrongReviewError, match="catalog"):
         adapter.publish_reply(CONNECTION, "google-live-999", "Resposta.")
+
+
+def test_wrong_commerce_is_rejected():
+    adapter = GoogleSyntheticAdapter()
+    other_connection = ReviewConnection(
+        commerce_id="commerce-synthetic-other",
+        external_account_id="account-synthetic-google-other",
+    )
+
+    with pytest.raises(GoogleSyntheticWrongReviewError, match="commerce"):
+        adapter.publish_reply(
+            other_connection,
+            "google-synthetic-001",
+            "Resposta.",
+        )
 
 
 def test_reply_text_and_page_size_are_validated():

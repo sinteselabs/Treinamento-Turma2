@@ -178,7 +178,10 @@ class GoogleSyntheticAdapter:
     ) -> ReviewPage:
         base_since_cursor = since_cursor
         if isinstance(since_cursor, str) and since_cursor.startswith("page:"):
-            base_since_cursor = None
+            cursor_parts = since_cursor.split(":", 2)
+            base_since_cursor = (
+                cursor_parts[2] if len(cursor_parts) == 3 else None
+            )
         page = self._reviews.fetch_new_reviews(
             connection=connection,
             catalog=GOOGLE_SYNTHETIC_CATALOG,
@@ -196,14 +199,20 @@ class GoogleSyntheticAdapter:
         start = 0
         if isinstance(since_cursor, str) and since_cursor.startswith("page:"):
             try:
-                start = int(since_cursor.removeprefix("page:"))
+                start = int(since_cursor.split(":", 2)[1])
             except ValueError as exc:
                 raise ReviewContractError("since_cursor is invalid") from exc
             if start < 0:
                 raise ReviewContractError("since_cursor is invalid")
         end = start + page_size
         selected = page.reviews[start:end]
-        next_cursor = f"page:{end}" if end < len(page.reviews) else None
+        if end < len(page.reviews):
+            if base_since_cursor is not None:
+                next_cursor = f"page:{end}:{base_since_cursor}"
+            else:
+                next_cursor = f"page:{end}"
+        else:
+            next_cursor = None
         return ReviewPage(reviews=selected, next_cursor=next_cursor)
 
     def publish_reply(
@@ -224,15 +233,23 @@ class GoogleSyntheticAdapter:
         if connection is not None and not isinstance(connection, ReviewConnection):
             raise ReviewContractError("connection is invalid")
 
-        known_ids = {
-            raw["external_id"]
+        known_reviews = {
+            raw["external_id"]: raw
             for raw in GOOGLE_SYNTHETIC_CATALOG
             if raw["channel"] == "google"
             and raw["origin"] == "synthetic"
         }
-        if review_external_id not in known_ids:
+        known_review = known_reviews.get(review_external_id)
+        if known_review is None:
             raise GoogleSyntheticWrongReviewError(
                 "review_external_id does not belong to the synthetic catalog"
+            )
+        if (
+            connection is not None
+            and connection.commerce_id != known_review["commerce_id"]
+        ):
+            raise GoogleSyntheticWrongReviewError(
+                "review_external_id does not belong to the connection commerce"
             )
 
         reply_id = f"google-synthetic-reply-{review_external_id}"
@@ -274,7 +291,11 @@ class GoogleSyntheticAdapter:
                 "simulated Google publish timed out"
             )
 
-        if normalized_scenario in ("uncertain", "uncertain_confirmation"):
+        if normalized_scenario in (
+            "uncertain",
+            "uncertain_confirmation",
+            "uncertain_confirmed",
+        ):
             reply = GoogleSyntheticReply(
                 reply_id=reply_id,
                 review_external_id=review_external_id,
