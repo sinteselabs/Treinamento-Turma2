@@ -1,6 +1,6 @@
 # Wireframes visuais do produto
 
-**Fase:** 3 · Produto web · **Situação:** em andamento (falta a revisão com outra pessoa) · **Precisa de:** nada · **Issue:** [#32](https://github.com/sinteselabs/Treinamento-Turma2/issues/32)
+**Fase:** 3 · Produto web · **Situação:** em revisão no PR #36 (revisão em dupla feita em 2026-12-13; falta a confirmação da Sofia no PR sobre o acesso ao Figma) · **Precisa de:** nada · **Issue:** [#32](https://github.com/sinteselabs/Treinamento-Turma2/issues/32)
 
 ## O que faz
 
@@ -17,7 +17,7 @@ Não implementa frontend, API, automação nem identidade final. Logo Mesa10, m�
 - [x] Estados vazios, carregamento, falha, conexão pendente, publicação não confirmada e ausência de permissão aparecem onde aplicáveis, com texto em pt-BR.
 - [x] As seis permissões independentes e a distinção entre dono, gerente e funcionário ficam claras nas ações e na navegação.
 - [x] Foco, ordem de leitura, nomes de controles e adaptação a 360 px estão anotados para orientar a implementação.
-- [ ] Pedro ou Sofia revisa o fluxo com outra pessoa da equipe; divergências e decisões pendentes ficam registradas.
+- [x] Pedro ou Sofia revisa o fluxo com outra pessoa da equipe; divergências e decisões pendentes ficam registradas. (Pedro e Sofia, 2026-12-13; ver "Como testar".)
 
 ## Testes
 
@@ -80,7 +80,7 @@ FR-03, FR-04, FR-05, FR-10, FR-11, FR-13, UC-01 a UC-04, NFR-01, NFR-02, NFR-03,
 
 ### Pendente
 
-- Revisão dos fluxos por Pedro ou Sofia com outra pessoa da equipe, em 1280 px e 360 px, registrando divergências e decisões (último critério de conclusão). Ainda não aconteceu.
+- A Sofia registrar no PR #36 que consegue abrir e editar o arquivo Figma (pedido da revisão dela de 2026-12-13).
 - No Figma, os estados-chave e as notas estão como imagens, não como camadas editáveis: a cota do plano gratuito do Figma (20 chamadas por mês ao servidor MCP) acabou durante a importação. A importação editável pode ser feita quando a cota voltar. Os demais estados continuam só no canvas.
 
 ### Ajustes após a revisão independente (2026-12-12)
@@ -122,3 +122,9 @@ Resultado observado em 2026-12-08, depois da revisão do PR #36 (Claude Code; ca
 - **Modo Play em 1280 px (viewport de 1280 px):** Login → Entrar → Onboarding; Avaliações → Respostas automáticas → Equipe → Conexões → Avaliações. Todas ficaram nos quadros de computador.
 - **Lógica, fora do canvas (Node):** todos os 12 quadros carregam; cada valor usado nas telas existe; nenhum link fixo para `.dc.html` sobrou; com `sufixo="360"` todos os links apontam para quadros de 360 px existentes, e sem ele para os de computador. Na Automação, as nove combinações (três perfis × permissão ligada, desligada ou ausente) dão: dono sempre com acesso; gerente e funcionário com acesso só com a permissão; aviso de bloqueio e aviso de acesso liberado nunca juntos. Os valores antigos do perfil (`gerente_com_permissao`, `funcionario_sem_permissao`) continuam dando o mesmo resultado. O mesmo verificador acusou 46 falhas na versão anterior, como esperado.
 - **Não verificado:** as combinações de perfil e permissão da Automação não foram vistas na tela. O navegador embutido não tinha login no claude.ai, e o painel de ajustes não aparece para quem não entrou; só o estado padrão (dono) foi visto, em 360 px e 1280 px. Os links "Ver conexões", "Retomar conexão" e o "Voltar para avaliações" da Equipe aparecem só com ajustes e foram conferidos apenas pela lógica. Tema claro não foi aberto. A revisão em dupla dos passos 1 a 7 ainda não foi feita.
+
+Resultado observado em 2026-12-13, na revisão em dupla (Pedro e Sofia, em chamada, com o Pedro conduzindo o canvas na versão `1797127695-6ed6` e o arquivo Figma aberto):
+
+- Os passos 1 a 7 do roteiro foram percorridos juntos, em 1280 px e em 360 px, incluindo os ajustes de perfil e permissão e o modo Play. Isso cobre o que a verificação de 2026-12-08 deixou como não verificado na tela: as combinações de perfil e permissão da Automação e os links que só aparecem com ajustes.
+- Divergências: nenhuma apontada na chamada. Decisões pendentes: continuam as das notas laranja (ver "Pressupostos e limites"); nenhuma foi tomada na revisão.
+- Registro feito a partir do relato do Pedro. A confirmação da Sofia sobre o acesso de edição ao Figma fica no PR #36.
