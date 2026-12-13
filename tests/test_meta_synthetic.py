@@ -37,7 +37,7 @@ def test_meta_catalog_is_realistic_deterministic_and_contains_required_shapes():
 
     assert first == second
     assert {review.recommendation for review in first.reviews} == {"positive", "negative"}
-    assert any(review.text is None for review in META_SYNTHETIC_CATALOG)
+    assert any(item["text"] is None for item in META_SYNTHETIC_CATALOG)
     assert len(META_SYNTHETIC_CATALOG) == 6
 
 

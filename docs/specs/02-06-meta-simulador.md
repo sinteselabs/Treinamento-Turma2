@@ -60,7 +60,10 @@ No estado atual, nenhuma resposta sintética deve ser mostrada como publicada.
   timeout, estado incerto, reconciliação e idempotência.
 - Comando backend: `cd backend && uv run --locked pytest`
 - Testes desta entrega: `cd backend && uv run --locked pytest ../tests/test_meta_synthetic.py`
-- Resultado esperado: testes passando no ambiente local.
+- Evidência de revisão: a correção usa `item["text"]` para manter o catálogo
+  bruto como `dict`; `git diff --check origin/main...HEAD` passou.
+- Limite desta sessão: os gates backend e frontend não puderam ser iniciados
+  porque o ambiente bloqueou os executáveis com aprovação interativa.
 
 ## Resultado da entrega
 
