@@ -1,9 +1,10 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Mapping, Literal, Any
+from typing import Any, Literal, Mapping
 
 
 Channel = Literal["google", "facebook"]
+Origin = Literal["synthetic", "live"]
 Recommendation = Literal["positive", "negative"]
 
 
@@ -11,14 +12,45 @@ class ReviewContractError(ValueError):
     pass
 
 
+class ReviewFetchError(ReviewContractError):
+    pass
+
+
+class InvalidTokenError(ReviewFetchError):
+    pass
+
+
+class InsufficientScopeError(ReviewFetchError):
+    pass
+
+
+class ReviewFetchTimeoutError(ReviewFetchError):
+    pass
+
+
+@dataclass(frozen=True)
+class ReviewConnection:
+    commerce_id: str
+    external_account_id: str
+
+
+@dataclass(frozen=True)
+class ReviewPage:
+    reviews: list["NormalizedReview"]
+    next_cursor: str | None
+
+
 @dataclass(frozen=True)
 class NormalizedReview:
     external_id: str
     channel: Channel
+    origin: Origin
     text: str | None
     rating: int | None
     recommendation: Recommendation | None
-    author_label: str
+    author_label: str | None
+    author_external_id: str | None
+    commerce_id: str | None
     published_at: str | None
     received_at: str
 
@@ -33,6 +65,16 @@ def _required_external_id(value: Any) -> str:
     return value.strip()
 
 
+def _optional_string(raw: Mapping[str, Any], field_name: str) -> str | None:
+    value = raw.get(field_name)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ReviewContractError(f"{field_name} must be a string or null")
+    value = value.strip()
+    return value or None
+
+
 def _normalize_timestamp(value: Any, field_name: str) -> str | None:
     if value is None:
         return None
@@ -44,21 +86,21 @@ def _normalize_timestamp(value: Any, field_name: str) -> str | None:
         iso_value = f"{iso_value[:-1]}+00:00"
     try:
         parsed = datetime.fromisoformat(iso_value)
-    except ValueError as exc:
+        if parsed.tzinfo is None:
+            raise ReviewContractError(f"{field_name} must include a timezone")
+        return parsed.astimezone(timezone.utc).isoformat(
+            timespec="seconds"
+        ).replace("+00:00", "Z")
+    except ReviewContractError:
+        raise
+    except (ValueError, OverflowError) as exc:
         raise ReviewContractError(
             f"{field_name} must be a valid ISO-8601 timestamp"
         ) from exc
-    if parsed.tzinfo is None:
-        raise ReviewContractError(
-            f"{field_name} must include a timezone"
-        )
-    return parsed.astimezone(timezone.utc).isoformat(
-        timespec="seconds"
-    ).replace("+00:00", "Z")
 
 
 def normalize_review(raw: Mapping[str, Any]) -> NormalizedReview:
-    """Normalize a review payload for real or synthetic channel adapters."""
+    """Normalize a review payload for a real or synthetic channel adapter."""
     external_id = _required_external_id(
         raw.get("external_id", raw.get("external_review_id"))
     )
@@ -68,6 +110,10 @@ def normalize_review(raw: Mapping[str, Any]) -> NormalizedReview:
         channel = channel.strip().lower()
     if channel not in ("google", "facebook"):
         raise ReviewContractError("channel must be google or facebook")
+
+    origin = raw.get("origin")
+    if origin not in ("synthetic", "live"):
+        raise ReviewContractError("origin must be synthetic or live")
 
     text = raw.get("text")
     if text is not None:
@@ -87,43 +133,32 @@ def normalize_review(raw: Mapping[str, Any]) -> NormalizedReview:
         if isinstance(recommendation, str):
             recommendation = recommendation.strip().lower()
         if recommendation not in ("positive", "negative"):
-            raise ReviewContractError(
-                "recommendation must be positive or negative"
-            )
+            raise ReviewContractError("recommendation must be positive or negative")
 
-    author_label = raw.get("author_label")
-    if author_label is not None:
-        if not isinstance(author_label, str):
-            raise ReviewContractError("author_label must be a string")
-        author_label = author_label.strip()
-    if not author_label:
-        author_label = "Autor sintetico"
+    author_label = _optional_string(raw, "author_label")
+    author_external_id = _optional_string(raw, "author_external_id")
+    commerce_id = _optional_string(raw, "commerce_id")
 
-    published_at = _normalize_timestamp(
-        raw.get("published_at"), "published_at"
-    )
-    received_at = _normalize_timestamp(
-        raw.get("received_at"), "received_at"
-    )
+    published_at = _normalize_timestamp(raw.get("published_at"), "published_at")
+    received_at = _normalize_timestamp(raw.get("received_at"), "received_at")
     if received_at is None:
         raise ReviewContractError("received_at is required")
 
     if channel == "google" and recommendation is not None:
-        raise ReviewContractError(
-            "google reviews do not use recommendation"
-        )
+        raise ReviewContractError("google reviews do not use recommendation")
     if channel == "facebook" and rating is not None:
-        raise ReviewContractError(
-            "facebook reviews do not use rating"
-        )
+        raise ReviewContractError("facebook reviews do not use rating")
 
     return NormalizedReview(
         external_id=external_id,
         channel=channel,
+        origin=origin,
         text=text,
         rating=rating,
         recommendation=recommendation,
         author_label=author_label,
+        author_external_id=author_external_id,
+        commerce_id=commerce_id,
         published_at=published_at,
         received_at=received_at,
     )

@@ -43,19 +43,19 @@ FR-05, UC-02, D-001.
 
 ## Resultado da entrega
 
-Criados o contrato `NormalizedReview`, o catálogo sintético Google/Facebook e
-testes unitários de validação e deduplicação. Os dados são fictícios e não
-contêm PII real nem credenciais. Esta entrega valida o formato plug-and-play,
-não a integração ou publicação externa real.
+Criados o contrato `NormalizedReview`, o catálogo sintético da Meta e testes
+de validação, cursor, comércio e deduplicação. O contrato exige `origin`, aceita
+autor ausente sem inventar dados e trata datas e conflitos de forma explícita.
+Os dados são fictícios e não contêm PII real nem credenciais. Esta entrega valida
+normalização e porta sintética; não integra ou publica em conta externa real.
 
 ## Como testar
 
 ```bash
-export PATH=/home/sofi/.local/bin:/home/sofi/.nvm/versions/node/v22.23.1/bin:$PATH
 cd backend
-uv run --locked pytest
+python3 -m pytest ../tests/test_synthetic_reviews.py
 ```
 
-Resultado observado nesta entrega: não verificado nesta sessão. O ambiente
-bloqueou `uv run --locked pytest` antes da execução com a mensagem de que era
-necessária uma sessão interativa. O gate precisa ser reexecutado pelo supervisor.
+Resultado observado nesta entrega: 20 testes passaram. A suíte completa via
+`uv run --locked pytest` não pôde ser executada neste ambiente porque `uv` não
+está disponível; o gate completo precisa ser reexecutado pelo CI ou supervisor.

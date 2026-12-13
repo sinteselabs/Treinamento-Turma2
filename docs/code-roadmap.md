@@ -21,6 +21,8 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | CI da aplicação | `.github/workflows/ci.yml` | Checagens obrigatórias de backend (`uv lock`, `pytest`) e frontend (`test`, `typecheck`, `lint`, `build`) | Alterar comandos ou passos de CI em PR |
 | Deploy de prévia | `.github/workflows/deploy-preview.yml`, `frontend/wrangler.jsonc` | Publicação automática/manual da prévia Cloudflare Free (Pages/Static Assets + Worker `--env preview`) | Alterar deploy ou bindings de prévia |
 | Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings e observabilidade; arquivos locais de segredos são ignorados por `.gitignore` | 01-06 ou 01-07. Validar com `wrangler deploy --dry-run` em `backend/`. |
+| Domínio de avaliações | `backend/app/domain/review_contract.py` | Contrato normalizado, origem, autor opcional, comércio e cursor para avaliações | Alterar contratos de leitura ou dados de autor; testar com `python3 -m pytest ../tests/test_synthetic_reviews.py` em `backend/` |
+| Adaptador sintético | `backend/app/adapters/synthetic_reviews.py` | Catálogo determinístico Google/Facebook, filtro de comércio/cursor e deduplicação | Alterar mocks ou substituição de adapters; testar com `python3 -m pytest ../tests/test_synthetic_reviews.py` em `backend/` |
 
 ## Pontos de entrada
 
@@ -51,7 +53,6 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
-| Regras de domínio | `backend/app/domain/` | Contas, permissões, avaliações, respostas, automação e IA | 01-01 · Base local da API FastAPI |
 | Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
 | CI documental | `.github/workflows/blueprint-check.yml` | Checagem Blueprint inicialmente informativa | 01-04 · CI documental |
 <!-- /blueprint:planned -->
