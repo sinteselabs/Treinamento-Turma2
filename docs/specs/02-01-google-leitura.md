@@ -35,8 +35,16 @@ FR-05, UC-02, D-001.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+Criados o contrato `NormalizedReview`, o catálogo sintético do Google e testes de
+normalização, cursor, comércio, lote e deduplicação. O contrato exige `origin`,
+não inventa autores, preserva microssegundos e trata datas e conflitos de forma
+tipada. Esta entrega não integra ou publica em conta externa real.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+```bash
+cd backend
+uv run --locked pytest
+```
+
+Resultado observado nesta entrega: o CI verde confirmou a suíte backend completa.
