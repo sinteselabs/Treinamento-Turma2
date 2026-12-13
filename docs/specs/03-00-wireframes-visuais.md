@@ -40,7 +40,7 @@ FR-03, FR-04, FR-05, FR-10, FR-11, FR-13, UC-01 a UC-04, NFR-01, NFR-02, NFR-03,
 
 ## Resultado da entrega
 
-**Artefato:** canvas [Mesa10 — Telas](https://claude.ai/artifact/GCy2rHThF7mkXsHouSgczG), vinculado em `docs/wireframes.md`, é a versão navegável, aberta a quem tem o link, e também a fonte editável: a equipe edita pelo próprio canvas, compartilhado com permissão de edição. A cópia dos arquivos no repositório foi descartada porque somava cerca de 1.400 linhas geradas, impossíveis de revisar e acima do limite de entrega do `AGENTS.md`. O canvas já existia com as seis telas de computador; esta entrega o auditou e completou.
+**Artefato:** canvas [Mesa10 — Telas](https://claude.ai/artifact/GCy2rHThF7mkXsHouSgczG), vinculado em `docs/wireframes.md`, é a referência interativa, com os ajustes de perfil, permissões e estados e o modo Play. A fonte editável pela equipe é o arquivo Figma [Mesa10 — Telas (wireframes)](https://www.figma.com/design/fMt8pRvBAawdMQv2ijp7v0), com as 12 telas no estado padrão (página "Telas") e os estados-chave e as notas em imagem (página "Estados e notas"), compartilhado com permissão de edição; ele também pode ser lido e editado por IA pelo servidor MCP do Figma (por exemplo no Codex), sujeito à cota mensal do plano gratuito (ver Pendente). A cópia dos arquivos do canvas no repositório foi descartada porque somava cerca de 1.400 linhas geradas, impossíveis de revisar e acima do limite de entrega do `AGENTS.md`. O canvas já existia com as seis telas de computador; esta entrega o auditou e completou.
 
 ### Auditoria inicial (antes desta entrega)
 
@@ -76,16 +76,24 @@ FR-03, FR-04, FR-05, FR-10, FR-11, FR-13, UC-01 a UC-04, NFR-01, NFR-02, NFR-03,
 |---|---|
 | [P1] Jornadas em 360 px no modo Play | As telas recebem o parâmetro `sufixo`. Os quadros de 360 px enviam `sufixo="360"`, e todos os links (menu, marca, "Entrar", "Concluir", "Voltar para avaliações", "Ver conexões", "Retomar conexão") apontam para `X360.dc.html`. A nota a4 do canvas foi corrigida. |
 | [P1] Delegação da Automação | O perfil passou a ser dono, gerente ou funcionário, mais o ajuste "Configurar respostas automáticas", repassado também pelo quadro de 360 px. Os valores antigos do perfil continuam aceitos. |
-| [P2] Fonte editável | O canvas passa a ser a fonte editável, compartilhado com permissão de edição para a equipe (a revisão aceita essa forma). O compartilhamento é feito pelo Pedro no claude.ai; falta confirmar que a Sofia consegue editar. A exportação dos arquivos não foi versionada: seriam cerca de 1.400 linhas geradas. |
+| [P2] Fonte editável | As 12 telas foram levadas para um arquivo Figma, compartilhado com permissão de edição para a equipe (a revisão aceita essa forma). Em 2026-12-12 a Sofia informou ao Pedro que consegue abrir e editar o arquivo; falta o registro dela no PR. Os estados-chave e as notas foram levados como imagens (ver abaixo). O canvas fica como referência interativa. A exportação dos arquivos do canvas não foi versionada: seriam cerca de 1.400 linhas geradas. |
 
 ### Pendente
 
 - Revisão dos fluxos por Pedro ou Sofia com outra pessoa da equipe, em 1280 px e 360 px, registrando divergências e decisões (último critério de conclusão). Ainda não aconteceu.
-- Compartilhar o canvas com permissão de edição para a equipe e confirmar que a Sofia consegue editar (ponto P2 da revisão).
+- No Figma, os estados-chave e as notas estão como imagens, não como camadas editáveis: a cota do plano gratuito do Figma (20 chamadas por mês ao servidor MCP) acabou durante a importação. A importação editável pode ser feita quando a cota voltar. Os demais estados continuam só no canvas.
+
+### Ajustes após a revisão independente (2026-12-12)
+
+| Achado | O que mudou |
+|---|---|
+| Estados e notas só no canvas privado | 12 estados-chave e o quadro de notas foram gerados como imagens para a página "Estados e notas" do Figma: login com erro e carregando; onboarding na etapa 2; avaliações com funcionário só com "ver", sem permissão de ver, sem avaliações e com falha no Facebook; conexões com erro; automação com gerente com permissão e funcionário sem permissão; equipe vista por funcionário e só com o dono. O roteiro passou a dizer o que se confere no Figma e o que depende do Pedro no canvas. |
+| Detalhes do canvas | Versão `1797127695-6ed6`: a tela Equipe ganhou o perfil "funcionário" (mesma tela de acesso restrito do gerente), e o aviso de bloqueio da Automação ganhou `role="note"`, como o aviso de acesso liberado. |
+| Registro | Contagem corrigida para 12 quadros, versões do canvas registradas e diários atualizados. |
 
 ## Como testar
 
-Roteiro para a revisão com outra pessoa, no canvas, em 1280 px e 360 px:
+Roteiro para a revisão com outra pessoa, em 1280 px e 360 px. No Figma estão as telas no estado padrão (1280 px e 360 px) e os estados-chave (só em 1280 px), que servem de apoio aos passos 2, 3 e 5. Os passos dependem dos ajustes ou do modo Play do canvas, que é privado: neles o Pedro conduz, compartilhando a tela.
 
 1. UC-01, como dono: Equipe → escolher uma pessoa → ligar e desligar permissões → Salvar. Trocar o ajuste para gerente e confirmar a mensagem de acesso restrito.
 2. UC-02: Avaliações com cada perfil; ligar "sem avaliações" e "falha do Facebook"; desligar "ver" e confirmar o acesso restrito.
@@ -104,11 +112,11 @@ Roteiro para a revisão com outra pessoa, no canvas, em 1280 px e 360 px:
 
 Resultado observado em 2026-12-08 (Claude Code):
 
-- A lógica das telas alteradas foi executada fora do canvas para cada perfil e combinação de permissões, sem erros, e os botões e avisos esperados foram calculados corretamente. O JSON dos ajustes e o JavaScript dos 14 quadros passaram na checagem de sintaxe.
+- A lógica das telas alteradas foi executada fora do canvas para cada perfil e combinação de permissões, sem erros, e os botões e avisos esperados foram calculados corretamente. O JSON dos ajustes e o JavaScript dos 12 quadros passaram na checagem de sintaxe.
 - Conferido no navegador (canvas publicado, estado padrão de cada quadro): as seis telas de 360 px se reorganizam em coluna, com o menu no topo e a navegação rolável na horizontal. Corrigido em seguida: os quadros tinham altura fixa, o que deixava uma faixa branca abaixo de Login, Onboarding, Avaliações e Conexões e criava uma rolagem interna na Automação. Agora o fundo do quadro segue o tema, e as alturas foram ajustadas ao conteúdo (Login 860, Onboarding 1400, Avaliações 2200, Conexões 1320, Automação 2800 e Equipe 2000 px).
 - Não verificado: os outros perfis, permissões e estados em 360 px, o tema claro e as telas de computador alteradas não foram abertos um a um. A revisão humana dos passos 1 a 6 ainda não foi feita.
 
-Resultado observado em 2026-12-08, depois da revisão do PR #36 (Claude Code; canvas na versão `1796778078-a407`):
+Resultado observado em 2026-12-08, depois da revisão do PR #36 (Claude Code; canvas na versão `1796778078-a407`). O canvas foi republicado depois em `1797125027-214d` (2026-12-12, sem registro do que mudou; o código conferido na revisão independente corresponde ao descrito aqui) e em `1797127695-6ed6` (2026-12-12, ajustes da tabela acima):
 
 - **Modo Play em 360 px (navegador embutido, viewport de 400 e 800 px de largura, quadro de 360 px):** Login → Entrar → Onboarding (etapas 1 a 4, com Google conectado e critério escolhido) → Concluir → Avaliações → Conexões → Respostas automáticas → Equipe → Avaliações → Respostas automáticas → marca Mesa10 → Avaliações → Conexões → "Voltar para avaliações" → Avaliações. Em todas as transições o título do topo terminou em "· celular" e o quadro manteve 360 px.
 - **Modo Play em 1280 px (viewport de 1280 px):** Login → Entrar → Onboarding; Avaliações → Respostas automáticas → Equipe → Conexões → Avaliações. Todas ficaram nos quadros de computador.
