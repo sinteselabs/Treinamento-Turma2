@@ -1,12 +1,15 @@
 from collections.abc import Iterable, Mapping
+from datetime import datetime
 from typing import Any
 
 from app.domain.review_contract import (
     NormalizedReview,
+    ReviewConflictError,
     ReviewConnection,
     ReviewContractError,
     ReviewPage,
     normalize_review,
+    normalize_timestamp,
 )
 
 
@@ -66,25 +69,53 @@ SYNTHETIC_CATALOG: tuple[dict[str, Any], ...] = (
 )
 
 
-def _review_version(review: NormalizedReview) -> tuple[str, str, str, int, str]:
+def _timestamp_value(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _review_version(
+    review: NormalizedReview,
+) -> tuple[datetime, datetime | None, str, int, str]:
     return (
-        review.received_at,
-        review.published_at or "",
+        _timestamp_value(review.received_at),
+        _timestamp_value(review.published_at) if review.published_at else None,
         review.text or "",
         review.rating if review.rating is not None else -1,
         review.recommendation or "",
     )
 
 
+def _author_signature(review: NormalizedReview) -> tuple[str | None, str | None]:
+    return review.author_label, review.author_external_id
+
+
 def deduplicate_reviews(
     reviews: Iterable[NormalizedReview],
 ) -> list[NormalizedReview]:
-    unique: dict[tuple[str, str], NormalizedReview] = {}
+    unique: dict[tuple[str, str, str, str | None], NormalizedReview] = {}
     for review in reviews:
-        key = (review.channel, review.external_id)
+        key = (
+            review.channel,
+            review.external_id,
+            review.origin,
+            review.commerce_id,
+        )
         current = unique.get(key)
-        if current is None or _review_version(review) > _review_version(current):
+        if current is None:
             unique[key] = review
+            continue
+
+        new_version = _review_version(review)
+        current_version = _review_version(current)
+        if new_version == current_version:
+            if _author_signature(review) != _author_signature(current):
+                raise ReviewConflictError(
+                    "duplicate review has conflicting author data"
+                )
+            continue
+        if new_version > current_version:
+            unique[key] = review
+
     return [unique[key] for key in sorted(unique)]
 
 
@@ -93,27 +124,48 @@ class SyntheticReviewsAdapter:
 
     def fetch_new_reviews(
         self,
+        connection: ReviewConnection,
         catalog: Iterable[Mapping[str, Any]] = SYNTHETIC_CATALOG,
-        connection: ReviewConnection | None = None,
         since_cursor: str | None = None,
     ) -> ReviewPage:
+        if not isinstance(connection, ReviewConnection):
+            raise ReviewContractError("connection is required")
+        if not connection.commerce_id or not connection.external_account_id:
+            raise ReviewContractError("connection fields are required")
+
+        cursor_value: datetime | None = None
+        cursor_text: str | None = None
+        if since_cursor is not None:
+            cursor_text = normalize_timestamp(since_cursor, "since_cursor")
+            if cursor_text is None:
+                raise ReviewContractError("since_cursor is required")
+            cursor_value = _timestamp_value(cursor_text)
+
         normalized: list[NormalizedReview] = []
+        if catalog is None or isinstance(catalog, (str, bytes, Mapping)):
+            raise ReviewContractError("catalog must contain review mappings")
+
         for raw in catalog:
+            if not isinstance(raw, Mapping):
+                raise ReviewContractError("catalog entries must be mappings")
             review = normalize_review(raw)
-            if connection is not None:
-                if review.commerce_id != connection.commerce_id:
-                    raise ReviewContractError(
-                        "review commerce_id does not match the connection"
-                    )
-            if since_cursor is not None and review.received_at <= since_cursor:
-                continue
+            if review.origin != "synthetic":
+                raise ReviewContractError("synthetic catalog cannot contain live origin")
+            if review.commerce_id != connection.commerce_id:
+                raise ReviewContractError(
+                    "review commerce_id does not match the connection"
+                )
+            if cursor_value is not None:
+                if _timestamp_value(review.received_at) <= cursor_value:
+                    continue
             normalized.append(review)
 
         reviews = deduplicate_reviews(normalized)
-        next_cursor = max(
-            (review.received_at for review in reviews),
-            default=since_cursor,
-        )
+        if reviews:
+            latest = max(reviews, key=lambda review: _timestamp_value(review.received_at))
+            next_cursor = normalize_timestamp(latest.received_at, "next_cursor")
+        else:
+            next_cursor = cursor_text
         return ReviewPage(reviews=reviews, next_cursor=next_cursor)
 
 

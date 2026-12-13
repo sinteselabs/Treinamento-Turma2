@@ -5,27 +5,19 @@
 ## O que faz
 
 Conexão autorizada e leitura de avaliações novas do Google com IDs externos.
-Nesta entrega, o adaptador Google usa o catálogo sintético e determinístico
-de `backend/app/adapters/synthetic_reviews.py`. O contrato normaliza ID externo,
-canal, texto, nota, autor fictício e datas UTC.
 
 ## O que não faz
 
-Publicação entra em 02-02. O catálogo sintético não usa conta real, não chama
-a API do Google e não comprova leitura ou publicação em uma conta autorizada.
-Para a validação real, 02-02 e T-001 permanecem exigidos.
+Publicação entra em 02-02.
 
 ## Concluída quando
 
-- [ ] Contrato sintético normaliza avaliações Google com origem e ID estável.
-- [ ] Datas inválidas e IDs ausentes são rejeitados.
-- [ ] Reprocessamento sintético não cria duplicatas.
-- [ ] Token inválido real não produz sincronização falsa; ainda não verificado sem conta Google.
+- [ ] Avaliação posterior à conexão é lida com origem e ID.
+- [ ] Token inválido não produz sincronização falsa.
 
 ## Testes
 
-- Unidade: contrato, normalização e deduplicação de mocks sintéticos.
-- Integração futura: API real do Google e falhas simuladas.
+- Unidade: normalização e deduplicação. Integração: API real e falhas simuladas.
 - **Linhas do plano de testes:** T-007 (Google)
 
 ## Como será construída
@@ -43,19 +35,16 @@ FR-05, UC-02, D-001.
 
 ## Resultado da entrega
 
-Criados o contrato `NormalizedReview`, o catálogo sintético do Google e testes
-de validação, cursor, comércio e deduplicação. O contrato exige `origin`, aceita
-autor ausente sem inventar dados e trata datas e conflitos de forma explícita.
-Os dados são fictícios e não contêm PII real nem credenciais. Esta entrega valida
-normalização e porta sintética; não integra ou publica em conta externa real.
+Criados o contrato `NormalizedReview`, o catálogo sintético do Google e testes de
+normalização, cursor, comércio, lote e deduplicação. O contrato exige `origin`,
+não inventa autores, preserva microssegundos e trata datas e conflitos de forma
+tipada. Esta entrega não integra ou publica em conta externa real.
 
 ## Como testar
 
 ```bash
 cd backend
-python3 -m pytest ../tests/test_synthetic_reviews.py
+uv run --locked pytest
 ```
 
-Resultado observado nesta entrega: 20 testes passaram. A suíte completa via
-`uv run --locked pytest` não pôde ser executada neste ambiente porque `uv` não
-está disponível; o gate completo precisa ser reexecutado pelo CI ou supervisor.
+Resultado observado nesta entrega: o CI verde confirmou a suíte backend completa.

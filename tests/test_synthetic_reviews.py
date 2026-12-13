@@ -6,9 +6,15 @@ from app.adapters.synthetic_reviews import (
     deduplicate_reviews,
 )
 from app.domain.review_contract import (
+    ReviewConflictError,
     ReviewConnection,
     ReviewContractError,
     normalize_review,
+)
+
+SYNTHETIC_CONNECTION = ReviewConnection(
+    commerce_id="commerce-synthetic-001",
+    external_account_id="account-synthetic",
 )
 
 
@@ -150,8 +156,8 @@ def test_origin_is_required_and_cannot_be_invented():
 def test_synthetic_catalog_is_deterministic_and_normalized():
     adapter = SyntheticReviewsAdapter()
 
-    first = adapter.fetch_new_reviews()
-    second = adapter.fetch_new_reviews()
+    first = adapter.fetch_new_reviews(SYNTHETIC_CONNECTION)
+    second = adapter.fetch_new_reviews(SYNTHETIC_CONNECTION)
 
     assert first == second
     reviews = first.reviews
@@ -165,7 +171,7 @@ def test_synthetic_catalog_deduplicates_repeated_entries_stably():
     adapter = SyntheticReviewsAdapter()
     catalog = list(SYNTHETIC_CATALOG) + [SYNTHETIC_CATALOG[0]]
 
-    result = adapter.fetch_new_reviews(catalog).reviews
+    result = adapter.fetch_new_reviews(SYNTHETIC_CONNECTION, catalog).reviews
     ids = [(review.channel, review.external_id) for review in result]
 
     assert len(ids) == len(set(ids))
@@ -211,10 +217,126 @@ def test_connection_rejects_review_from_another_commerce():
 def test_cursor_filters_old_reviews_and_returns_next_cursor():
     adapter = SyntheticReviewsAdapter()
 
-    page = adapter.fetch_new_reviews(since_cursor="2026-03-01T00:00:00Z")
+    page = adapter.fetch_new_reviews(
+        SYNTHETIC_CONNECTION,
+        since_cursor="2026-03-01T00:00:00+00:00",
+    )
 
     assert [review.external_id for review in page.reviews] == [
         "facebook-synthetic-001",
         "facebook-synthetic-002",
     ]
     assert page.next_cursor == "2026-04-13T11:45:00Z"
+
+
+def test_cursor_rejects_garbage():
+    adapter = SyntheticReviewsAdapter()
+
+    with pytest.raises(ReviewContractError, match="since_cursor"):
+        adapter.fetch_new_reviews(
+            SYNTHETIC_CONNECTION,
+            since_cursor="garbage",
+        )
+
+
+def test_cursor_normalizes_equivalent_formats():
+    adapter = SyntheticReviewsAdapter()
+
+    z_page = adapter.fetch_new_reviews(
+        SYNTHETIC_CONNECTION,
+        since_cursor="2026-03-12T18:15:00Z",
+    )
+    offset_page = adapter.fetch_new_reviews(
+        SYNTHETIC_CONNECTION,
+        since_cursor="2026-03-12T20:15:00+02:00",
+    )
+
+    assert z_page.reviews == offset_page.reviews
+    assert z_page.next_cursor == offset_page.next_cursor
+
+
+def test_cursor_preserves_microseconds_and_same_second_after_cursor():
+    adapter = SyntheticReviewsAdapter()
+    catalog = [
+        {
+            **SYNTHETIC_CATALOG[0],
+            "received_at": "2026-01-10T14:35:00.500000Z",
+        }
+    ]
+
+    page = adapter.fetch_new_reviews(
+        SYNTHETIC_CONNECTION,
+        catalog,
+        since_cursor="2026-01-10T14:35:00Z",
+    )
+
+    assert [review.external_id for review in page.reviews] == [
+        "google-synthetic-001"
+    ]
+    assert page.next_cursor == "2026-01-10T14:35:00.500000Z"
+
+
+def test_connection_is_required():
+    adapter = SyntheticReviewsAdapter()
+
+    with pytest.raises(ReviewContractError, match="connection"):
+        adapter.fetch_new_reviews(None)
+
+
+def test_catalog_rejects_live_origin():
+    adapter = SyntheticReviewsAdapter()
+    catalog = [{**SYNTHETIC_CATALOG[0], "origin": "live"}]
+
+    with pytest.raises(ReviewContractError, match="live origin"):
+        adapter.fetch_new_reviews(SYNTHETIC_CONNECTION, catalog)
+
+
+@pytest.mark.parametrize("catalog", [None, "not-a-catalog", [None], [123]])
+def test_catalog_requires_a_mapping_batch(catalog):
+    adapter = SyntheticReviewsAdapter()
+
+    with pytest.raises(ReviewContractError):
+        adapter.fetch_new_reviews(SYNTHETIC_CONNECTION, catalog)
+
+
+def test_deduplication_conflicts_on_same_version_and_different_author():
+    first = normalize_review(
+        {**SYNTHETIC_CATALOG[0], "author_label": "Cliente A"}
+    )
+    second = normalize_review(
+        {**SYNTHETIC_CATALOG[0], "author_label": "Cliente B"}
+    )
+
+    with pytest.raises(ReviewConflictError, match="conflicting author"):
+        deduplicate_reviews([first, second])
+
+
+def test_deduplication_separates_origin_and_commerce():
+    synthetic = normalize_review(SYNTHETIC_CATALOG[0])
+    live = normalize_review(
+        {
+            **SYNTHETIC_CATALOG[0],
+            "origin": "live",
+            "commerce_id": "commerce-other",
+        }
+    )
+
+    result = deduplicate_reviews([synthetic, live])
+
+    assert len(result) == 2
+
+
+def test_same_external_id_in_different_channels_is_not_deduplicated():
+    google = normalize_review(
+        {**SYNTHETIC_CATALOG[0], "external_id": "shared-id"}
+    )
+    facebook = normalize_review(
+        {
+            **SYNTHETIC_CATALOG[2],
+            "external_id": "shared-id",
+        }
+    )
+
+    result = deduplicate_reviews([google, facebook])
+
+    assert len(result) == 2

@@ -28,6 +28,10 @@ class ReviewFetchTimeoutError(ReviewFetchError):
     pass
 
 
+class ReviewConflictError(ReviewContractError):
+    pass
+
+
 @dataclass(frozen=True)
 class ReviewConnection:
     commerce_id: str
@@ -75,7 +79,7 @@ def _optional_string(raw: Mapping[str, Any], field_name: str) -> str | None:
     return value or None
 
 
-def _normalize_timestamp(value: Any, field_name: str) -> str | None:
+def normalize_timestamp(value: Any, field_name: str = "timestamp") -> str | None:
     if value is None:
         return None
     if not isinstance(value, str) or not value.strip():
@@ -88,9 +92,12 @@ def _normalize_timestamp(value: Any, field_name: str) -> str | None:
         parsed = datetime.fromisoformat(iso_value)
         if parsed.tzinfo is None:
             raise ReviewContractError(f"{field_name} must include a timezone")
-        return parsed.astimezone(timezone.utc).isoformat(
-            timespec="seconds"
-        ).replace("+00:00", "Z")
+        normalized = parsed.astimezone(timezone.utc).isoformat(
+            timespec="microseconds"
+        )
+        normalized = normalized.replace(".000000+00:00", "Z")
+        normalized = normalized.replace("+00:00", "Z")
+        return normalized
     except ReviewContractError:
         raise
     except (ValueError, OverflowError) as exc:
@@ -139,8 +146,8 @@ def normalize_review(raw: Mapping[str, Any]) -> NormalizedReview:
     author_external_id = _optional_string(raw, "author_external_id")
     commerce_id = _optional_string(raw, "commerce_id")
 
-    published_at = _normalize_timestamp(raw.get("published_at"), "published_at")
-    received_at = _normalize_timestamp(raw.get("received_at"), "received_at")
+    published_at = normalize_timestamp(raw.get("published_at"), "published_at")
+    received_at = normalize_timestamp(raw.get("received_at"), "received_at")
     if received_at is None:
         raise ReviewContractError("received_at is required")
 
