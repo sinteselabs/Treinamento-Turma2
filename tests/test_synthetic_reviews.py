@@ -340,3 +340,24 @@ def test_same_external_id_in_different_channels_is_not_deduplicated():
     result = deduplicate_reviews([google, facebook])
 
     assert len(result) == 2
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_deduplication_handles_missing_published_at(reverse):
+    without_published = normalize_review(
+        {
+            **SYNTHETIC_CATALOG[0],
+            "published_at": None,
+        }
+    )
+    with_published = normalize_review(SYNTHETIC_CATALOG[0])
+    copies = (
+        [with_published, without_published]
+        if reverse
+        else [without_published, with_published]
+    )
+
+    result = deduplicate_reviews(copies)
+
+    assert len(result) == 1
+    assert result[0].published_at is not None

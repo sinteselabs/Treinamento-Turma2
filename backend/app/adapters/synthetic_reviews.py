@@ -1,5 +1,5 @@
 from collections.abc import Iterable, Mapping
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from app.domain.review_contract import (
@@ -75,10 +75,15 @@ def _timestamp_value(value: str) -> datetime:
 
 def _review_version(
     review: NormalizedReview,
-) -> tuple[datetime, datetime | None, str, int, str]:
+) -> tuple[datetime, tuple[bool, datetime], str, int, str]:
+    published_at = (
+        _timestamp_value(review.published_at)
+        if review.published_at
+        else datetime.min.replace(tzinfo=timezone.utc)
+    )
     return (
         _timestamp_value(review.received_at),
-        _timestamp_value(review.published_at) if review.published_at else None,
+        (review.published_at is not None, published_at),
         review.text or "",
         review.rating if review.rating is not None else -1,
         review.recommendation or "",
