@@ -11,6 +11,7 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Área | Caminho | Conteúdo | Ler quando |
 |---|---|---|---|
 | Plano e specs | `docs/plan.md`, `docs/specs/` | Sequência, dependências e critérios por tarefa | Iniciar ou encerrar uma tarefa |
+| Roteiro da prévia Supabase | `docs/playbooks/supabase-preview.md` | Configuração de projeto isolado, Auth, migrações, frontend, função e verificação | Preparar ou validar a prévia D-010. |
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
 | Esquema PostgreSQL e RLS | `supabase/migrations/` | Sete entidades portadas de D1, políticas de leitura e função de cadastro atômico do comércio; nenhuma escrita direta nas tabelas pelo navegador | Alterar persistência ou autorização. Validar com `supabase/tests/run-local.ps1`. |

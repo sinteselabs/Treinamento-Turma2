@@ -10,3 +10,12 @@
 /frontend/.env
 /frontend/.env.*
 !/frontend/.env.example
+
+# D-010 · Supabase CLI local state and private configuration.
+/supabase/.temp/
+/supabase/.branches/
+/supabase/.profiles/
+/supabase/.env
+/supabase/.env.*
+/supabase/functions/.env
+/supabase/functions/.env.*
