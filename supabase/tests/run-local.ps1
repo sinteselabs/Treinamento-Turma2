@@ -19,17 +19,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL start failed' }
     $started = $true
     $env:PGCONNECT_TIMEOUT = '5'
-    @'
-create schema auth;
-create table auth.users (id uuid primary key);
-create role authenticated;
-create role anon;
-create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-grant usage on schema auth to authenticated;
-grant execute on function auth.uid() to authenticated;
-'@ | Set-Content -LiteralPath (Join-Path $testDir 'bootstrap.sql') -Encoding utf8
     $sqlFiles = @(
-        (Join-Path $testDir 'bootstrap.sql'),
+        (Join-Path $PSScriptRoot 'bootstrap.sql'),
         (Join-Path $workRoot 'supabase/migrations/20261214183000_initial_schema.sql'),
         (Join-Path $workRoot 'supabase/migrations/20261214183100_read_policies.sql'),
         (Join-Path $PSScriptRoot 'rls.sql')

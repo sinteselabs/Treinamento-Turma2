@@ -34,6 +34,7 @@ Dividir em PRs revisáveis: decisão e contratos; PostgreSQL/RLS; Auth/API míni
 | Ponta a ponta | Playwright, comando a definir na tarefa, com contas e ambiente de teste separados | 05-01 |
 | CI documental | Checagem Blueprint em PR, inicialmente informativa; falhas visíveis sem bloquear integração | 01-04 |
 | CI da aplicação | Testes, lint, tipos e build em PR; integração somente com checagens obrigatórias verdes | 01-03 |
+| CI PostgreSQL | Aplicar migrações em banco descartável e testar isolamento; job novo deve passar antes de integrar 01-08 | 01-08 |
 | Migrações D1 | Esquema inicial versionado e validado em banco descartável | 01-05 |
 | Configuração Cloudflare | Bindings D1, Queues, Cron e Workers AI, com exemplo sem segredos | 01-06 |
 | Ambientes | Local, prévia isolada e piloto Cloudflare Free; modo sintético identificado; ativação de canais reais exige credenciais autorizadas e validação própria | 01-03, 05-02 |

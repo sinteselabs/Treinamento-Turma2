@@ -8,7 +8,7 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-12-14T18:49:17Z
+updated: 2026-12-14T19:03:20Z
 updated_by: Codex
 ---
 
@@ -273,6 +273,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D1 Free e Workers AI foram escolhidos para o piloto; a compatibilidade e o uso real de FastAPI em Workers Free precisam ser medidos. A contratação de plano pago, distribuição do D1 ou mudança de banco exigem decisão futura.
 - D-010 substitui esse plano para a próxima arquitetura. A prévia Cloudflare existente permanece até migração e validação. Supabase Free pode pausar e seu e-mail integrado é limitado; não há garantia de automação contínua gratuita nem autorização de plano pago.
 - A tarefa 01-08 introduziu migrações PostgreSQL e RLS de leitura, testadas em banco local descartável. Auth real, funções de escrita, dados da prévia e deploy Supabase seguem pendentes.
+- A tarefa 01-08 ganhou um job PostgreSQL no CI; sua execução no GitHub precisa ser observada antes de integrar. A interface Auth de 03-01 é parcial e ainda não foi ligada a um projeto Supabase.
 - A verificação automática `blueprint check` não retornou no ambiente desta sessão; a estrutura foi conferida por leitura e o CLI deve ser executado quando disponível.
 
 ## Next question
