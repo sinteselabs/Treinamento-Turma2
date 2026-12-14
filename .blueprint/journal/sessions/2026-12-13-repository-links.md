@@ -1,7 +1,9 @@
 # Manutenção · links do repositório após transferência
 
-**Data:** 2026-12-13  
-**Issue:** [#46](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/46)  
+**Data:** 2026-12-13
+
+**Issue:** [#46](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/46)
+
 **Branch:** `codex/fix-github-repository-links`
 
 ## Contexto
