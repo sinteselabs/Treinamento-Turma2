@@ -2,14 +2,14 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** 5 fases e 23 tarefas pequenas: base executável, prova real de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. A primeira entrega exige publicação automática comprovada nos dois canais (D-001).
+> **Em resumo:** 5 fases e 25 tarefas pequenas: base executável, simulação contratual de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. D-008 substitui D-001: a primeira entrega demonstra o fluxo automático com dados sintéticos, identificados como simulados.
 
 ## Como o trabalho avança
 
 - Cada tarefa tem spec própria e dependências explícitas. Tarefas independentes podem ocorrer em paralelo, cada uma em branch própria; integrar uma por vez após revisão e testes. Dividir uma tarefa antes de executá-la se ultrapassar aproximadamente 400 linhas alteradas ou 10 arquivos por entrega.
 - Pedro e Sofia são responsáveis pelas interfaces, API de produto, contas, permissões, canais, avaliações e respostas. Calderón e Lucas são responsáveis pela geração e validação por IA, filas/agendamento, D1, Cloudflare, CI e deploys. Uma pessoa de outra frente revisa contratos compartilhados; ninguém aprova o próprio trabalho.
 - A equipe decide e executa a liberação técnica e entrega o sistema funcionando a Erick. A aceitação comercial e final do escopo cabe a Erick; sua forma exata de aceite será acertada antes da entrega.
-- Ao fim da fase 2, se a publicação real no Facebook não for demonstrada, registrar o bloqueio de D-001. A construção independente pode continuar, mas a primeira entrega não é declarada concluída.
+- Ao fim da fase 2, registrar quais contratos foram provados com simuladores e quais operações externas continuam sem prova. Publicação simulada não é publicação no Facebook ou Google.
 - Nenhum plano pago é contratado sem nova decisão; monitorar as cotas gratuitas desde a fase 1.
 
 ### Conclusão comum a toda tarefa
@@ -32,7 +32,7 @@
 | CI da aplicação | Testes, lint, tipos e build em PR; integração somente com checagens obrigatórias verdes | 01-03 |
 | Migrações D1 | Esquema inicial versionado e validado em banco descartável | 01-05 |
 | Configuração Cloudflare | Bindings D1, Queues, Cron e Workers AI, com exemplo sem segredos | 01-06 |
-| Ambientes | Local, prévia isolada e piloto Cloudflare Free; produção real somente após D-001 e política de dados | 01-03, 05-02 |
+| Ambientes | Local, prévia isolada e piloto Cloudflare Free; modo sintético identificado; ativação de canais reais exige credenciais autorizadas e validação própria | 01-03, 05-02 |
 | Segredos | Variáveis e segredos do ambiente Cloudflare; exemplos sem valores reais no repositório; proteção de arquivos locais e logs OAuth antes de uso real | 01-06, 01-07, 01-03 |
 | Publicação | Deploy versionado de Pages e Workers após checagens; rollback à versão anterior e migração de dados compatível | 01-03, 05-02 |
 
@@ -43,10 +43,10 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 | Fase | Resultado | Critério de conclusão |
 |---|---|---|
 | 1 · Base | Site, API, teste e implantação mínima Cloudflare | Comandos locais e CI passam; Pages e Worker respondem; CPU gratuita é medida. |
-| 2 · Prova dos canais | Leitura de avaliações novas e escrita real nos dois canais | Resposta de teste publicada e observada no Google e Facebook com contas autorizadas. |
+| 2 · Prova dos canais | Contratos e simulação dos fluxos Google e Meta | Leitura e resposta sintéticas testadas nos dois adaptadores, com estados fiéis e limites externos documentados. |
 | 3 · Produto web | Onboarding, contas, permissões, avaliações, respostas e configuração | Jornadas de dono, gerente e funcionário funcionam e respeitam o comércio. |
 | 4 · IA e operação | Geração, mascaramento, travas, fallback, fila, recuperação e exclusão | Fluxo automático confiável e estados verificáveis; falhas não geram publicação falsa ou duplicada. |
-| 5 · Entrega | Testes completos, revisão de privacidade, deploy e repasse | Critérios de D-001 e testes de aceitação demonstrados; Erick recebe operação e acesso documentados. |
+| 5 · Entrega | Testes completos, revisão de privacidade, deploy e repasse | Critérios de D-008/D-009 e testes de aceitação sintéticos demonstrados; Erick recebe operação e acesso documentados. |
 
 ## Tarefas
 
@@ -82,7 +82,7 @@ Cada tarefa tem uma issue em `Erick-wilding675/Treinamento-Turma2`, com mileston
 
 ## Dependências de pessoas e serviços
 
-- A fase 2 precisa de perfil Google verificado, Página Meta e permissões oficiais para testes reais. A equipe informou que pode criar as contas necessárias. Publicação no Facebook continua sem rota confirmada; D-001 não pode ser satisfeito por mock.
+- A fase 2 usa simuladores por D-008/D-009; perfil Google, Página Meta e permissões oficiais serão necessários somente para validação externa futura. Publicação real no Facebook continua sem rota confirmada.
 - A política de retenção, a base legal, o papel de cada agente de dados, os textos de privacidade e o tratamento internacional precisam de validação com Erick e revisão jurídica antes de operar com clientes reais.
 - Erick deve confirmar escopo final, critérios de seleção da automação e aceite da entrega. A equipe pode desenvolver e testar o que independe dessas respostas.
 - Se o plano gratuito atingir CPU, banco, fila ou IA antes de cumprir a automação real, trazer a decisão de custo à pessoa. D-005 não autoriza gasto.

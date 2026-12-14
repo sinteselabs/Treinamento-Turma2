@@ -4,15 +4,15 @@
 
 ## O que faz
 
-Executa segurança, acessibilidade, desempenho, carga, privacidade e publicação automática real em ambos os canais.
+Executa segurança, acessibilidade, desempenho, carga, privacidade e fluxo automático sintético em ambos os canais.
 
 ## O que não faz
 
-Não substitui publicação real por mock nem altera D-001.
+Não declara integração ou publicação externa como comprovada por simulação; D-008 substitui D-001 no aceite desta entrega.
 
 ## Concluída quando
 
-- [ ] T-001 é comprovado com Google e Facebook reais.
+- [ ] T-001 é comprovado nos simuladores Google e Meta com indicação visível de dados sintéticos.
 - [ ] Testes de permissões, falhas, acessibilidade e desempenho passam.
 - [ ] Consumo gratuito é medido e limites impedem afirmar capacidade não demonstrada.
 
@@ -24,7 +24,7 @@ Não substitui publicação real por mock nem altera D-001.
 ## Como será construída
 
 - **Abordagem e interface:** Automatizar regressões e registrar evidências das contas de teste sem segredos.
-- **Risco:** Meta ou Free podem bloquear aceitação; reportar fatos e trazer decisões de volta.
+- **Risco:** aprovação Meta, rota de escrita e limites Free continuam sem prova externa; reportar os limites sem afirmar capacidade real.
 
 ## Onde no código
 
@@ -32,7 +32,7 @@ frontend/, backend/app/, tests/, configuração de deploy (áreas planejadas).
 
 ## Origem
 
-D-001 a D-005, FR-01 a FR-15, NFR-01 a NFR-07.
+D-002 a D-009 (D-008 substitui D-001), FR-01 a FR-15, NFR-01 a NFR-07.
 
 ## Resultado da entrega
 

@@ -1,29 +1,29 @@
-# Prova de publicação no Facebook
+# Confirmação de resposta Meta no modo simulado
 
 **Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 02-03 · **Issue:** [#7](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/7)
 
 ## O que faz
 
-Operação oficial autorizada responde a recomendação Meta e confirma o resultado.
+Simulador Meta responde à recomendação sintética correta e confirma o resultado sem declarar publicação externa.
 
 ## O que não faz
 
-Mock ou cópia manual não satisfazem D-001.
+Operação real na Meta depende de rota oficial, permissões e conta autorizada; não é critério de D-008.
 
 ## Concluída quando
 
-- [ ] Rota, permissões e condições oficiais ficam registradas.
-- [ ] Resposta real aparece na Página; sem rota, D-001 segue bloqueada e tarefa aberta.
+- [ ] Contrato, permissões e condições oficiais conhecidas ficam registrados, com lacunas explícitas.
+- [ ] Resposta simulada aparece na recomendação sintética correta; nenhuma publicação externa é alegada.
 
 ## Testes
 
-- Unidade: estados/erros. Integração: chamada real. Ponta a ponta: resposta visível.
+- Unidade: estados/erros. Contrato: chamada e confirmação simuladas. Ponta a ponta: resposta identificada como sintética.
 - **Linhas do plano de testes:** T-001/T-009 (Facebook)
 
 ## Como será construída
 
-- **Abordagem e interface:** Pesquisar e provar a escrita oficial antes das telas; define publish_reply/get_reply.
-- **Risco:** API pode não oferecer escrita a recomendações; não declarar primeira entrega.
+- **Abordagem e interface:** Pesquisar a escrita oficial e exercer `publish_reply`/`get_reply` no simulador antes das telas.
+- **Risco:** API pode não oferecer escrita a recomendações; registrar integração real como não verificada.
 
 ## Onde no código
 
@@ -31,7 +31,7 @@ backend/app/adapters/, backend/app/domain/, tests/ (áreas planejadas).
 
 ## Origem
 
-FR-09, UC-03, D-001.
+FR-09, UC-03, D-008, D-009.
 
 ## Resultado da entrega
 

@@ -31,7 +31,9 @@ Ainda não há código de aplicação. Confirme estes comandos quando as tarefas
 
 As razões e limites estão em `docs/decisions.md`. Uma mudança nelas exige nova decisão registrada.
 
-- D-001 · A primeira entrega exige publicação automática real e comprovada em Google e Facebook.
+- D-001 · Exigência histórica de publicação real nos dois canais, substituída por D-008.
+- D-008 · Erick autorizou primeira entrega com avaliações sintéticas e respostas simuladas identificadas nos dois canais.
+- D-009 · Integração Meta usa adaptador substituível; operação real depende de permissões, rota e prova futura.
 - D-002 · Backend em Python/FastAPI; frontend em React/TypeScript.
 - D-003 · Hospedagem do piloto na Cloudflare.
 - D-004 · Retenção aproximada de três anos; dados de autor ficam no app, e PII é reduzida antes da IA; exclusão local no encerramento.
