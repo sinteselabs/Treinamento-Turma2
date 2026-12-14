@@ -13,7 +13,7 @@ Não substitui a prévia Cloudflare existente nem implementa rotas de produto. O
 ## Concluída quando
 
 - [x] `deno check index.ts` passa localmente.
-- [ ] `deno check index.ts` passa no CI.
+- [x] `deno check index.ts` passa no CI do PR #57.
 - [x] GET responde 200 e POST responde 405 no Deno local.
 - [ ] Revisão por outra pessoa e deploy em prévia isolada comprovados.
 
@@ -27,4 +27,4 @@ D-010 e T-031. A resposta local não prova deploy, disponibilidade ou consumo re
 
 ## Resultado da entrega
 
-Base criada e verificada localmente; prévia remota e revisão seguem pendentes.
+Base criada e verificada localmente e no CI do PR #57; prévia remota e revisão seguem pendentes.
