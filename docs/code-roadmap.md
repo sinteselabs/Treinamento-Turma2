@@ -23,6 +23,7 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings e observabilidade; arquivos locais de segredos são ignorados por `.gitignore` | 01-06 ou 01-07. Validar com `wrangler deploy --dry-run` em `backend/`. |
 | Domínio de avaliações | `backend/app/domain/review_contract.py` | Contrato normalizado, origem, autor opcional, comércio e cursor para avaliações | Alterar contratos de leitura ou dados de autor; testar com `python3 -m pytest ../tests/test_synthetic_reviews.py` em `backend/` |
 | Adaptador sintético | `backend/app/adapters/synthetic_reviews.py` | Catálogo determinístico Google/Facebook, filtro de comércio/cursor e deduplicação | Alterar mocks ou substituição de adapters; testar com `python3 -m pytest ../tests/test_synthetic_reviews.py` em `backend/` |
+| Simulador Google | `backend/app/adapters/google_synthetic.py` | Catálogo Google sintético, leitura, paginação, falhas, publicação simulada e reconciliação observável | Alterar cenários ou contrato do canal; testar com `python3 -m pytest ../tests/test_google_synthetic.py` em `backend/` |
 
 ## Pontos de entrada
 
