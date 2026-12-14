@@ -19,7 +19,7 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Alternativas:** Django com Django REST Framework foi recomendado pelas funções integradas de contas, permissões e dados, mas a pessoa preferiu FastAPI. A equipe implementará explicitamente autenticação, isolamento por comércio e permissões.
 - **Decidido por:** pessoa responsável pelo projeto, nesta entrevista · **Data:** 2026-11-20
 - **Fontes:** documentação oficial do Django, Django REST Framework, FastAPI, React e Vite lida em 2026-11-20; comparação em `docs/research.md`.
-- **Situação:** decided
+- **Situação:** replaced by D-010
 - **A testar:** com FastAPI, um comércio não acessa dados de outro e cada permissão é verificada no servidor. Confirmar que a execução em segundo plano escolhida não perde nem duplica respostas após falhas.
 
 ## D-003 · Hospedagem do piloto na Cloudflare
@@ -29,7 +29,7 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Alternativas:** Railway Hobby, Railway Pro e Render Hobby foram comparados e apresentados; a pessoa escolheu Cloudflare. D1 e PostgreSQL externo são alternativas ainda abertas para o banco.
 - **Decidido por:** pessoa responsável pelo projeto, nesta entrevista · **Data:** 2026-11-20
 - **Fontes:** documentação oficial de Cloudflare para Pages, Python Workers, FastAPI, Cron Triggers, Queues, D1 e preços, lida em 2026-11-20; comparação em `docs/research.md`.
-- **Situação:** decided
+- **Situação:** replaced by D-010
 - **A testar:** implantar uma prova integrada de FastAPI em Python Workers com as bibliotecas necessárias, autenticação, banco escolhido, Cron Triggers e consumidor Queues; medir custo e latência. A exigência de testes reais da D-001 foi substituída para a primeira entrega por D-008.
 
 ## D-004 · Retenção e envio reduzido de dados à IA
@@ -49,7 +49,7 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Alternativas:** Cloudflare Free com PostgreSQL Neon Free acrescentaria um fornecedor e teria pausas da computação; Cloudflare Free com Supabase Free poderia ter o projeto pausado por baixa atividade; Cloudflare Workers Paid + D1 aumentaria o limite de CPU por mínimo de US$ 5/mês, mas não foi escolhido agora.
 - **Decidido por:** pessoa responsável pelo projeto, nesta entrevista · **Data:** 2026-11-20
 - **Fontes:** páginas oficiais de preços e limites de Cloudflare, Neon e Supabase lidas em 2026-11-20; comparação e plano de escala em `docs/research.md`.
-- **Situação:** decided
+- **Situação:** replaced by D-010
 - **A testar:** implantar FastAPI, autenticação, D1, fila, mascaramento e guardrails em Workers Free e medir CPU; aferir consumo de armazenamento, operações de fila e Neurons da IA; comprovar recuperação após 24 horas e fluxo simulado nos dois canais conforme D-008. Qualquer plano pago requer decisão própria.
 
 ## D-006 · Identificadores técnicos em inglês com interface e documentação em português
@@ -91,3 +91,13 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Fontes:** autorização comunicada nesta sessão; [referência de recomendações](https://developers.facebook.com/docs/graph-api/reference/recommendation/), [comentários](https://developers.facebook.com/docs/graph-api/reference/object/comments) e [revisão de permissões](https://developers.facebook.com/docs/resp-plat-initiatives/app-review/introduction/), consultadas em 2026-12-11.
 - **Situação:** decided
 - **A testar:** paridade do contrato entre simulador e adaptador real futuro, isolamento de segredos, estados de autorização e publicação; verificar em conta real se há leitura e rota oficial de resposta a recomendações. Custo da API não foi confirmado; qualquer plano pago requer decisão própria antes de contratar.
+
+## D-010 · Pages com Supabase para autenticação, dados e execução
+
+- **Decisão:** manter o site React/TypeScript na Cloudflare Pages; usar Supabase Auth para e-mail/senha e login Google, PostgreSQL com RLS para dados e permissões, Edge Functions em TypeScript para operações de servidor, e Supabase Cron/Queues para agendamento e tarefas. O provedor de IA continua desacoplado; Workers AI pode ser chamado por HTTP se escolhido. A migração de prévia, dados e fluxos será feita em PRs separados, sem contratar plano pago automaticamente.
+- **Motivo:** os benchmarks medianos informados pela equipe mostram FastAPI acima dos 10 ms de CPU do Workers Free em rotas usuais e hashing de senha incompatível com esse orçamento. A autenticação delegada elimina o hashing próprio, e o backend TypeScript retira o overhead medido do FastAPI; a base de produto ainda não foi construída, reduzindo retrabalho. A pessoa autorizou a mudança e pediu PRs em 2026-12-14.
+- **Alternativas:** D-002/D-003/D-005 preservavam FastAPI/Workers/D1 Free, mas não comportam as medições no limite gratuito. Cloudflare Workers Paid com Supabase Auth preservaria mais Python e custaria no mínimo US$ 5/mês, além de eventuais custos do Auth; FastAPI externo com Supabase preservaria Python, mas adicionaria hospedagem e operação. Magic links/passkeys não substituem sozinhos o requisito atual de e-mail/senha.
+- **Decidido por:** Pedro, ao pedir os PRs da migração nesta conversa · **Data:** 2026-12-14
+- **Fontes:** benchmarks fornecidos pela equipe; pesquisa e documentação oficial de OWASP, Cloudflare e Supabase lidas em 2026-12-14 e registradas em `docs/research.md`.
+- **Situação:** decided
+- **A testar:** p95/p99, carga e custo; isolamento entre comércios e seis permissões no RLS e nas funções administrativas; cadastro, Google, recuperação de senha e SMTP; consumo, repetição e reconciliação de filas; operação durante pausa do Supabase Free; migração/rollback dos dados existentes. Plano gratuito não garante automação contínua, e qualquer contratação paga exige decisão específica.
