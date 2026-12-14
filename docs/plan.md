@@ -2,7 +2,11 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** 5 fases e 25 tarefas pequenas: base executável, simulação contratual de Google/Facebook, produto web, IA/automação e entrega. Pedro e Sofia constroem backend e frontend; Calderón e Lucas cuidam da IA, processamento e Cloudflare. D-008 substitui D-001: a primeira entrega demonstra o fluxo automático com dados sintéticos, identificados como simulados.
+> **Em resumo:** D-010 aprovou migrar a base de execução para Supabase Auth/PostgreSQL/Edge Functions/Cron/Queues, mantendo Pages. As tarefas 01-01/01-03/01-05/01-06 registram entregas históricas Cloudflare e a prévia atual; o alvo e a ordem de novos PRs estão em `docs/supabase-migration.md`. D-008/D-009 preservam a demonstração sintética identificada.
+
+## Migração D-010 antes das próximas tarefas de produto
+
+Dividir em PRs revisáveis: decisão e contratos; PostgreSQL/RLS; Auth/API mínima; Cron/Queues, adaptadores e deploy. A fase 3 depende da base Supabase validada em prévia isolada. As specs já concluídas da base Cloudflare permanecem como evidência histórica; atualizar specs futuras, comandos, CI e diagramas no PR que substituir cada componente. Não fechar uma issue antiga de produto com um PR que só prepara a migração. Não transferir tráfego nem descartar dados da prévia anterior antes da validação e de um plano de retorno.
 
 ## Como o trabalho avança
 

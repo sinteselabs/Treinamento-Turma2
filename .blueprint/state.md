@@ -8,7 +8,7 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-12-11T21:50:25Z
+updated: 2026-12-14T18:32:04Z
 updated_by: Codex
 ---
 
@@ -37,6 +37,8 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - Documento de descoberta indica que Erick manterá o produto após a entrega.
 - Não há prazo fechado para a primeira entrega.
 - Gastar o mínimo possível para operar o site e eventual IA; nenhum teto mensal foi fixado.
+- Não reduzir a segurança de senhas para caber no limite de CPU do plano gratuito.
+- A pessoa escolheu substituir o backend Python/FastAPI e o D1 pelo conjunto Supabase Auth/PostgreSQL/Edge Functions/Cron/Queues, mantendo o site React/TypeScript em Cloudflare Pages (D-010).
 - A primeira versão deve reunir avaliações reais de Google e Facebook e gerar sugestões de resposta com IA.
 - Erick autorizou substituir a prova externa da primeira entrega por demonstração automática com avaliações sintéticas nos dois canais (D-008); publicações simuladas devem ser identificadas.
 - A equipe quer gerar e publicar respostas automaticamente, sem revisão prévia, com travas antes do envio.
@@ -246,14 +248,15 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 ## Decisions
 
 - D-001 · Publicação automática real nos dois canais para a primeira entrega · decided
-- D-002 · FastAPI no backend com React e TypeScript no frontend · decided
-- D-003 · Hospedagem do piloto na Cloudflare · decided
+- D-002 · FastAPI no backend com React e TypeScript no frontend · replaced
+- D-003 · Hospedagem do piloto na Cloudflare · replaced
 - D-004 · Retenção e envio reduzido de dados à IA · decided
-- D-005 · Piloto gratuito na Cloudflare com caminho de expansão · decided
+- D-005 · Piloto gratuito na Cloudflare com caminho de expansão · replaced
 - D-006 · Identificadores técnicos em inglês com interface e documentação em português · decided
 - D-007 · Remoção de endpoints HTTP de escrita de smoke após comprovação · decided
 - D-008 · Aceite com avaliações sintéticas nos dois canais; substitui D-001 · decided
 - D-009 · Adaptador Meta substituível e modo sintético · decided
+- D-010 · Pages com Supabase para autenticação, dados e execução · decided
 
 ## Open points
 
@@ -268,8 +271,9 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - A logo própria de Mesa10 precisa ser criada; o uso do design system deve ser conferido com a meta de acessibilidade das telas.
 - Regras concretas de resposta inadequada, limites de tentativas e comportamento final após esgotamento serão refinados no desenho técnico e nos testes.
 - D1 Free e Workers AI foram escolhidos para o piloto; a compatibilidade e o uso real de FastAPI em Workers Free precisam ser medidos. A contratação de plano pago, distribuição do D1 ou mudança de banco exigem decisão futura.
+- D-010 substitui esse plano para a próxima arquitetura. A prévia Cloudflare existente permanece até migração e validação. Supabase Free pode pausar e seu e-mail integrado é limitado; não há garantia de automação contínua gratuita nem autorização de plano pago.
 - A verificação automática `blueprint check` não retornou no ambiente desta sessão; a estrutura foi conferida por leitura e o CLI deve ser executado quando disponível.
 
 ## Next question
 
-Iniciar a tarefa 01-01 (base local da API FastAPI) quando a pessoa pedir desenvolvimento. A preparação do repositório está concluída; a verificação estrutural está registrada no diário.
+Executar a migração D-010 em PRs pequenos conforme `docs/supabase-migration.md`, começando pelas migrações PostgreSQL e RLS, sem substituir a prévia antes da validação.

@@ -2,7 +2,13 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** O site React/TypeScript fica no Cloudflare Pages; a API FastAPI roda em Python Workers; D1 guarda o estado; Cron Triggers e Queues executam a automação; Workers AI gera respostas. O piloto usa franquias gratuitas (D-005). D-008 substitui D-001 no aceite: os adaptadores Google e Meta devem demonstrar o fluxo com dados sintéticos identificados; integração real e limites de CPU permanecem sem prova.
+> **Em resumo:** D-010 aprovou migrar para site React/TypeScript em Cloudflare Pages, Supabase Auth, PostgreSQL com RLS e Edge Functions TypeScript, Cron e Queues. O corpo abaixo descreve a arquitetura Cloudflare anterior e permanece como histórico da prévia ainda ativa; o alvo e a sequência de transição estão em `docs/supabase-migration.md`. D-008/D-009 mantêm aceite sintético identificado; integração externa real não foi comprovada.
+
+## Transição aprovada em D-010
+
+A arquitetura alvo troca `identity` por Supabase Auth e vínculo local usuário–comércio; `authorization` passa a combinar RLS em toda tabela exposta e verificação explícita nas Edge Functions que usam credenciais administrativas. Migrações PostgreSQL substituirão o esquema D1 antes de qualquer fluxo de produto. Supabase Cron dispara coleta e reconciliação; Queues armazena IDs e uma função consumidora busca as mensagens. O serviço de IA continua atrás de um adaptador HTTP, preservando D-004. Contratos de estado, idempotência, isolamento, D-008 e D-009 continuam válidos. Nenhum dado ou tráfego foi migrado por esta decisão.
+
+Os alvos de NFR-04 (95% das listas em 3 s), NFR-05 (95% das sugestões em 20 s) e NFR-06 (autorização no servidor) exigem nova evidência no Supabase. O plano Free pode pausar; a equipe não deve declarar automação contínua nem custo total zero. A comparação e as cotas datadas estão em `docs/research.md`.
 
 > **Vigência:** referências a publicação real como condição da primeira entrega nas seções históricas abaixo são substituídas por D-008/D-009. Nenhum resultado simulado deve receber estado de publicação externa confirmada.
 
