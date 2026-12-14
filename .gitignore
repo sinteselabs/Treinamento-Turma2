@@ -7,3 +7,6 @@
 /backend/.dev.vars
 /backend/.dev.vars.*
 /backend/.wrangler/
+/frontend/.env
+/frontend/.env.*
+!/frontend/.env.example
