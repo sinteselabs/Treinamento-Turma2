@@ -30,7 +30,7 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Decidido por:** pessoa responsável pelo projeto, nesta entrevista · **Data:** 2026-11-20
 - **Fontes:** documentação oficial de Cloudflare para Pages, Python Workers, FastAPI, Cron Triggers, Queues, D1 e preços, lida em 2026-11-20; comparação em `docs/research.md`.
 - **Situação:** decided
-- **A testar:** implantar uma prova integrada de FastAPI em Python Workers com as bibliotecas necessárias, autenticação, banco escolhido, Cron Triggers, consumidor Queues e chamadas externas; medir custo e latência do piloto. Continuam obrigatórios os testes reais de publicação em Google e Facebook de D-001.
+- **A testar:** implantar uma prova integrada de FastAPI em Python Workers com as bibliotecas necessárias, autenticação, banco escolhido, Cron Triggers e consumidor Queues; medir custo e latência. A exigência de testes reais da D-001 foi substituída para a primeira entrega por D-008.
 
 ## D-004 · Retenção e envio reduzido de dados à IA
 
@@ -44,13 +44,13 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 
 ## D-005 · Piloto gratuito na Cloudflare com caminho de expansão
 
-- **Decisão:** começar o piloto com React estático em Cloudflare Pages, FastAPI em Python Workers Free, D1 Free para dados, Cron Triggers e Queues Free para automação, e Workers AI dentro da franquia gratuita. Projetar estados persistidos, recuperação de tarefas e proteção contra publicação duplicada desde o início. A migração para Workers Paid, a divisão dos bancos D1 ou a mudança de banco serão decisões posteriores, baseadas no consumo medido e na capacidade de cumprir D-001; nenhuma cobrança está autorizada por esta decisão.
+- **Decisão:** começar o piloto com React estático em Cloudflare Pages, FastAPI em Python Workers Free, D1 Free para dados, Cron Triggers e Queues Free para automação, e Workers AI dentro da franquia gratuita. Projetar estados persistidos, recuperação de tarefas e proteção contra publicação duplicada desde o início. A migração para Workers Paid, a divisão dos bancos D1 ou a mudança de banco serão decisões posteriores, baseadas no consumo medido; nenhuma cobrança está autorizada por esta decisão. O critério de D-001 foi posteriormente substituído por D-008 para a primeira entrega.
 - **Motivo:** a pessoa priorizou opções gratuitas agora e preparação para escala nacional, aceitando a recomendação pesquisada. Os componentes escolhidos têm franquias gratuitas documentadas e podem ser ampliados, embora o limite de 10 ms de CPU por invocação em Workers Free seja um risco concreto ao FastAPI e às travas da automação.
 - **Alternativas:** Cloudflare Free com PostgreSQL Neon Free acrescentaria um fornecedor e teria pausas da computação; Cloudflare Free com Supabase Free poderia ter o projeto pausado por baixa atividade; Cloudflare Workers Paid + D1 aumentaria o limite de CPU por mínimo de US$ 5/mês, mas não foi escolhido agora.
 - **Decidido por:** pessoa responsável pelo projeto, nesta entrevista · **Data:** 2026-11-20
 - **Fontes:** páginas oficiais de preços e limites de Cloudflare, Neon e Supabase lidas em 2026-11-20; comparação e plano de escala em `docs/research.md`.
 - **Situação:** decided
-- **A testar:** implantar FastAPI, autenticação, D1, fila, mascaramento, guardrails e chamadas externas em Workers Free e medir CPU; aferir consumo de armazenamento, operações de fila e Neurons da IA; comprovar recuperação após 24 horas e publicação real nos dois canais. Se limites gratuitos impedirem D-001, trazer a decisão de custo de volta antes de contratar plano pago.
+- **A testar:** implantar FastAPI, autenticação, D1, fila, mascaramento e guardrails em Workers Free e medir CPU; aferir consumo de armazenamento, operações de fila e Neurons da IA; comprovar recuperação após 24 horas e fluxo simulado nos dois canais conforme D-008. Qualquer plano pago requer decisão própria.
 
 ## D-006 · Identificadores técnicos em inglês com interface e documentação em português
 
@@ -71,3 +71,23 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Fontes:** revisão de segurança do PR #34 (issue #3), limites Cloudflare Free em `docs/research.md` (`D-005`) e evidência real da Queue em `docs/specs/01-03-cloudflare-base.md`.
 - **Situação:** decided
 - **A testar:** confirmar via teste automatizado e na URL real da prévia que `POST /health/queue-smoke` retorna `404` após o redeploy, e que nenhum endpoint de escrita futuro seja exposto sem autenticação/autorização (`T-012`, `T-019`).
+
+## D-008 · Aceite com avaliações sintéticas nos dois canais
+
+- **Decisão:** substitui D-001 como critério da primeira entrega. Erick autorizou demonstrar a leitura, geração e publicação automática de respostas com avaliações sintéticas de Google e Facebook, sem exigir publicação externa real nesta etapa. O produto deve identificar de forma inequívoca o modo simulado e não apresentar resposta simulada como publicada na plataforma. A integração real permanece objetivo futuro, condicionado a contas autorizadas e prova específica.
+- **Motivo:** a equipe não dispõe de um negócio elegível nem de uma empresa piloto. O Google exige que o solicitante gerencie um Perfil da Empresa verificado e ativo há mais de 60 dias para pedir acesso à API; sem esse acesso não é possível comprovar o fluxo externo nesta entrega. Erick aceitou a demonstração sintética para o projeto avançar.
+- **Alternativas:** manter D-001 bloquearia a entrega até obter contas reais; retirar os canais do produto perderia o fluxo central. A simulação aceita preserva a construção e o teste interno, com a limitação de não validar as plataformas externas.
+- **Decidido por:** Erick, conforme autorização comunicada pela liderança do projeto · **Data:** 2026-12-11
+- **Fontes:** autorização comunicada nesta sessão; [pré-requisitos do Google Business Profile](https://developers.google.com/my-business/content/prereqs) e [ausência de sandbox](https://developers.google.com/my-business/content/basic-setup), consultados em 2026-12-11.
+- **Situação:** decided
+- **A testar:** dados sintéticos realistas e variados; separação visível entre simulação e publicação externa; contratos de leitura, resposta, erros e reconciliação; nenhuma declaração de integração real sem evidência. Teste ponta a ponta externo fica pendente para uma etapa futura com contas autorizadas.
+
+## D-009 · Adaptador Meta substituível e modo sintético
+
+- **Decisão:** construir o fluxo Meta sobre um contrato de adaptador com implementação sintética agora e ponto de integração para uma implementação real futura. A troca de implementação deve exigir configuração e credenciais autorizadas, sem reescrever o domínio; não pressupõe que somente inserir uma chave baste para obter permissões ou uma operação de resposta. Nenhuma contratação ou despesa com a Meta foi autorizada por esta decisão.
+- **Motivo:** Erick autorizou avançar sem acesso real à Meta, mantendo o Mesa10 preparado para conectar uma API quando a operação oficial e as permissões necessárias forem comprovadas.
+- **Alternativas:** acoplar o fluxo diretamente a respostas simuladas dificultaria a troca; implementar e declarar a API real agora exigiria acesso e capacidades ainda não demonstrados.
+- **Decidido por:** Erick, conforme autorização comunicada pela liderança do projeto · **Data:** 2026-12-11
+- **Fontes:** autorização comunicada nesta sessão; [referência de recomendações](https://developers.facebook.com/docs/graph-api/reference/recommendation/), [comentários](https://developers.facebook.com/docs/graph-api/reference/object/comments) e [revisão de permissões](https://developers.facebook.com/docs/resp-plat-initiatives/app-review/introduction/), consultadas em 2026-12-11.
+- **Situação:** decided
+- **A testar:** paridade do contrato entre simulador e adaptador real futuro, isolamento de segredos, estados de autorização e publicação; verificar em conta real se há leitura e rota oficial de resposta a recomendações. Custo da API não foi confirmado; qualquer plano pago requer decisão própria antes de contratar.

@@ -1,10 +1,10 @@
-# Leitura real de recomendações Facebook
+# Leitura de recomendações Meta pelo contrato simulado
 
-**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 01-03 · **Issue:** [#6](https://github.com/sinteselabs/Treinamento-Turma2/issues/6)
+**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 02-06 · **Issue:** [#6](https://github.com/sinteselabs/Treinamento-Turma2/issues/6)
 
 ## O que faz
 
-Conexão de Página Meta e leitura de recomendações novas com IDs.
+Leitura de recomendações sintéticas por contrato Meta com IDs estáveis, conforme D-008/D-009.
 
 ## O que não faz
 
@@ -12,12 +12,12 @@ A escrita é investigada em 02-04.
 
 ## Concluída quando
 
-- [ ] Recomendação posterior à conexão é lida.
+- [ ] Recomendação posterior à ativação do simulador é lida e identificada como sintética.
 - [ ] Token ou escopo insuficiente aparece como falha.
 
 ## Testes
 
-- Unidade: normalização/deduplicação. Integração: Página real e erros simulados.
+- Unidade: normalização/deduplicação. Contrato: simulador e erros; Página real não verificada.
 - **Linhas do plano de testes:** T-007 (Meta)
 
 ## Como será construída
@@ -31,7 +31,7 @@ backend/app/adapters/, backend/app/domain/, tests/ (áreas planejadas).
 
 ## Origem
 
-FR-05, UC-02, D-001.
+FR-05, UC-02, D-008, D-009.
 
 ## Resultado da entrega
 

@@ -2,7 +2,9 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** Site para pequenos e médios comércios acompanharem avaliações de Google e Facebook e responderem com IA. A primeira entrega depende de publicação automática real nos dois canais (D-001), sem revisão prévia. O dono administra permissões e pode editar ou apagar respostas. Estoque e controle de jornadas ficam fora; Erick ainda precisa aprovar o escopo geral.
+> **Em resumo:** Site para pequenos e médios comércios acompanharem avaliações de Google e Facebook e responderem com IA. Por D-008, Erick autorizou demonstrar a primeira entrega com dados sintéticos e respostas simuladas nos dois canais, sem revisão prévia; integração externa real fica pendente. O dono administra permissões. Estoque e controle de jornadas ficam fora.
+
+> **Vigência:** as referências históricas a D-001 abaixo descrevem a proposta anterior. D-008 substitui seu critério de aceite; D-009 orienta o adaptador Meta.
 
 ## O que é
 

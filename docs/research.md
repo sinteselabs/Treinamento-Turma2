@@ -2,7 +2,9 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** A primeira entrega exige publicação automática real nos dois canais (D-001); a escrita em recomendações do Facebook ainda precisa de prova. FastAPI e React/TypeScript (D-002) serão hospedados na Cloudflare (D-003). Após nova pesquisa pedida pela pessoa, a recomendação aberta para o piloto gratuito é Pages + Workers Free + D1 + Queues + Workers AI, com limites e passagem planejada ao pago conforme o uso.
+> **Em resumo:** A pesquisa anterior sustentou D-001, mas Erick aprovou D-008/D-009 em 2026-12-11: aceite sintético identificado e adaptador Meta substituível. A escrita real em recomendações do Facebook continua sem prova. O piloto gratuito Cloudflare permanece em D-005.
+
+> **Vigência:** comparações abaixo preservam o contexto das escolhas anteriores; D-008 substitui D-001 para a primeira entrega. A afirmação de que a API Meta é paga não foi confirmada como preço ou exigência oficial e não autoriza contratação.
 
 ## Como impedir que uma resposta inadequada seja publicada sem revisão humana prévia?
 

@@ -8,8 +8,8 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-12-03T11:38:36Z
-updated_by: Antigravity
+updated: 2026-12-11T21:50:25Z
+updated_by: Codex
 ---
 
 # Project state
@@ -38,7 +38,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - Não há prazo fechado para a primeira entrega.
 - Gastar o mínimo possível para operar o site e eventual IA; nenhum teto mensal foi fixado.
 - A primeira versão deve reunir avaliações reais de Google e Facebook e gerar sugestões de resposta com IA.
-- A primeira entrega exige publicação automática real de respostas no Google e no Facebook (D-001).
+- Erick autorizou substituir a prova externa da primeira entrega por demonstração automática com avaliações sintéticas nos dois canais (D-008); publicações simuladas devem ser identificadas.
 - A equipe quer gerar e publicar respostas automaticamente, sem revisão prévia, com travas antes do envio.
 - Quem tem permissão de publicar envia diretamente; o dono pode editar e apagar respostas e delegar essas permissões.
 - O dono escolhe na configuração inicial quais avaliações entram na publicação automática e pode delegar esse controle.
@@ -46,7 +46,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - As telas previstas incluem login, avaliações e respostas, equipe e permissões, conexão com Google e Facebook, configuração da automação e onboarding.
 - A interface deve usar o design system da Síntese Labs anexado em docs/design-system/; uma logo própria de Mesa10 ainda precisa ser criada.
 - Respostas automáticas terão validações e travas antes do envio, com tentativas limitadas e alternativa de modelo quando necessário; se nenhuma resposta passar, a avaliação fica pendente sem publicação (dedução comunicada, sujeita a correção).
-- A pessoa condicionou a primeira entrega à publicação automática real nos dois canais; aceita criar contas verificadas e usar mocks durante o desenvolvimento.
+- Sem empresa piloto ou Perfil da Empresa elegível, Erick aceitou avaliações sintéticas na primeira entrega (D-008); a integração real segue como trabalho futuro não comprovado.
 - A equipe usa Python no backend e React com TypeScript no frontend.
 - A pessoa escolheu FastAPI para o backend. React com TypeScript permanece no frontend; Vite é a ferramenta simples de build deduzida, reversível antes da implementação.
 - O início será um piloto sem volume conhecido de comércios ou avaliações; a arquitetura deve permitir expansão para todo o Brasil.
@@ -221,8 +221,8 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 
 ### plan · Ordem das entregas
 
-- A pessoa aprovou a sequência: base mínima implantada e testada na Cloudflare; prova real de publicação em Google e Facebook; telas e fluxo completo do piloto; segurança e resistência a falhas; primeira entrega após demonstrar todos os critérios.
-- A prova dos canais deve vir logo após a base mínima, antes de construir todas as telas, porque D-001 depende da publicação real nos dois.
+- A sequência vigente é: base mínima; contratos e simuladores dos dois canais; telas e fluxo completo; segurança e resistência a falhas; entrega com simulação identificada (D-008/D-009).
+- As integrações externas exigem credenciais, permissões e prova futura; o simulador não comprova publicação nas plataformas.
 
 ### plan · Testes e liberação
 
@@ -241,7 +241,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 
 - `docs/plan.md` reúne cinco fases e 18 tarefas, com uma spec por tarefa em `docs/specs/` e dependências explícitas.
 - `docs/test-plan.md` liga T-001 a T-023 às tarefas responsáveis; testes automáticos são condição para integrar e publicar mudanças.
-- As fases 1 e 2 entregam base executável e prova real dos dois canais antes do produto completo. A primeira entrega continua condicionada a D-001.
+- As fases 1 e 2 entregam base executável e prova dos contratos com dados sintéticos antes do produto completo. D-008 substitui D-001 no aceite da primeira entrega.
 
 ## Decisions
 
@@ -252,10 +252,13 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D-005 · Piloto gratuito na Cloudflare com caminho de expansão · decided
 - D-006 · Identificadores técnicos em inglês com interface e documentação em português · decided
 - D-007 · Remoção de endpoints HTTP de escrita de smoke após comprovação · decided
+- D-008 · Aceite com avaliações sintéticas nos dois canais; substitui D-001 · decided
+- D-009 · Adaptador Meta substituível e modo sintético · decided
 
 ## Open points
 
-- Google documenta leitura, publicação, edição e exclusão de respostas para perfis verificados; Meta documenta leitura de recomendações, mas publicação de respostas a elas ainda não foi confirmada. A primeira entrega espera comprovar o envio real nos dois canais.
+- Google exige perfil verificado e ativo há mais de 60 dias para solicitar acesso à API; não há empresa piloto. A leitura e publicação externas em ambos os canais ficam para validação futura.
+- A referência Meta de `Recommendation` indica descontinuação em v22.0+, e não há rota de resposta comprovada. Permissões, revisão e eventual custo Meta ainda precisam de apuração; nenhuma despesa foi autorizada.
 - Não há prazo fechado nem teto de custo; responsável pela aprovação e critérios finais dependem de acordo com Erick.
 - Definir base legal, papéis de controlador e operador, aviso de privacidade e eventual transferência internacional antes da implementação.
 - Permissões iniciais de gerente e funcionário antes da concessão pelo dono ainda não foram definidas; a especificação pode usar ausência de acesso como padrão, se necessário.

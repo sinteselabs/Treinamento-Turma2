@@ -15,7 +15,7 @@
 |---|---|
 | 01-03 · Base Cloudflare e pipeline | `docs/specs/01-03-cloudflare-base.md` |
 | 01-07 · Segredos locais e callbacks OAuth | `docs/specs/01-07-segredos-oauth.md` |
-| 02-04 · Apoio à prova Facebook | `docs/specs/02-04-facebook-publicacao.md` |
+| 02-04 · Apoio ao contrato Meta | `docs/specs/02-04-facebook-publicacao.md` |
 | 04-01 · IA e guardrails | `docs/specs/04-01-ia-guardrails.md` |
 | 04-02 · Automação e reconciliação | `docs/specs/04-02-automacao.md` |
 | 04-03 · Apoio aos dados e exclusão | `docs/specs/04-03-retencao-exclusao.md` |
