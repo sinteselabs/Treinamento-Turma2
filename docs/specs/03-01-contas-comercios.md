@@ -1,6 +1,6 @@
 # Contas e isolamento entre comércios
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 01-03 · **Issue:** [#8](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/8)
+**Fase:** 3 · Produto web · **Situação:** em implementação · **Precisa de:** 01-08 e D-010 · **Issue:** [#8](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/8)
 
 ## O que faz
 
@@ -22,7 +22,7 @@ Convites e seis permissões entram em 03-02.
 
 ## Como será construída
 
-- **Abordagem e interface:** commerce_id vem da sessão, nunca do navegador; cria identidade compartilhada.
+- **Abordagem e interface:** Supabase Auth identifica a pessoa; `members` e RLS determinam o comércio e as permissões atuais. O `commerce_id` enviado pelo navegador nunca é autoridade. Login Google no Mesa10 é distinto do OAuth Google Business Profile.
 - **Risco:** Rota esquecida pode expor outro comércio; teste cruzado em toda rota.
 
 ## Onde no código
@@ -35,8 +35,8 @@ FR-01, FR-02, NFR-06.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+Parcial: o site recebeu cliente Supabase com chave publicável e fluxos de e-mail/senha, Google, recuperação e logout. A tela autenticada informa que falta vincular o comércio. Cadastro do comércio, convite, autorização de funções e prova com Supabase hospedado seguem pendentes; esta spec não está concluída.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+`npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passaram em `frontend/`; `npm audit --omit=dev --audit-level=high` encontrou zero vulnerabilidades. Login/cadastro/Google/recuperação não foram executados contra Supabase real: exigem URL, chave publicável, SMTP, provedor Google e redirects permitidos no projeto de prévia.
