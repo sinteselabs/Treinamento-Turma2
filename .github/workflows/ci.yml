@@ -75,3 +75,38 @@ jobs:
 
       - name: Validar build de produção
         run: npm run build
+
+  postgres:
+    name: PostgreSQL · schema & RLS (01-08 · T-028/T-029)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar cliente PostgreSQL
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Aplicar esquema e testar isolamento
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: postgres
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214183000_initial_schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214183100_read_policies.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql

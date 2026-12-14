@@ -21,6 +21,8 @@ Não implementa cadastro, login, convite, funções de escrita ou conexão de ca
 
 `supabase/tests/run-local.ps1` em PowerShell com PostgreSQL 18 CLI no PATH: aplicou as duas migrações e executou `supabase/tests/rls.sql` em cluster descartável; saída `PostgreSQL migrations and RLS tests passed`. Verificou dois comércios, proprietário, integrante com uma permissão, cinco ações negadas, ação desconhecida negada, revogação e ausência de acesso à tabela de credenciais. T-028 e T-029 permanecem parciais no plano de testes porque não há ambiente Supabase nem funções de produto.
 
+O workflow `CI da Aplicação` agora inclui um job PostgreSQL com o mesmo bootstrap de teste. A execução no GitHub ainda deve ser observada antes do merge.
+
 ## Riscos e próximos contratos
 
 O teste local simula `auth.uid()` e `auth.users`; a aplicação no Supabase hospedado, convites, JWT, funções com credencial administrativa e migração/rollback de dados reais não foram verificados. RLS controla as leituras de `commerces`, `members`, `member_permissions`, `reviews`, `responses` e `automation_configs`. `channel_connections` não é exposta. Escritas futuras devem passar por funções que autorizem a pessoa e o comércio antes de usar chave administrativa.
