@@ -112,3 +112,19 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214190000_create_commerce.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/onboarding.sql
+
+  edge-functions:
+    name: Supabase Edge Functions · Deno check (01-09)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.9
+
+      - name: Checar tipos da função health
+        working-directory: supabase/functions/health
+        run: deno check index.ts
