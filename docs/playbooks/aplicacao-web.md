@@ -2,9 +2,11 @@
 
 > **Em resumo:** Pedro e Sofia constroem o backend e o frontend do produto, incluindo contas, permissões, conexões, avaliações e respostas. Entregam contratos estáveis para a IA e o processamento de Calderón e Lucas.
 
+**Transição D-010:** a API Python/FastAPI abaixo descreve a prévia histórica. Para o alvo, usar Supabase Auth, PostgreSQL/RLS, operações privilegiadas em Edge Functions TypeScript e o [roteiro de prévia](supabase-preview.md). Não concluir 03-01 só com a tela de login: provar isolamento e cadastro no Supabase hospedado.
+
 ## Responsabilidades
 
-- Criar e manter API FastAPI, interface React/TypeScript e uso do design system.
+- Criar e manter as operações de produto em Edge Functions TypeScript e PostgREST/RLS, a interface React/TypeScript e o uso do design system. Manter a API FastAPI apenas enquanto a prévia anterior estiver ativa.
 - Construir contratos e simuladores Google/Meta, identificar o modo sintético e expor estado fiel de cada canal; integração externa fica para validação futura.
 - Implementar identidade, isolamento por comércio, permissões, avaliações, respostas, configuração e exclusão local.
 - Revisar com a outra frente os contratos de automação e persistência antes de integrar mudanças compartilhadas.

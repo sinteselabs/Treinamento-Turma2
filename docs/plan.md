@@ -37,7 +37,7 @@ Dividir em PRs revisáveis: decisão e contratos; PostgreSQL/RLS; Auth/API míni
 | CI PostgreSQL | Aplicar migrações em banco descartável e testar isolamento; job novo deve passar antes de integrar 01-08 | 01-08 |
 | Migrações D1 | Esquema inicial versionado e validado em banco descartável | 01-05 |
 | Configuração Cloudflare | Bindings D1, Queues, Cron e Workers AI, com exemplo sem segredos | 01-06 |
-| Ambientes | Local, prévia isolada e piloto Cloudflare Free; modo sintético identificado; ativação de canais reais exige credenciais autorizadas e validação própria | 01-03, 05-02 |
+| Ambientes | Local, prévia Cloudflare histórica e futura prévia Supabase isolada conforme `playbooks/supabase-preview.md`; modo sintético identificado; canais reais exigem credenciais autorizadas e prova | 01-03, 01-09, 05-02 |
 | Segredos | Variáveis e segredos do ambiente Cloudflare; exemplos sem valores reais no repositório; proteção de arquivos locais e logs OAuth antes de uso real | 01-06, 01-07, 01-03 |
 | Publicação | Deploy versionado de Pages e Workers após checagens; rollback à versão anterior e migração de dados compatível | 01-03, 05-02 |
 
