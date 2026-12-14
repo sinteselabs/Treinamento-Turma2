@@ -1,6 +1,6 @@
 # Esquema PostgreSQL e isolamento de leitura
 
-**Fase:** 1 · Migração D-010 · **Situação:** em implementação · **Precisa de:** D-010 / PR #48 · **Issue:** [#49](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/49)
+**Fase:** 1 · Migração D-010 · **Situação:** em revisão · **Precisa de:** D-010 / PR #48 · **Issue:** [#49](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/49)
 
 ## O que faz
 
@@ -13,21 +13,21 @@ Não implementa cadastro, login, convite, funções de escrita ou conexão de ca
 ## Concluída quando
 
 - [x] As sete tabelas e restrições fundamentais aplicam em PostgreSQL descartável, sem `password_hash` local.
-- [ ] Leitura de avaliações cruza apenas o comércio e a permissão atual; usuário desabilitado perde acesso (PR seguinte).
-- [ ] Credenciais de canal e escrita direta não são concedidas ao papel `authenticated` (PR seguinte).
+- [x] Leitura de avaliações cruza apenas o comércio e a permissão atual; usuário desabilitado perde acesso.
+- [x] Credenciais de canal e escrita direta não são concedidas ao papel `authenticated`.
 - [ ] Revisão por outra pessoa e CI verde antes de integrar.
 
 ## Testes
 
-O esquema inicial foi aplicado em PostgreSQL 18 descartável durante o desenvolvimento. O PR seguinte entregará um executor repetível e testes RLS; T-028/T-029 permanecem parciais.
+`supabase/tests/run-local.ps1` em PowerShell com PostgreSQL 18 CLI no PATH: aplicou as duas migrações e executou `supabase/tests/rls.sql` em cluster descartável; saída `PostgreSQL migrations and RLS tests passed`. Verificou dois comércios, proprietário, integrante com uma permissão, cinco ações negadas, ação desconhecida negada, revogação e ausência de acesso à tabela de credenciais. T-028 e T-029 permanecem parciais no plano de testes porque não há ambiente Supabase nem funções de produto.
 
 ## Riscos e próximos contratos
 
-O teste local simula `auth.uid()` e `auth.users`; a aplicação no Supabase hospedado, convites, JWT, funções com credencial administrativa e migração/rollback de dados reais não foram verificados. Este PR de esquema não habilita a API de dados: as políticas RLS são exigidas antes de qualquer deploy acessível. Escritas futuras devem passar por funções que autorizem a pessoa e o comércio antes de usar chave administrativa.
+O teste local simula `auth.uid()` e `auth.users`; a aplicação no Supabase hospedado, convites, JWT, funções com credencial administrativa e migração/rollback de dados reais não foram verificados. RLS controla as leituras de `commerces`, `members`, `member_permissions`, `reviews`, `responses` e `automation_configs`. `channel_connections` não é exposta. Escritas futuras devem passar por funções que autorizem a pessoa e o comércio antes de usar chave administrativa.
 
 ## Onde no código
 
-`supabase/migrations/`; mapa em `docs/code-roadmap.md`.
+`supabase/migrations/`, `supabase/tests/`; mapa em `docs/code-roadmap.md`.
 
 ## Origem
 
