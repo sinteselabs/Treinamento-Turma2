@@ -4,6 +4,8 @@
 
 > **Em resumo:** O site guarda comércios, integrantes e permissões, conexões com Google e Facebook, avaliações novas, respostas e a seleção para automação. Toda avaliação, resposta e configuração pertence a um único comércio. Não há importação de avaliações antigas ou de funcionários.
 
+> **Transição D-010:** `supabase/migrations/` porta as sete entidades para PostgreSQL. `members.auth_user_id` referencia `auth.users`; senhas e hashes ficam exclusivamente no Supabase Auth. Um usuário pode ter vínculo distinto em mais de um comércio, mas cada linha de integrante pertence a um único comércio. A leitura pelo navegador exige RLS e permissão; escrita e credenciais de canais ficam no servidor. A migração D1 antiga permanece como histórico da prévia Cloudflare.
+
 ## O que é guardado
 
 | Entidade | Conteúdo | Quantidade aproximada |

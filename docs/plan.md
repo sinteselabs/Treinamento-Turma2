@@ -2,7 +2,7 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** D-010 aprovou migrar a base de execução para Supabase Auth/PostgreSQL/Edge Functions/Cron/Queues, mantendo Pages. As tarefas 01-01/01-03/01-05/01-06 registram entregas históricas Cloudflare e a prévia atual; o alvo e a ordem de novos PRs estão em `docs/supabase-migration.md`. D-008/D-009 preservam a demonstração sintética identificada.
+> **Em resumo:** D-010 aprovou migrar a base de execução para Supabase Auth/PostgreSQL/Edge Functions/Cron/Queues, mantendo Pages. As tarefas 01-01/01-03/01-05/01-06 registram entregas históricas Cloudflare e a prévia atual; 01-08 inicia o esquema Supabase. O alvo e a ordem de PRs estão em `docs/supabase-migration.md`. D-008/D-009 preservam a demonstração sintética identificada.
 
 ## Migração D-010 antes das próximas tarefas de produto
 
@@ -63,6 +63,7 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 | 01-05 | Criar migração inicial do D1 | Lucas e Calderón | - | `specs/01-05-d1-migracao-inicial.md` | [#22](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/22) |
 | 01-06 | Declarar configuração Cloudflare D1, Queues, Cron e Workers AI | Lucas e Calderón | - | `specs/01-06-cloudflare-config.md` | [#23](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/23) |
 | 01-07 | Proteger segredos locais e callbacks OAuth antes da implantação | Calderón e Lucas | 01-06; antes de credenciais ou OAuth reais | `specs/01-07-segredos-oauth.md` | [#28](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/28) |
+| 01-08 | Portar esquema para PostgreSQL e políticas RLS de leitura | Calderón e Lucas | D-010; PR documental #48 | `specs/01-08-supabase-schema-rls.md` | [#49](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/49) |
 | 02-01 | Ler avaliações novas do Google com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-01-google-leitura.md` | [#4](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/4) |
 | 02-02 | Publicar e confirmar resposta real no Google | Pedro e Sofia | 02-01 | `specs/02-02-google-publicacao.md` | [#5](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/5) |
 | 02-03 | Ler recomendações novas do Facebook com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-03-facebook-leitura.md` | [#6](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/6) |
