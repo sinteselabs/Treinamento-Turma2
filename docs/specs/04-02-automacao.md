@@ -1,6 +1,6 @@
 # Fila, tentativas e publicação automática
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-05, 03-06, 04-01 · **Issue:** [#15](https://github.com/sinteselabs/Treinamento-Turma2/issues/15)
+**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-05, 03-06, 04-01 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
 
 ## O que faz
 

@@ -1,6 +1,6 @@
 # Wireframes visuais do produto
 
-**Fase:** 3 · Produto web · **Situação:** em revisão no PR #36 (revisão em dupla feita em 2026-12-13; falta a confirmação da Sofia no PR sobre o acesso ao Figma) · **Precisa de:** nada · **Issue:** [#32](https://github.com/sinteselabs/Treinamento-Turma2/issues/32)
+**Fase:** 3 · Produto web · **Situação:** em revisão no PR #36 (revisão em dupla feita em 2026-12-13; falta a confirmação da Sofia no PR sobre o acesso ao Figma) · **Precisa de:** nada · **Issue:** [#32](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/32)
 
 ## O que faz
 

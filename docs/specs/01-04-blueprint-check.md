@@ -1,6 +1,6 @@
 # CI documental Blueprint informativo
 
-**Fase:** 1 · Base · **Situação:** em revisão (aguardando validação em PR) · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#21](https://github.com/sinteselabs/Treinamento-Turma2/issues/21)
+**Fase:** 1 · Base · **Situação:** em revisão (aguardando validação em PR) · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#21](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/21)
 
 ## O que faz
 
@@ -37,7 +37,7 @@ Discussão da issue #3 e regra de revisão documental do Blueprint.
 ## Resultado da entrega
 
 - **Mudanças:**
-  - Criado `.github/workflows/blueprint-check.yml` para a tarefa `01-04` (Issue [#21](https://github.com/sinteselabs/Treinamento-Turma2/issues/21), verificação `T-024`).
+  - Criado `.github/workflows/blueprint-check.yml` para a tarefa `01-04` (Issue [#21](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/21), verificação `T-024`).
   - Atualizada esta spec com resultados locais, limites e roteiro de validação em PR.
 - **Comando e versão fixados:** `npx --yes blueprintlabs@0.4.1 check` em `ubuntu-latest` com `actions/checkout@v4` e `actions/setup-node@v4` (Node.js `22`).
 - **Gatilhos e escopo:** disparado em `pull_request` (todo PR) e `workflow_dispatch` (execução manual); lê o repositório inteiro em modo somente leitura (`.blueprint/`, `docs/`, `AGENTS.md` e caminhos referenciados). Não executa `pytest`, testes frontend, tipos, lint, build ou deploy (escopo exclusivo da tarefa `01-03`).

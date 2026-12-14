@@ -1,6 +1,6 @@
 # Publicação e entrega a Erick
 
-**Fase:** 5 · Entrega · **Situação:** não iniciada · **Precisa de:** 05-01 · **Issue:** [#18](https://github.com/sinteselabs/Treinamento-Turma2/issues/18)
+**Fase:** 5 · Entrega · **Situação:** não iniciada · **Precisa de:** 05-01 · **Issue:** [#18](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/18)
 
 ## O que faz
 
