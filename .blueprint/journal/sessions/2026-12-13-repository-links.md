@@ -12,17 +12,13 @@ O repositório passou a `Erick-wilding675/Treinamento-Turma2`. Links antigos em 
 
 ## Trabalho
 
-- Substituídas as referências rastreadas a `CAMINHO_ANTIGO` pelo novo proprietário, mantendo números de issues e PRs.
-- O `origin` deste checkout foi corrigido para `https://github.com/Erick-wilding675/Treinamento-Turma2.git` e o GitHub CLI confirmou acesso ao repositório privado fora do isolamento da sessão.
+- Atualizadas 54 referências rastreadas em 28 arquivos, mantendo os números de issues e PRs.
+- O `origin` do checkout principal foi corrigido para `https://github.com/Erick-wilding675/Treinamento-Turma2.git`. O GitHub CLI confirmou acesso ao repositório privado fora do isolamento da sessão.
 
 ## Validação e limites
 
-- Verificar ausência do caminho antigo com `git grep -n -F 'CAMINHO_ANTIGO'` e o diff com `git diff --check`.
-- Esta manutenção corrige referências; não altera o escopo das tarefas nem comprova os resultados históricos descritos nas specs. Revisão por outra pessoa e checks do PR são necessários antes do merge.
-
-## Resultado observado
-
-- `git grep -n -F 'CAMINHO_ANTIGO'`: nenhuma ocorrência em arquivos rastreados após a substituição (54 ocorrências corrigidas em 28 arquivos).
-- `git diff --check`: passou.
-- `npx --yes blueprintlabs@0.4.1 check`: 2 problemas preexistentes na base desta branch: `.claude/skills/` é citado no `AGENTS.md` mas não existe; `docs/code-roadmap.md` contém uma referência `0001_init.sql` que o check não resolve. A checagem continua informativa pela tarefa 01-04. Esta entrega não altera essas áreas.
-- Testes da aplicação não foram executados localmente porque a mudança é de URLs documentais e do texto de resumo do workflow; os jobs de PR devem comprovar a integração antes do merge.
+- Busca literal pelo caminho anterior: nenhuma ocorrência em arquivos rastreados após a substituição.
+- `git diff --check origin/main...HEAD`: passou após a correção dos espaços finais deste registro.
+- `npx --yes blueprintlabs@0.4.1 check`: 2 problemas preexistentes na base desta branch. O `AGENTS.md` cita `.claude/skills/`, que não existe; `docs/code-roadmap.md` contém uma referência `0001_init.sql` que o check não resolve. A checagem continua informativa pela tarefa 01-04.
+- Testes da aplicação não foram executados localmente: a mudança é de URLs documentais e do texto de resumo do workflow. Os jobs de PR precisam passar antes do merge.
+- Esta manutenção não altera o escopo das tarefas nem comprova os resultados históricos descritos nas specs. Revisão por outra pessoa é necessária antes do merge.
