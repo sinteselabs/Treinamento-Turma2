@@ -23,13 +23,15 @@ try {
         (Join-Path $PSScriptRoot 'bootstrap.sql'),
         (Join-Path $workRoot 'supabase/migrations/20261214183000_initial_schema.sql'),
         (Join-Path $workRoot 'supabase/migrations/20261214183100_read_policies.sql'),
-        (Join-Path $PSScriptRoot 'rls.sql')
+        (Join-Path $PSScriptRoot 'rls.sql'),
+        (Join-Path $workRoot 'supabase/migrations/20261214190000_create_commerce.sql'),
+        (Join-Path $PSScriptRoot 'onboarding.sql')
     )
     foreach ($sqlFile in $sqlFiles) {
         & psql -X -w -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $port -U postgres -d postgres -f $sqlFile
         if ($LASTEXITCODE -ne 0) { throw "SQL verification failed: $sqlFile" }
     }
-    Write-Output 'PostgreSQL migrations and RLS tests passed'
+    Write-Output 'PostgreSQL migrations, RLS and onboarding tests passed'
 } finally {
     if ($started) { & pg_ctl -D $testDir stop -m immediate | Out-Null }
     if (Test-Path -LiteralPath $testDir) { Remove-Item -LiteralPath $testDir -Recurse -Force }

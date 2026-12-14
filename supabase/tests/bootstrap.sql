@@ -1,6 +1,10 @@
 -- Local/CI fixture only: substitutes the Supabase Auth schema for SQL tests.
 create schema auth;
-create table auth.users (id uuid primary key);
+create table auth.users (
+  id uuid primary key,
+  email text,
+  email_confirmed_at timestamptz
+);
 create role authenticated;
 create role anon;
 create function auth.uid() returns uuid language sql stable as $$
