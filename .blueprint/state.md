@@ -274,8 +274,9 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D-010 substitui esse plano para a próxima arquitetura. A prévia Cloudflare existente permanece até migração e validação. Supabase Free pode pausar e seu e-mail integrado é limitado; não há garantia de automação contínua gratuita nem autorização de plano pago.
 - A tarefa 01-08 introduziu migrações PostgreSQL e RLS de leitura, testadas em banco local descartável. Auth real, funções de escrita, dados da prévia e deploy Supabase seguem pendentes.
 - O job PostgreSQL de 01-08 passou no GitHub (PR #53). A função atômica de cadastro inicial de 03-01 passou em PostgreSQL local e sua interface passou nas checagens de frontend; o fluxo ainda não foi ligado a um projeto Supabase.
+- A tarefa 01-09 iniciou Edge Functions TypeScript com rota de saúde; a checagem Deno local passou. Não há projeto Supabase de prévia para validar deploy ou desempenho.
 - A verificação automática `blueprint check` não retornou no ambiente desta sessão; a estrutura foi conferida por leitura e o CLI deve ser executado quando disponível.
 
 ## Next question
 
-Revisar a pilha de PRs e testar Auth e cadastro em projeto Supabase de prévia quando disponível, sem substituir a prévia Cloudflare antes da validação.
+Revisar a pilha de PRs e testar Auth, cadastro e função de saúde em projeto Supabase de prévia quando disponível, sem substituir a prévia Cloudflare antes da validação.

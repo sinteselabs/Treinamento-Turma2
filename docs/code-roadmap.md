@@ -14,6 +14,7 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
 | Esquema PostgreSQL e RLS | `supabase/migrations/` | Sete entidades portadas de D1, políticas de leitura e função de cadastro atômico do comércio; nenhuma escrita direta nas tabelas pelo navegador | Alterar persistência ou autorização. Validar com `supabase/tests/run-local.ps1`. |
+| Supabase Edge Functions | `supabase/functions/`, `supabase/config.toml` | Função pública de saúde em TypeScript; funções futuras exigirão autenticação e autorização próprias | Alterar API ou configuração Supabase. Validar com Deno e CI; deploy remoto fica para prévia isolada. |
 | Testes PostgreSQL | `supabase/tests/` | Inicialização local descartável e testes de dois comércios, permissões, revogação e cadastro inicial | Alterar migrações ou RLS. Requer PostgreSQL 18 CLI no PATH. |
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
 | API HTTP | `backend/app/main.py` | FastAPI, rota de saúde, OpenAPI e entrypoint Python Worker (`Default`) | Alterar o app ou o contrato HTTP. Teste com `uv run --locked pytest` em `backend/`. |
