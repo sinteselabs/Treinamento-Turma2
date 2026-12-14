@@ -1,6 +1,6 @@
 # Mapa do código
 
-> **Em resumo:** a arquitetura organiza `frontend/` para o site, `backend/` para a API e processamento, e `tests/` para verificações. Cada área passa de planejada a existente na tarefa que a cria.
+> **Em resumo:** D-010 inicia o alvo Supabase em `supabase/`; `backend/` e `tests/` preservam a prévia Cloudflare até a transição. O site permanece em `frontend/`.
 
 ## Como usar
 
@@ -13,6 +13,7 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Plano e specs | `docs/plan.md`, `docs/specs/` | Sequência, dependências e critérios por tarefa | Iniciar ou encerrar uma tarefa |
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
+| Esquema PostgreSQL | `supabase/migrations/` | Sete entidades portadas de D1; políticas RLS entram no PR seguinte | Alterar persistência ou autorização. |
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
 | API HTTP | `backend/app/main.py` | FastAPI, rota de saúde, OpenAPI e entrypoint Python Worker (`Default`) | Alterar o app ou o contrato HTTP. Teste com `uv run --locked pytest` em `backend/`. |
 | Adaptadores Cloudflare | `backend/app/adapters/cloudflare.py` | Smoke checks de D1, produtor/consumidor de Queue e handler de Cron | Alterar integração com bindings Cloudflare. Teste com `uv run --locked pytest` em `backend/`. |
