@@ -4,6 +4,21 @@ import { CommercePanel } from './CommercePanel'
 
 type Mode = 'login' | 'register' | 'recover' | 'update'
 
+// T-029: clear in-memory password whenever an authenticated session ends.
+export function nextPasswordForSession(
+  nextSession: Session | null,
+  currentPassword: string,
+): string {
+  return nextSession ? currentPassword : ''
+}
+
+export function resolveRecoverMessage(error: { message?: string } | null): string {
+  if (error) {
+    return 'Não foi possível enviar as instruções agora. Aguarde alguns minutos e tente novamente.'
+  }
+  return 'Se houver uma conta para este e-mail, você receberá instruções de recuperação.'
+}
+
 export function AuthPanel({ client }: { client: SupabaseClient }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
@@ -13,11 +28,18 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
 
+  function switchMode(nextMode: Mode) {
+    setMode(nextMode)
+    setPassword('')
+    setMessage('')
+  }
+
   useEffect(() => {
     let active = true
     const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return
       setSession(nextSession)
+      setPassword(current => nextPasswordForSession(nextSession, current))
       setLoading(false)
       if (event === 'PASSWORD_RECOVERY') setMode('update')
     })
@@ -37,22 +59,27 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
     setBusy(true)
     setMessage('')
     try {
       if (mode === 'login') {
         const { error } = await client.auth.signInWithPassword({ email, password })
+        if (!error) setPassword('')
         setMessage(error ? 'E-mail ou senha inválidos.' : '')
       } else if (mode === 'register') {
         const { error } = await client.auth.signUp({
           email, password, options: { emailRedirectTo: window.location.origin },
         })
+        if (!error) setPassword('')
         setMessage(error
           ? 'Não foi possível concluir o cadastro. Verifique os dados e tente novamente.'
           : 'Confira seu e-mail para confirmar o cadastro, se a confirmação estiver habilitada.')
       } else if (mode === 'recover') {
-        await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
-        setMessage('Se houver uma conta para este e-mail, você receberá instruções de recuperação.')
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin,
+        })
+        setMessage(resolveRecoverMessage(error))
       } else {
         const { error } = await client.auth.updateUser({ password })
         if (error) {
@@ -71,6 +98,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
   }
 
   async function googleSignIn() {
+    if (busy) return
     setBusy(true)
     setMessage('')
     try {
@@ -86,10 +114,16 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
   }
 
   async function signOut() {
+    if (busy) return
     setBusy(true)
     try {
       const { error } = await client.auth.signOut()
-      if (error) setMessage('Não foi possível sair. Tente novamente.')
+      if (error) {
+        setMessage('Não foi possível sair. Tente novamente.')
+      } else {
+        setPassword('')
+        setMessage('')
+      }
     } catch {
       setMessage('Não foi possível sair. Tente novamente.')
     } finally {
@@ -105,7 +139,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
         <>
           <h2>Conta conectada</h2>
           <p>Você entrou como {session.user.email}.</p>
-          <CommercePanel client={client} session={session} />
+          <CommercePanel key={session.user.id} client={client} session={session} />
           <button type="button" onClick={signOut} disabled={busy}>Sair</button>
         </>
       ) : (
@@ -131,10 +165,10 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
           </form>
           {mode === 'login' && <button type="button" onClick={googleSignIn} disabled={busy}>Entrar com Google</button>}
           <nav aria-label="Outras opções de acesso">
-            {mode !== 'login' && <button type="button" onClick={() => setMode('login')}>Voltar para entrar</button>}
+            {mode !== 'login' && <button type="button" disabled={busy} onClick={() => switchMode('login')}>Voltar para entrar</button>}
             {mode === 'login' && <>
-              <button type="button" onClick={() => setMode('register')}>Criar conta</button>
-              <button type="button" onClick={() => setMode('recover')}>Esqueci minha senha</button>
+              <button type="button" disabled={busy} onClick={() => switchMode('register')}>Criar conta</button>
+              <button type="button" disabled={busy} onClick={() => switchMode('recover')}>Esqueci minha senha</button>
             </>}
           </nav>
         </>

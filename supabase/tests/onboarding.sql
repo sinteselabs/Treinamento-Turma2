@@ -4,9 +4,17 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-000000000011', 'owner@example.test', now()),
   ('00000000-0000-0000-0000-000000000012', 'pending@example.test', null);
 
+create function private._smoke_internal_helper() returns integer language sql as $$
+  select 1
+$$;
+
 do $$ begin
   if has_function_privilege('anon', 'public.create_commerce(text,text)', 'execute') then
     raise exception 'anonymous caller can register commerce';
+  end if;
+  if has_function_privilege('anon', 'private._smoke_internal_helper()', 'execute')
+     or has_function_privilege('authenticated', 'private._smoke_internal_helper()', 'execute') then
+    raise exception 'new private helper leaked execute privilege';
   end if;
 end $$;
 
@@ -28,6 +36,10 @@ begin
   if (select name from public.commerces where id = v_id) <> 'Loja Exemplo'
      or (select count(*) from public.members where commerce_id = v_id
          and auth_user_id = auth.uid() and role = 'owner') <> 1
+     or (select count(*) from public.member_permissions where commerce_id = v_id
+         and can_view_reviews and can_write_responses and can_publish_responses
+         and can_edit_responses and can_delete_responses and can_configure_automation
+         and granted_by_member_id is not null) <> 1
      or (select count(*) from public.automation_configs where commerce_id = v_id
          and enabled = false) <> 1 then
     raise exception 'commerce provisioning incomplete';

@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        image: postgres:17
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
@@ -107,10 +107,10 @@ jobs:
         run: |
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214183000_initial_schema.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214183100_read_policies.sql
+          for migration in supabase/migrations/*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$migration"
+          done
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214190000_create_commerce.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/onboarding.sql
 
   edge-functions:

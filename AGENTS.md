@@ -15,17 +15,16 @@ Mesa10 é um site para comércios receberem avaliações novas do Google e Faceb
 | Guias das duas frentes | `docs/playbooks/` |
 | Registro das sessões e marcos | `.blueprint/journal/` |
 
-### Comandos planejados
+### Comandos da aplicação e verificações
 
-Ainda não há código de aplicação. Confirme estes comandos quando as tarefas indicadas criarem os projetos.
-
-| Para | Comando | Tarefa que cria |
+| Para | Comando | Tarefa |
 |---|---|---|
-| Rodar a API local | `uv run uvicorn app.main:app --reload` em `backend/` | 01-01 |
-| Testar a API | `uv run pytest` em `backend/` | 01-01 |
 | Rodar o site local | `npm run dev` em `frontend/` | 01-02 |
 | Testar, checar tipos, lint e build do site | `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build` em `frontend/` | 01-02 |
-| Verificar o Blueprint | `blueprint check` ou `npx --yes blueprintlabs check` | 01-04 no workflow informativo |
+| Testar migrações PostgreSQL, RLS e onboarding local | `powershell -File supabase/tests/run-local.ps1` | 01-08, 03-01 |
+| Checar tipos das Supabase Edge Functions | `deno check index.ts` em `supabase/functions/health/` | 01-09 |
+| Rodar e testar a API legada Cloudflare | `uv run uvicorn app.main:app --reload` e `uv run --locked pytest` em `backend/` | 01-01, 01-03 |
+| Verificar o Blueprint | `blueprint check` ou `npx --yes blueprintlabs@0.4.1 check` | 01-04 no workflow informativo |
 
 ### Decisões que orientam as tarefas
 
@@ -34,10 +33,10 @@ As razões e limites estão em `docs/decisions.md`. Uma mudança nelas exige nov
 - D-001 · Exigência histórica de publicação real nos dois canais, substituída por D-008.
 - D-008 · Erick autorizou primeira entrega com avaliações sintéticas e respostas simuladas identificadas nos dois canais.
 - D-009 · Integração Meta usa adaptador substituível; operação real depende de permissões, rota e prova futura.
-- D-002 · Backend em Python/FastAPI; frontend em React/TypeScript.
-- D-003 · Hospedagem do piloto na Cloudflare.
+- D-010 · Piloto migra para Cloudflare Pages (React/TypeScript) com Supabase Auth, PostgreSQL + RLS, Edge Functions em TypeScript, Cron e Queues (`pgmq`), mantendo IA por adaptador HTTP; nenhum plano pago está autorizado (substitui D-002, D-003 e D-005).
 - D-004 · Retenção aproximada de três anos; dados de autor ficam no app, e PII é reduzida antes da IA; exclusão local no encerramento.
-- D-005 · Piloto nas franquias gratuitas de Pages, Python Workers, D1, Queues e Workers AI; plano pago requer nova decisão.
+- D-006 · Identificadores técnicos, tabelas, colunas e enums em inglês (`snake_case`); interface e documentação em português (`pt-BR`).
+- D-007 · Não manter endpoints HTTP públicos de escrita de smoke após comprovação.
 
 ### Como trabalhar aqui
 
@@ -55,5 +54,5 @@ As razões e limites estão em `docs/decisions.md`. Uma mudança nelas exige nov
 
 ### Método
 
-Este projeto usa Blueprint. As skills estão em `.agents/skills/` e `.claude/skills/`; os arquivos deste repositório são a fonte do estado e do plano.
+Este projeto usa Blueprint. As skills estão em `.agents/skills/`; os arquivos deste repositório são a fonte do estado e do plano.
 <!-- blueprint:end -->
