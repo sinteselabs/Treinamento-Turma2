@@ -13,7 +13,8 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Plano e specs | `docs/plan.md`, `docs/specs/` | Sequência, dependências e critérios por tarefa | Iniciar ou encerrar uma tarefa |
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
-| Esquema PostgreSQL | `supabase/migrations/` | Sete entidades portadas de D1; políticas RLS entram no PR seguinte | Alterar persistência ou autorização. |
+| Esquema PostgreSQL e RLS | `supabase/migrations/` | Sete entidades portadas de D1 e políticas de leitura por comércio; nenhuma escrita direta do navegador | Alterar persistência ou autorização. Validar com `supabase/tests/run-local.ps1`. |
+| Testes PostgreSQL | `supabase/tests/` | Inicialização local descartável e testes de dois comércios, permissões e revogação | Alterar migrações ou RLS. Requer PostgreSQL 18 CLI no PATH. |
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
 | API HTTP | `backend/app/main.py` | FastAPI, rota de saúde, OpenAPI e entrypoint Python Worker (`Default`) | Alterar o app ou o contrato HTTP. Teste com `uv run --locked pytest` em `backend/`. |
 | Adaptadores Cloudflare | `backend/app/adapters/cloudflare.py` | Smoke checks de D1, produtor/consumidor de Queue e handler de Cron | Alterar integração com bindings Cloudflare. Teste com `uv run --locked pytest` em `backend/`. |
