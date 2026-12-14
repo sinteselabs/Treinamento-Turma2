@@ -273,9 +273,9 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D1 Free e Workers AI foram escolhidos para o piloto; a compatibilidade e o uso real de FastAPI em Workers Free precisam ser medidos. A contratação de plano pago, distribuição do D1 ou mudança de banco exigem decisão futura.
 - D-010 substitui esse plano para a próxima arquitetura. A prévia Cloudflare existente permanece até migração e validação. Supabase Free pode pausar e seu e-mail integrado é limitado; não há garantia de automação contínua gratuita nem autorização de plano pago.
 - A tarefa 01-08 introduziu migrações PostgreSQL e RLS de leitura, testadas em banco local descartável. Auth real, funções de escrita, dados da prévia e deploy Supabase seguem pendentes.
-- A tarefa 01-08 ganhou um job PostgreSQL no CI; sua execução no GitHub precisa ser observada antes de integrar. A interface Auth de 03-01 é parcial e ainda não foi ligada a um projeto Supabase.
+- O job PostgreSQL de 01-08 passou no GitHub (PR #53). A função atômica de cadastro inicial de 03-01 passou em PostgreSQL local; a interface Auth ainda não foi ligada a um projeto Supabase.
 - A verificação automática `blueprint check` não retornou no ambiente desta sessão; a estrutura foi conferida por leitura e o CLI deve ser executado quando disponível.
 
 ## Next question
 
-Revisar e integrar o PR de 01-08 após o PR documental; depois implementar Auth e funções administrativas sobre o esquema Supabase, sem substituir a prévia antes da validação.
+Revisar a pilha de PRs e conectar o cadastro inicial à interface. Testar Auth em projeto Supabase de prévia quando disponível, sem substituir a prévia Cloudflare antes da validação.

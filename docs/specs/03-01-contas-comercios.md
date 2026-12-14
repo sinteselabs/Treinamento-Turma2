@@ -35,8 +35,10 @@ FR-01, FR-02, NFR-06.
 
 ## Resultado da entrega
 
-Parcial: o site recebeu cliente Supabase com chave publicável e fluxos de e-mail/senha, Google, recuperação e logout. A tela autenticada informa que falta vincular o comércio. Cadastro do comércio, convite, autorização de funções e prova com Supabase hospedado seguem pendentes; esta spec não está concluída.
+Parcial: o site recebeu cliente Supabase com chave publicável e fluxos de e-mail/senha, Google, recuperação e logout. A migração `create_commerce` prepara o cadastro atômico de comércio, dono, permissões iniciais e configuração desativada; exige conta Auth com e-mail confirmado, valida nomes e limita a uma criação como dono por conta. A tela ainda não chama a função. Convite, funções de produto e prova com Supabase hospedado seguem pendentes; esta spec não está concluída.
 
 ## Como testar
 
 `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passaram em `frontend/`; `npm audit --omit=dev --audit-level=high` encontrou zero vulnerabilidades. Login/cadastro/Google/recuperação não foram executados contra Supabase real: exigem URL, chave publicável, SMTP, provedor Google e redirects permitidos no projeto de prévia.
+
+`supabase/tests/run-local.ps1` aplica a nova migração em PostgreSQL 18 descartável e executa `onboarding.sql`: e-mail não confirmado é recusado, o cadastro cria os quatro registros relacionados, segunda criação é recusada e outra conta não lê o comércio. O mesmo roteiro está no CI. A integração com Auth hospedado ainda não foi medida.

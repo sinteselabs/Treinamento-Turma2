@@ -77,7 +77,7 @@ jobs:
         run: npm run build
 
   postgres:
-    name: PostgreSQL · schema & RLS (01-08 · T-028/T-029)
+    name: PostgreSQL · schema, RLS & onboarding (T-028/T-029)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -110,3 +110,5 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214183000_initial_schema.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214183100_read_policies.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214190000_create_commerce.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/onboarding.sql
