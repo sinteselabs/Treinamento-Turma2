@@ -1,8 +1,9 @@
 -- FR-01 / FR-02 / FR-03 / FR-13 / D-010 / T-028 / T-029.
--- Hardens default privileges for future helper functions in schema private and
--- provisions all six explicit permission flags as true for the commerce owner.
+-- Hardens default privileges so newly created functions are default-deny until
+-- explicitly granted (PostgreSQL ignores per-schema REVOKE of global PUBLIC
+-- defaults), and provisions all six permission flags as true for the owner.
 
-alter default privileges in schema private
+alter default privileges
   revoke all on functions from public, anon, authenticated;
 
 create or replace function public.create_commerce(
