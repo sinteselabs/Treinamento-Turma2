@@ -1,6 +1,6 @@
 # Leitura de recomendações Meta pelo contrato simulado
 
-**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 02-06 · **Issue:** [#6](https://github.com/sinteselabs/Treinamento-Turma2/issues/6)
+**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 01-03 · **Issue:** [#6](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/6)
 
 ## O que faz
 

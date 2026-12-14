@@ -1,6 +1,6 @@
 # Telas de login, equipe e onboarding
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-02, 02-01, 02-03 · **Issue:** [#10](https://github.com/sinteselabs/Treinamento-Turma2/issues/10)
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-02, 02-01, 02-03 · **Issue:** [#10](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/10)
 
 ## O que faz
 

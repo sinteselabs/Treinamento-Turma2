@@ -1,6 +1,6 @@
 # Confirmação de resposta Meta no modo simulado
 
-**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 02-03 · **Issue:** [#7](https://github.com/sinteselabs/Treinamento-Turma2/issues/7)
+**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 02-03 · **Issue:** [#7](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/7)
 
 ## O que faz
 

@@ -1,8 +1,8 @@
 # Sessão 2026-12-08 · 01-03 · Prévia Pages/Worker e CI da aplicação
 
 - **Branch:** `feat/01-03-ci-worker-local`
-- **Tarefa:** `01-03 · Prévia Pages/Worker e CI da aplicação` (Issue [#3](https://github.com/sinteselabs/Treinamento-Turma2/issues/3))
-- **Situação:** em revisão ([PR #34](https://github.com/sinteselabs/Treinamento-Turma2/pull/34)); ajustes da revisão do Calderón aplicados e verificados ao vivo na prévia Cloudflare Free.
+- **Tarefa:** `01-03 · Prévia Pages/Worker e CI da aplicação` (Issue [#3](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/3))
+- **Situação:** em revisão ([PR #34](https://github.com/Erick-wilding675/Treinamento-Turma2/pull/34)); ajustes da revisão do Calderón aplicados e verificados ao vivo na prévia Cloudflare Free.
 
 ## Feito
 
