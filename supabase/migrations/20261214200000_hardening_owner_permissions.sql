@@ -1,7 +1,8 @@
 -- FR-01 / FR-02 / FR-03 / FR-13 / D-010 / T-028 / T-029.
 -- Hardens default privileges so newly created functions are default-deny until
 -- explicitly granted (PostgreSQL ignores per-schema REVOKE of global PUBLIC
--- defaults), and provisions all six permission flags as true for the owner.
+-- defaults), provisions all six permission flags as true for the owner, and
+-- backfills any existing owner rows created by the previous migration.
 
 alter default privileges
   revoke all on functions from public, anon, authenticated;
@@ -77,3 +78,29 @@ $$;
 
 revoke all on function public.create_commerce(text, text) from public, anon;
 grant execute on function public.create_commerce(text, text) to authenticated;
+
+-- Backfill existing owners created by 20261214190000_create_commerce.sql
+-- without altering manager or staff grants.
+update public.member_permissions mp
+set
+  can_view_reviews = true,
+  can_write_responses = true,
+  can_publish_responses = true,
+  can_edit_responses = true,
+  can_delete_responses = true,
+  can_configure_automation = true,
+  granted_by_member_id = coalesce(mp.granted_by_member_id, m.id),
+  updated_at = now()
+from public.members m
+where mp.member_id = m.id
+  and mp.commerce_id = m.commerce_id
+  and m.role = 'owner'
+  and (
+    not mp.can_view_reviews
+    or not mp.can_write_responses
+    or not mp.can_publish_responses
+    or not mp.can_edit_responses
+    or not mp.can_delete_responses
+    or not mp.can_configure_automation
+    or mp.granted_by_member_id is null
+  );

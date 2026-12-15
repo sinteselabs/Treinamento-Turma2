@@ -37,10 +37,16 @@ FR-01, FR-02, NFR-06.
 
 Parcial: o site recebeu cliente Supabase com chave publicável e fluxos de e-mail/senha, Google, recuperação e logout. A migração `create_commerce` prepara o cadastro atômico de comércio, dono, permissões iniciais e configuração desativada; exige conta Auth com e-mail confirmado, valida nomes e limita a uma criação como dono por conta. A tela autenticada lista somente comércios que o RLS permite ler e chama a função quando não há vínculo. Convite, funções de produto e prova com Supabase hospedado seguem pendentes; esta spec não está concluída.
 
+Hardening complementar (PR #59):
+- `AuthPanel` limpa a senha em memória após login/cadastro, ao alternar modo e no encerramento da sessão (`signOut`), e trata falhas/rate-limit de recuperação sem enumerar contas.
+- `CommercePanel` valida campos com apenas espaços antes da RPC, diferencia erros SQLSTATE (`23505` e `28000`) da mensagem de e-mail não confirmado e isola estado por usuário (`key={session.user.id}`).
+- A migração `20261214200000_hardening_owner_permissions.sql` aplica `ALTER DEFAULT PRIVILEGES REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated`, atualiza `public.create_commerce` para gravar as seis flags `can_* = true` e `granted_by_member_id` para novos donos, e executa backfill idempotente para donos já existentes em `public.member_permissions` sem alterar `manager` ou `staff`.
+- CI e `supabase/tests/run-local.ps1` foram alinhados ao PostgreSQL 17 com iteração ordenada sobre `supabase/migrations/*.sql`.
+
 ## Como testar
 
 `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passaram em `frontend/`; `npm audit --omit=dev --audit-level=high` encontrou zero vulnerabilidades. Login/cadastro/Google/recuperação não foram executados contra Supabase real: exigem URL, chave publicável, SMTP, provedor Google e redirects permitidos no projeto de prévia.
 
-`supabase/tests/run-local.ps1` aplica a nova migração em PostgreSQL 18 descartável e executa `onboarding.sql`: e-mail não confirmado é recusado, o cadastro cria os quatro registros relacionados, segunda criação é recusada e outra conta não lê o comércio. O mesmo roteiro está no CI. A integração com Auth hospedado ainda não foi medida.
+`supabase/tests/run-local.ps1` aplica as migrações em ordem em PostgreSQL 17+ descartável e executa `rls.sql` e `onboarding.sql`: e-mail não confirmado é recusado, o cadastro cria os quatro registros relacionados com as seis flags do dono ativas, o backfill atualiza donos legados sem alterar `staff`, novas funções em `private.*` não vazam `EXECUTE`, segunda criação é recusada e outra conta não lê o comércio. O mesmo roteiro roda no job `PostgreSQL · schema, RLS & onboarding (T-028/T-029)` no CI. A execução local do PostgreSQL não foi verificada nesta máquina (sem `psql`/`initdb` instalados); o backfill e a integração com Auth hospedado dependem da validação no CI e no projeto Supabase de prévia.
 
-Após integrar o frontend, `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passaram. O teste de interface existente cobre somente a tela inicial; o fluxo de cadastro no navegador depende do projeto Supabase de prévia e segue não verificado.
+Após integrar o frontend e o hardening do PR #59, `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passaram (incluindo os novos testes unitários em `frontend/src/App.test.jsx`). O fluxo completo no navegador depende do projeto Supabase de prévia e segue não verificado.
