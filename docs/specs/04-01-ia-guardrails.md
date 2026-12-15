@@ -30,7 +30,7 @@ Não chama API externa de publicação; isso é 04-02.
 
 ## Onde no código
 
-`supabase/functions/_shared/ai/` (área planejada; D-010 substituiu `backend/`). Adaptador HTTP OpenAI-compatível (`/ai/v1/chat/completions` do Workers AI), configurado por ambiente: `CF_ACCOUNT_ID`, `CF_AI_TOKEN` (permissão Workers AI: Read), modelo principal `@cf/meta/llama-3.3-70b-instruct-fp8-fast` e fallback `@cf/mistralai/mistral-small-3.1-24b-instruct`, conforme `docs/research.md`. Segredos locais em `supabase/functions/.env` (ignorado pelo Git); testes de unidade usam `fetch` falso e não exigem chave.
+`supabase/functions/_shared/ai/` (área planejada; D-010 substituiu `backend/`). Adaptador HTTP OpenAI-compatível (`/ai/v1/chat/completions` do Workers AI), configurado por ambiente: `CF_ACCOUNT_ID`, `CF_AI_TOKEN` (permissão Workers AI: Read) e os nomes dos modelos. Modelos recomendados em `docs/research.md`, pendentes de escolha da equipe: principal `@cf/meta/llama-3.3-70b-instruct-fp8-fast` e fallback `@cf/mistralai/mistral-small-3.1-24b-instruct`. Segredos locais em `supabase/functions/.env` (ignorado pelo Git); testes de unidade usam `fetch` falso e não exigem chave.
 
 ## Origem
 
