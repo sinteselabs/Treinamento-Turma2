@@ -1,5 +1,5 @@
 # D-010 / T-028 / T-029: verify migrations and isolation in disposable PostgreSQL.
-# Requires PostgreSQL 18 CLI tools (initdb, pg_ctl, psql) on PATH.
+# Requires PostgreSQL 17+ CLI tools (initdb, pg_ctl, psql) on PATH.
 $ErrorActionPreference = 'Stop'
 $workRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $testDir = Join-Path $workRoot '.pg-test-rls'
@@ -19,12 +19,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL start failed' }
     $started = $true
     $env:PGCONNECT_TIMEOUT = '5'
-    $sqlFiles = @(
-        (Join-Path $PSScriptRoot 'bootstrap.sql'),
-        (Join-Path $workRoot 'supabase/migrations/20261214183000_initial_schema.sql'),
-        (Join-Path $workRoot 'supabase/migrations/20261214183100_read_policies.sql'),
+    $migrationFiles = Get-ChildItem -Path (Join-Path $workRoot 'supabase/migrations/*.sql') |
+        Sort-Object Name |
+        ForEach-Object { $_.FullName }
+    $sqlFiles = @((Join-Path $PSScriptRoot 'bootstrap.sql')) + $migrationFiles + @(
         (Join-Path $PSScriptRoot 'rls.sql'),
-        (Join-Path $workRoot 'supabase/migrations/20261214190000_create_commerce.sql'),
         (Join-Path $PSScriptRoot 'onboarding.sql')
     )
     foreach ($sqlFile in $sqlFiles) {
