@@ -24,7 +24,8 @@ try {
         ForEach-Object { $_.FullName }
     $sqlFiles = @((Join-Path $PSScriptRoot 'bootstrap.sql')) + $migrationFiles + @(
         (Join-Path $PSScriptRoot 'rls.sql'),
-        (Join-Path $PSScriptRoot 'onboarding.sql')
+        (Join-Path $PSScriptRoot 'onboarding.sql'),
+        (Join-Path $PSScriptRoot 'team_permissions.sql')
     )
     foreach ($sqlFile in $sqlFiles) {
         & psql -X -w -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $port -U postgres -d postgres -f $sqlFile
