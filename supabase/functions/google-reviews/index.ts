@@ -147,6 +147,7 @@ export function fetch_new_reviews(
   if (!connection || typeof connection !== "object") throw new ReviewContractError("connection is required")
   requiredString(connection.commerce_id, "commerce_id")
   if (connection.external_account_id !== "account-synthetic-google") throw new InsufficientScopeError()
+  if (connection.access_token === "expired") throw new TokenExpiredError()
   if (connection.access_token !== "valid-synthetic-token") throw new InvalidTokenError()
 
   if (connection.mode !== "simulated") throw new ReviewContractError("invalid mode")
@@ -197,6 +198,14 @@ function errorResponse(error: unknown): Response {
   return failure("internal_error", 500)
 }
 
+// D-008: HTTP serves one fixed demo. Product access requires a server-side membership check.
+const demo = {
+  commerce_id: "commerce-synthetic-001",
+  external_account_id: "account-synthetic-google",
+  connected_at: "2026-02-11T16:20:00Z",
+  mode: "simulated",
+} as const
+
 // Fault injection is only available to local tests, never selected by the HTTP payload.
 export function createHandler(allowTestScenarios = false) {
   return async (request: Request): Promise<Response> => {
@@ -204,11 +213,18 @@ export function createHandler(allowTestScenarios = false) {
       return new Response(null, { status: 405, headers: { Allow: "POST" } })
     }
     try {
-      const options = await request.json() as FetchOptions & { connection?: ReviewConnection }
-      if (!options?.connection || (!allowTestScenarios && options.scenario !== undefined)) {
+      const body = await request.json()
+      const connection = body?.connection
+      const allowed = ["connection", "page_size", "since_cursor"]
+      if (allowTestScenarios) allowed.push("scenario")
+      if (connection?.mode !== demo.mode ||
+          Object.keys(body).some(key => !allowed.includes(key)) ||
+          Object.keys(connection).some(key => !["mode", "access_token"].includes(key))) {
         throw new ReviewContractError("invalid request")
       }
-      const page = fetch_new_reviews(options.connection, options)
+      const page = fetch_new_reviews({ ...demo, access_token: connection.access_token }, {
+        since_cursor: body.since_cursor, page_size: body.page_size, scenario: body.scenario,
+      })
       return Response.json({ ...simulated, ...page, synchronized: true })
     } catch (error) {
       return errorResponse(error)

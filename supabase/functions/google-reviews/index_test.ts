@@ -91,13 +91,15 @@ Deno.test("timeout is a typed fetch failure", () => {
   assertThrows(() => fetch_new_reviews(connection, { scenario: "timeout" }), ReviewFetchTimeoutError)
 })
 
+const demoRequest = { mode: "simulated", access_token: "valid-synthetic-token" }
+
 Deno.test("T-007 · falhas HTTP expõem apenas códigos e permitem retomar do mesmo cursor", async () => {
   const since_cursor = "2026-04-13T11:45:00Z"
   for (const [scenario, status] of Object.entries({
     invalid_token: 401, token_expired: 401, insufficient_scope: 403, timeout: 504, rate_limited: 429,
   })) {
     const result = await createHandler(true)(new Request("http://localhost/google-reviews", {
-      method: "POST", body: JSON.stringify({ connection, scenario, since_cursor, credential_ref: "hidden" }),
+      method: "POST", body: JSON.stringify({ connection: demoRequest, scenario, since_cursor }),
     }))
     assertEquals(result.status, status)
     assertEquals(await result.json(), {
@@ -130,16 +132,47 @@ Deno.test("T-007 · exige conexão simulada, marco válido e comércio do catál
   assertThrows(() => fetch_new_reviews(connection, { page_size: 0 }))
 })
 
+const post = (data: unknown) => googleReviews.fetch(new Request("https://example.test", {
+  method: "POST", body: JSON.stringify(data),
+}))
+
 Deno.test("T-007 · POST exige token, modo e paginação válida sem cenários externos", async () => {
-  const post = (data: unknown) => googleReviews.fetch(new Request("https://example.test", {
-    method: "POST", body: JSON.stringify(data),
-  }))
-  const missing = await post({ connection: { ...connection, access_token: undefined } })
-  assertEquals(missing.status, 401)
-  assertEquals((await missing.json()).error_code, "invalid_token")
-  assertEquals((await post({ connection: { ...connection, mode: undefined } })).status, 400)
-  assertEquals((await post({ connection, scenario: "timeout", allowTestScenarios: true })).status, 400)
-  assertEquals((await post({ connection, page_size: 101 })).status, 400)
-  assertEquals((await post({ connection, page_size: 100 })).status, 200)
+  for (const access_token of [undefined, "invalid", "expired"]) {
+    const response = await post({ connection: { ...demoRequest, access_token } })
+    assertEquals(response.status, 401)
+    assertEquals(await response.json(), {
+      mode: "simulated", origin: "synthetic", synchronized: false,
+      error_code: access_token === "expired" ? "token_expired" : "invalid_token",
+    })
+  }
+  assertEquals((await post({ connection: { ...demoRequest, mode: undefined } })).status, 400)
+  assertEquals((await post({ connection: demoRequest, scenario: "timeout" })).status, 400)
+  assertEquals((await post({ connection: demoRequest, page_size: 101 })).status, 400)
   assertEquals((await googleReviews.fetch(new Request("https://example.test"))).status, 405)
+  assertEquals((await googleReviews.fetch(new Request("https://example.test", { method: "POST", body: "{" }))).status, 400)
+})
+
+Deno.test("FR-02 · o POST rejeita alterações de comércio, conta ou marco na raiz e na conexão", async () => {
+  for (const key of ["commerce_id", "external_account_id", "connected_at", "Connected_At", "credential_ref", "nested"]) {
+    const extra = { [key]: "2000-01-01T00:00:00Z" }
+    for (const body of [{ connection: demoRequest, ...extra }, { connection: { ...demoRequest, ...extra } }]) {
+      const response = await post(body)
+      assertEquals(response.status, 400)
+      assertEquals(await response.json(), {
+        mode: "simulated", origin: "synthetic", synchronized: false, error_code: "invalid_request",
+      })
+    }
+  }
+})
+
+Deno.test("T-007 · POST exclui publicações anteriores e no marco e mantém o cursor final", async () => {
+  const response = await post({ connection: demoRequest, page_size: 100 })
+  assertEquals(response.status, 200)
+  const page = await response.json()
+  assertEquals(page.reviews.map((r: { external_id: string }) => r.external_id),
+    ["google-sim-003", "google-sim-004", "google-sim-005", "google-sim-006"])
+  assertEquals(typeof page.next_cursor, "string")
+  const end = await (await post({ connection: demoRequest, since_cursor: page.next_cursor })).json()
+  assertEquals(end.reviews, [])
+  assertEquals(end.next_cursor, page.next_cursor)
 })

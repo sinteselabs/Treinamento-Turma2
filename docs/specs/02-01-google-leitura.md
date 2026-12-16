@@ -35,12 +35,18 @@ FR-05, UC-02, D-008, D-010.
 
 ## Resultado da entrega
 
-A função TypeScript lê o catálogo de `commerce-synthetic-001` em modo `simulated`.
-O objeto `connection` no POST exige `commerce_id`, `external_account_id`
-(`account-synthetic-google`) e `connected_at`. Para testar a autorização,
-`connection.access_token` é obrigatório e só aceita o marcador `valid-synthetic-token`.
-Nunca envie credenciais reais ou tokens na URL. A leitura
-considera publicações estritamente posteriores à conexão e usa `received_at`
+O POST lê apenas o catálogo de demonstração. O servidor fixa o comércio `commerce-synthetic-001`, a conta `account-synthetic-google` e o marco `2026-02-11T16:20:00Z`. Há quatro avaliações posteriores, de `google-sim-003` a `google-sim-006`. Exemplo da primeira página:
+
+```json
+{
+  "connection": { "mode": "simulated", "access_token": "valid-synthetic-token" },
+  "page_size": 2
+}
+```
+
+O corpo aceita somente `connection` com os dois campos do exemplo e, opcionalmente, `page_size` e `since_cursor`. Campos adicionais, inclusive identificadores ou marco na raiz ou em `connection`, retornam 400. O marcador fictício `expired` retorna 401 com `token_expired`. Token ausente ou desconhecido retorna 401 com `invalid_token`. Nunca envie credenciais reais.
+
+A leitura considera publicações estritamente posteriores à conexão e usa `received_at`
 quando a publicação não tem data. O cursor combina recepção UTC e ID externo
 para distinguir empates. Cada avaliação contém `origin: "synthetic"`.
 
@@ -52,7 +58,7 @@ autorização real do Google não foram verificadas.
 
 ## Limites do simulador (D-010)
 
-O gateway exige JWT. O POST recebe `commerce_id` e `connected_at` fictícios do chamador, sem consultar vínculo ou marco persistido. Alterar a data pode mostrar todo o catálogo de teste. Antes de acessar dados do produto, validar a sessão e o vínculo ativo no servidor e obter o marco de `channel_connections` sob autorização. A leitura atual não serve como prova de sincronização no banco.
+O gateway exige JWT. Apenas o adaptador local aceita conexões variáveis para testar o corte. Antes de acessar dados do produto, validar a sessão e o vínculo ativo no servidor e obter o marco de `channel_connections` sob autorização. A leitura atual não serve como prova de sincronização no banco.
 
 Use POST com `mode` igual a `simulated` na conexão e páginas de 1 a 100 itens. Só os testes locais do adaptador podem injetar falhas via `scenario`. O CI executa `deno check` e os testes de todas as funções presentes.
 
@@ -64,4 +70,4 @@ deno test supabase/functions/google-reviews/index_test.ts
 git diff --check origin/main...HEAD
 ```
 
-Em 16/12/2026, Deno 2.9.9 aprovou a checagem de tipos e os 14 testes locais.
+Em 16/12/2026, Deno 2.9.9 aprovou a checagem de tipos e os 16 testes locais.
