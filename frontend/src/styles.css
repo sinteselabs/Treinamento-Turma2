@@ -99,3 +99,7 @@ section[aria-label="Acesso à conta"] { margin-top: var(--space-8); }
 .invitation-list li { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
 .invitation-list .actions { display: flex; gap: 0.5rem; }
 .main-nav a[aria-current='page'] { font-weight: 700; text-decoration: underline; }
+
+.team-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.team-list fieldset { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.team-list label { display: inline-flex; gap: 0.25rem; align-items: center; }
