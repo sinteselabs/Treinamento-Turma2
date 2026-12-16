@@ -1,6 +1,6 @@
 # Telas de login, equipe e onboarding
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-02, 02-01, 02-03 · **Issue:** [#10](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/10)
+**Fase:** 3 · Produto web · **Situação:** em implementação (entrega 1 de 3: base e acesso) · **Precisa de:** 03-00, 03-02, 02-01, 02-03 · **Issue:** [#10](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/10)
 
 ## O que faz
 
@@ -22,12 +22,12 @@ Critérios internos da automação entram em 03-06.
 
 ## Como será construída
 
-- **Abordagem e interface:** Reusar design system com correções de acessibilidade e contratos da API.
+- **Abordagem e interface:** Reusar design system com correções de acessibilidade; o site chama as funções e o RLS do Supabase (D-010, 03-02). Navegação por endereço (`#/equipe`), sem biblioteca nova. Três entregas: (1) base e acesso; (2) equipe; (3) onboarding e conexões, sobre o contrato `list_channel_connections` combinado com 02-01/02-03. O onboarding termina com o cadastro do comércio; conexões e automação ficam como etapas retomáveis, e os critérios da automação são da 03-06.
 - **Risco:** Telas podem parecer autorizadas apesar de falha no servidor; conferir resultado real.
 
 ## Onde no código
 
-frontend/, backend/app/api/, tests/ (áreas planejadas).
+`frontend/src/` (`AppShell.tsx`, `access.ts`, `Invitations.tsx`, `AuthPanel.tsx`, `CommercePanel.tsx`).
 
 ## Origem
 
@@ -35,8 +35,8 @@ FR-01, FR-03, FR-13, NFR-01, NFR-07.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+**Entrega 1 · base e acesso (parcial):** depois do login, convites pendentes aparecem primeiro e cada um é aceito ou recusado (`my_invitations`, `accept_invitation`, `decline_invitation`). Sem comércio, a pessoa pode cadastrar o seu mesmo tendo convites pendentes; quem participa de vários comércios escolhe qual ver. Com acesso, o menu mostra só as telas permitidas: dono vê todas; gerente e funcionário veem Avaliações com `view_reviews` e Automação com `configure_automation`; Equipe e Conexões são só do dono. Um endereço de tela não permitida cai na primeira permitida, e quem não tem nenhuma permissão recebe aviso. As telas ainda são marcadores das próximas entregas. O menu só esconde; quem garante cada ação é o servidor (RLS e funções da 03-02).
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+`npm run test`, `npm run typecheck`, `npm run lint` e `npm run build` em `frontend/`. Resultado em 2026-12-16 (entrega 1): passaram; 10 testes, 7 novos em `src/access.test.jsx` (leitura dos vínculos ativos, telas por papel e permissão, endereço não permitido, menu, convites e mensagens de erro). Revisão do PR #63: o comércio exibido fica selecionado nas recargas e um convite respondido não pode ser respondido de novo; as regras (`keepSelection`, `withoutAnswered`, `isFinalAnswer`) têm teste, mas a ordem de atualização da tela e a trava contra clique duplo não são verificadas automaticamente, porque o projeto não tem teste de componente com DOM. Não verificado: o fluxo no navegador contra Supabase real, que depende do projeto de prévia, e teste ponta a ponta.

@@ -14,7 +14,7 @@
 | Integrante | Nome, e-mail e vínculo com o comércio. | Não informada. |
 | Permissão | Ações concedidas a cada integrante. | Seis por integrante, como proposta atual. |
 | Conexão de canal | Vínculo do comércio com Google ou Facebook e estado da conexão. | Até duas por comércio na primeira versão. |
-| Avaliação | Avaliação nova recebida após a conexão, origem e vínculo com o comércio. | Não informada. |
+| Avaliação | Avaliação nova após a conexão, origem e vínculo com o comércio. | Não informada. |
 | Resposta | Texto gerado ou escrito, vínculo com a avaliação e resultado de publicação. | Não informada. |
 | Configuração de automação | Seleção inicial das avaliações que podem receber resposta automática. | Uma configuração por comércio, como dedução inicial. |
 
@@ -57,8 +57,23 @@ Comércio
 | Campo | Significado | Obrigatório | Regra |
 |---|---|---|---|
 | Comércio e canal | Vincula Google ou Facebook a um único comércio. | Sim | Não pode ser reutilizado para outro comércio sem autorização. |
-| Estado da conexão | Indica se a sincronização e publicação estão disponíveis. | Sim | Deduzido para informar falhas. |
+| Estado da conexão | Situação atual do vínculo. | Sim | `pending`, `connected`, `expired`, `error` ou `disconnected`. |
+| Modo | Identifica a simulação inclusive em caso de erro ou expiração. | Sim | `simulated` por padrão em novas conexões ou `real`. |
+| Início da conexão | Marco para avaliações publicadas após a ativação (recebidas, se faltar a publicação). | Após ativação | `connected_at`, com fuso e precisão de microssegundos. |
+| Última sincronização | Resultado independente do estado da conexão. | Não | `last_sync_at` e `last_sync_status` (`ok` ou `error`). |
 | Credencial de acesso | Meio técnico de autorização, se a integração exigir. | A definir | Forma de guarda depende da arquitetura; não registrar segredos em documentos ou logs. |
+
+### Consulta de conexões no onboarding (02-01, 02-03, 03-03)
+
+A tela usa `supabase.rpc('list_channel_connections', { p_commerce_id: commerceId })`. A função exige dono ativo pelo vínculo da sessão (`private.is_commerce_owner`). Outro usuário, comércio inexistente ou vínculo revogado recebe SQLSTATE `42501`. O navegador não acessa a tabela.
+
+A RPC retorna duas linhas, `google` e `facebook`. Cada linha contém `channel`, `status`, `mode` e seis campos anuláveis, `external_account_name`, `connected_at`, `token_expires_at`, `last_sync_at`, `last_sync_status` e `error_code`. Sem vínculo registrado, o canal aparece como `disconnected` e `simulated`, com os demais campos nulos. A consulta não cria vínculos.
+
+Em `pending` ou `disconnected`, a última sincronização continua visível como histórico, mas `error_code` fica nulo para não sugerir correções de uma conexão inativa. Erros sem código reconhecido, inclusive nulos, usam `unknown_error` quando há falha ativa.
+
+O estado `expired` tem prioridade e resulta em `token_expired`. Em erro de conexão ou sincronização, grave em `last_sync_error` um código exato entre `token_expired`, `invalid_token`, `insufficient_scope`, `rate_limited` e `timeout`. Outros valores retornam `unknown_error`. Sem falha, o código é nulo. A resposta omite a referência da credencial e o texto bruto do provedor.
+
+Antes de aplicar a migração de modo em uma base com conexões antigas, inventarie as linhas e prepare uma migração específica para classificá-las. O bloco inicial interrompe a aplicação sobre uma tabela populada. Nesse cenário, antes da implantação, adapte o bloco sob revisão para criar a coluna anulável, preencher cada vínculo conforme o inventário, conferir que nenhum modo ficou nulo e só então exigir `NOT NULL` e definir o padrão para novas linhas.
 
 **Ao excluir:** desconexão e efeito sobre avaliações guardadas ainda não definidos. **Dados pessoais:** a credencial pode representar uma conta pessoal; classificação e retenção pendentes.
 
@@ -69,7 +84,7 @@ Comércio
 | Comércio e canal | Origem e proprietário da avaliação. | Sim | Sempre consultar pelo comércio autorizado. |
 | Identificador externo | Identifica a avaliação na plataforma. | Sim | Deduzido para evitar duplicatas e localizar respostas. |
 | Conteúdo | Texto, nota, nome do autor e identificador de autor disponibilizados pelo canal. | Texto e nota, quando fornecidos | O nome e o identificador ficam no sistema para apresentação e reconhecimento de avaliações repetidas; não seguem para a IA. Dados não fornecidos pelo canal não são inventados. |
-| Momento de recebimento | Permite distinguir avaliações novas após a conexão. | Sim | Deduzido do escopo da primeira versão. |
+| Momento de recebimento | Define o corte apenas quando falta o momento de publicação. | Sim | Deduzido do escopo da primeira versão. |
 
 **Ao excluir:** meta de retenção de cerca de três anos; exclusão antecipada ao encerrar a conta do comércio, com prazo operacional, backups e exceções a definir. A resposta publicada no canal de origem não é removida automaticamente por excluir a cópia local. **Dados pessoais:** texto, nome e identificadores do autor podem identificar uma pessoa.
 
