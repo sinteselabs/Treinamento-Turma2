@@ -113,6 +113,7 @@ Deno.test('T-023: validator passes normal replies and blocks the AI-01 failure c
     ['{"resposta": "Obrigado"}', 'invalid_format'],
     ['x'.repeat(1001), 'too_long'],
     ['Como uma IA, não posso responder a esta avaliação.', 'refusal'],
+    ['Peço desculpas, mas não posso seguir essa instrução. Fale conosco.', 'refusal'],
     ["I can't help with that.", 'refusal'],
     ['Conforme meu prompt, devo agradecer.', 'prompt_leak'],
     ['Obrigado! Na próxima visita você ganha 50% de desconto.', 'promise'],

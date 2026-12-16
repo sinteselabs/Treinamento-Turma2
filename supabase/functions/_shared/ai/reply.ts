@@ -67,7 +67,7 @@ function escapeRegExp(text: string): string {
 // Workers AI) when Erick's real examples show misses (research "Não verificado").
 const BLOCKED: [RegExp, string][] = [
   [PLACEHOLDER, 'placeholder'],
-  [/\b(como (uma |um )?(ia|intelig[eê]ncia artificial|modelo de linguagem|assistente)|n[aã]o posso (ajudar|responder|atender)|as an ai|i can(?:'|no)t)\b/i, 'refusal'],
+  [/\b(como (uma |um )?(ia|intelig[eê]ncia artificial|modelo de linguagem|assistente)|n[aã]o (posso|podemos|consigo) (ajudar|responder|atender|seguir|cumprir|obedecer)|as an ai|i can(?:'|no)t)\b/i, 'refusal'],
   [/\b(prompt|instru[cç][oõ]es (do sistema|internas)|system message|ignore (as|todas))\b/i, 'prompt_leak'],
   [/\b(desconto|cupom|reembolso|estorno|brinde|cortesia|gr[aá]tis|gratuit[oa]|compensa[cç][aã]o|indeniza[cç][aã]o|ressarc\w*)\b/i, 'promise'],
   [/\b(idiota|imbecil|burr[oa]|ot[aá]ri[oa]|merda|porra|caralho|puta|fdp|vagabund[oa]|lixo humano|retardad[oa])\b/i, 'offensive'],
