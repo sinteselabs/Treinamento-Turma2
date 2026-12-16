@@ -31,7 +31,7 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Domínio de avaliações | `backend/app/domain/review_contract.py` | Contrato normalizado, origem, autor opcional, comércio e cursor para avaliações | Alterar contratos de leitura ou dados de autor; testar com `python3 -m pytest ../tests/test_synthetic_reviews.py` em `backend/` |
 | Leitura Meta | `supabase/functions/meta-reviews/` | Catálogo sintético, corte de publicação, cursor e erros de leitura | 02-03 · executar `deno test` no diretório da função |
 | Adaptador sintético | `backend/app/adapters/synthetic_reviews.py` | Catálogo determinístico Google/Facebook, filtro de comércio/cursor e deduplicação | Alterar mocks ou substituição de adapters; testar com `python3 -m pytest ../tests/test_synthetic_reviews.py` em `backend/` |
-| Leitura Google | `supabase/functions/google-reviews/` | Catálogo sintético, corte de publicação, cursor e erros de leitura | 02-01 · executar `deno test` no diretório da função |
+| Leitura e resposta Google | `supabase/functions/google-reviews/` | Catálogo sintético, corte de publicação, cursor e erros de leitura; resposta simulada (uma por avaliação), confirmação e reconciliação em `supabase/functions/google-reviews/replies.ts` | 02-01, 02-02 · executar `deno test` no diretório da função |
 | Simulador Google | `backend/app/adapters/google_synthetic.py` | Catálogo Google sintético, leitura, paginação, falhas, publicação simulada e reconciliação observável | Alterar cenários ou contrato do canal; testar com `python3 -m pytest ../tests/test_google_synthetic.py` em `backend/` |
 
 ## Pontos de entrada

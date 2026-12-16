@@ -1,0 +1,75 @@
+// 02-02 · T-001/T-009 (Google): simulated reply, confirmation and reconciliation.
+import assert from "node:assert/strict"
+import {
+  InsufficientScopeError, InvalidTokenError, RateLimitedError, ReviewContractError, ReviewFetchError,
+  ReviewFetchTimeoutError, TokenExpiredError,
+} from "./index.ts"
+import { get_reply, type GoogleReplyStore, publish_reply, ReplyConflictError, ReplyNotFoundError } from "./replies.ts"
+
+const connection = {
+  commerce_id: "commerce-synthetic-001", external_account_id: "account-synthetic-google",
+  connected_at: "2026-02-01T00:00:00Z", mode: "simulated" as const, access_token: "valid-synthetic-token",
+}
+const base = { connection, review_external_id: "google-sim-004", text: "Sentimos muito pela experiência." }
+
+Deno.test("T-001 · resposta fica na avaliação certa e é identificada como sintética", () => {
+  const store: GoogleReplyStore = new Map()
+  const reply = publish_reply(base, store)
+  assert.equal(reply.review_external_id, "google-sim-004")
+  assert.deepEqual([reply.mode, reply.origin, reply.externally_published], ["simulated", "synthetic", false])
+  assert.deepEqual(get_reply({ connection, review_external_id: "google-sim-004" }, store), reply)
+  assert.throws(() => get_reply({ connection, review_external_id: "google-sim-005" }, store), ReplyNotFoundError)
+})
+
+Deno.test("T-009 · repetir o mesmo texto não cria segunda resposta; outro texto conflita", () => {
+  const store: GoogleReplyStore = new Map()
+  const first = publish_reply(base, store)
+  assert.deepEqual(publish_reply({ ...base, text: `  ${base.text} ` }, store), first)
+  assert.equal(store.size, 1)
+  assert.throws(() => publish_reply({ ...base, text: "Outro texto." }, store), ReplyConflictError)
+  assert.equal(store.get([...store.keys()][0])?.text, base.text)
+})
+
+Deno.test("T-009 · timeout depois da escrita: reconciliação acha a resposta e repetir não duplica", () => {
+  const store: GoogleReplyStore = new Map()
+  assert.throws(() => publish_reply({ ...base, outcome: "timeout_after_write" }, store), ReviewFetchTimeoutError)
+  const found = get_reply({ connection, review_external_id: base.review_external_id }, store)
+  assert.equal(found.text, base.text)
+  assert.deepEqual(publish_reply(base, store), found)
+  assert.equal(store.size, 1)
+})
+
+Deno.test("T-009 · timeout antes da escrita: nada encontrado, nova tentativa publica", () => {
+  const store: GoogleReplyStore = new Map()
+  assert.throws(() => publish_reply({ ...base, outcome: "timeout_before_write" }, store), ReviewFetchTimeoutError)
+  assert.throws(() => get_reply({ connection, review_external_id: base.review_external_id }, store), ReplyNotFoundError)
+  assert.equal(publish_reply(base, store).review_external_id, base.review_external_id)
+})
+
+Deno.test("02-02 · avaliação inexistente ou anterior à conexão não recebe resposta", () => {
+  const store: GoogleReplyStore = new Map()
+  // google-sim-001 was published before connected_at.
+  for (const review_external_id of ["nao-existe", "google-sim-001"]) {
+    assert.throws(() => publish_reply({ ...base, review_external_id }, store), ReplyNotFoundError)
+  }
+  assert.equal(store.size, 0)
+})
+
+Deno.test("02-02 · token, conta, cota e falhas do canal não gravam resposta", () => {
+  const store: GoogleReplyStore = new Map()
+  const cases: [Partial<typeof connection>, unknown][] = [
+    [{ access_token: "expired" }, TokenExpiredError],
+    [{ access_token: "outro" }, InvalidTokenError],
+    [{ external_account_id: "outra-conta" }, InsufficientScopeError],
+    [{ commerce_id: "outro-comercio" }, ReviewContractError],
+  ]
+  for (const [change, error] of cases) {
+    assert.throws(() => publish_reply({ ...base, connection: { ...connection, ...change } }, store), error as never)
+  }
+  assert.throws(() => publish_reply({ ...base, outcome: "token_expired" }, store), TokenExpiredError)
+  assert.throws(() => publish_reply({ ...base, outcome: "rate_limited" }, store), RateLimitedError)
+  assert.throws(() => publish_reply({ ...base, outcome: "server_error" }, store), ReviewFetchError)
+  assert.throws(() => publish_reply({ ...base, text: "   " }, store), ReviewContractError)
+  assert.throws(() => publish_reply({ ...base, text: "á".repeat(2049) }, store), ReviewContractError)
+  assert.equal(store.size, 0)
+})
