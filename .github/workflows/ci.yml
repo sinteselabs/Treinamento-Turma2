@@ -126,6 +126,13 @@ jobs:
         with:
           deno-version: v2.9.9
 
-      - name: Checar tipos da função health
-        working-directory: supabase/functions/health
-        run: deno check index.ts
+      - name: Checar tipos e testar funções disponíveis
+        working-directory: supabase/functions
+        run: |
+          set -euo pipefail
+          deno check */index.ts
+          shopt -s nullglob globstar
+          tests=(**/*_test.ts)
+          if (( ${#tests[@]} )); then
+            deno test "${tests[@]}"
+          fi

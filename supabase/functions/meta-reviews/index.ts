@@ -142,8 +142,6 @@ export function fetch_new_reviews(options: MetaReadOptions, catalog = META_SYNTH
   const page = required(connection.external_account_id)
   const cutoff = timestamp(connection.connected_at)
   const { access_token, scopes } = connection
-  if (access_token === 'expired') throw new MetaContractError('token_expired')
-  if (access_token === 'timeout') throw new MetaContractError('timeout')
   if (access_token !== 'valid-synthetic-token') throw new MetaContractError('invalid_token')
   if (!Array.isArray(scopes) || !scopes.includes('pages_read_user_content') ||
       scopes.some((scope) => typeof scope !== 'string')) throw new MetaContractError('insufficient_scope')
@@ -153,7 +151,7 @@ export function fetch_new_reviews(options: MetaReadOptions, catalog = META_SYNTH
     if (typeof scenario !== 'string' || !Object.hasOwn(status, scenario)) throw new MetaContractError()
     throw new MetaContractError(scenario as FailureCode)
   }
-  if (!Number.isSafeInteger(page_size) || page_size < 1) throw new MetaContractError()
+  if (!Number.isSafeInteger(page_size) || page_size < 1 || page_size > 100) throw new MetaContractError()
   const position = since_cursor === null ? null : decodeCursor(since_cursor)
   const records = catalog
     .filter((row) => row.commerce_id === commerce && row.page_id === page)
@@ -173,6 +171,8 @@ export async function metaReviewsHandler(request: Request) {
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
   try {
     const options = await request.json()
+    // Only direct adapter tests may inject failures. The HTTP caller cannot enable them.
+    if (options?.scenario !== undefined) throw new MetaContractError()
     return Response.json(fetch_new_reviews(options))
   } catch (error) {
     const error_code = error instanceof MetaContractError ? error.code : 'invalid_request'

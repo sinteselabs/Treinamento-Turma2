@@ -73,8 +73,8 @@ Deno.test('T-007 · falhas sem segredo, cursor ou sucesso falso e retomada da me
   const since_cursor = fetch_new_reviews({ connection }).next_cursor
   for (const [fields, status, error_code] of [
     [{ access_token: 'segredo' }, 401, 'invalid_token'],
-    [{ access_token: 'expired' }, 401, 'token_expired'],
-    [{ access_token: 'timeout' }, 504, 'timeout'],
+    [{ access_token: 'expired' }, 401, 'invalid_token'],
+    [{ access_token: 'timeout' }, 401, 'invalid_token'],
     [{ scopes: [] }, 403, 'insufficient_scope'],
     [{ scopes: undefined }, 403, 'insufficient_scope'],
     [{ mode: 'real' }, 400, 'invalid_request'],
@@ -84,7 +84,7 @@ Deno.test('T-007 · falhas sem segredo, cursor ou sucesso falso e retomada da me
     equal(response.status, status)
     equal(await response.json(), { mode: 'simulated', origin: 'synthetic', synchronized: false, error_code })
   }
-  equal((await post({ connection, scenario: 'rate_limited' })).status, 429)
+  equal((await post({ connection, scenario: 'rate_limited' })).status, 400)
   equal((await post({ connection, scenario: 'desconhecido' })).status, 400)
   equal((await post({ connection, since_cursor: 'invalido' })).status, 400)
   equal((await post(null)).status, 400)
@@ -92,4 +92,20 @@ Deno.test('T-007 · falhas sem segredo, cursor ou sucesso falso e retomada da me
   equal(page.synchronized, true)
   equal(page.reviews[0].external_id, 'meta-fb-no-text-003')
   equal(JSON.stringify(page).includes(connection.access_token), false)
+})
+
+Deno.test('T-007 · cenários só no adaptador local e páginas de até 100 itens', async () => {
+  for (const scenario of ['token_expired', 'timeout', 'rate_limited']) {
+    try {
+      fetch_new_reviews({ connection, scenario })
+      throw new Error('expected simulated failure')
+    } catch (error) {
+      equal(error instanceof MetaContractError && error.code, scenario)
+    }
+    equal((await post({ connection, scenario, test: true })).status, 400)
+  }
+  for (const page_size of [0, -1, 1.5, 101]) {
+    equal((await post({ connection, page_size })).status, 400)
+  }
+  equal((await post({ connection, page_size: 100 })).status, 200)
 })
