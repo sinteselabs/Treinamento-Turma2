@@ -104,3 +104,20 @@ export function invitationErrorMessage(error: { code?: string } | null): string 
 export const ROLE_LABEL: Record<Role, string> = {
   owner: 'Dono', manager: 'Gerente', staff: 'Funcionário',
 }
+
+// Keeps the commerce on screen across reloads; picks the first only when it is gone.
+export function keepSelection(previous: string | null, accesses: Access[]): string | null {
+  if (previous && accesses.some(access => access.memberId === previous)) return previous
+  return accesses[0]?.memberId ?? null
+}
+
+// An invitation already answered leaves the list at once, before the reload arrives.
+export function withoutAnswered(invitations: Invitation[], answered: ReadonlySet<string>): Invitation[] {
+  return invitations.filter(invitation => !answered.has(invitation.invitation_id))
+}
+
+// Answered, or no longer available (42501, 23505): it cannot be answered again.
+// Network and session errors keep the invitation for another try.
+export function isFinalAnswer(error: { code?: string } | null): boolean {
+  return !error || error.code === '42501' || error.code === '23505'
+}

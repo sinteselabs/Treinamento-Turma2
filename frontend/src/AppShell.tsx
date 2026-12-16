@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import {
-  ROLE_LABEL, SCREENS, allowedScreens, invitationErrorMessage, loadAccess, resolveScreen,
+  ROLE_LABEL, SCREENS, allowedScreens, invitationErrorMessage, isFinalAnswer, keepSelection, loadAccess,
+  resolveScreen, withoutAnswered,
   type Access, type Invitation, type Screen,
 } from './access'
 import { CommercePanel } from './CommercePanel'
@@ -73,6 +74,9 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
   const statusRef = useRef<HTMLParagraphElement>(null)
+  // Refs block a second answer before React re-renders or the reload arrives.
+  const pending = useRef(false)
+  const answered = useRef(new Set<string>())
 
   useEffect(() => {
     let active = true
@@ -88,6 +92,8 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
       if (!active) return
       setAccesses(nextAccesses)
       setInvitations(nextInvitations)
+      // The commerce shown first stays selected until the person changes it.
+      setSelected(previous => keepSelection(previous, nextAccesses))
     }).catch(() => {
       if (active) setLoadError(true)
     })
@@ -95,18 +101,24 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
   }, [client, session.user.id, refreshKey])
 
   async function answer(invitationId: string, accept: boolean) {
-    if (busy) return
+    if (pending.current || answered.current.has(invitationId)) return
+    pending.current = true
     setBusy(true)
     setMessage('')
     try {
       const { error } = await client.rpc(accept ? 'accept_invitation' : 'decline_invitation',
         { p_invitation_id: invitationId })
+      if (isFinalAnswer(error)) {
+        answered.current.add(invitationId)
+        setInvitations(list => list && withoutAnswered(list, answered.current))
+      }
       setMessage(error ? invitationErrorMessage(error)
         : accept ? 'Convite aceito.' : 'Convite recusado.')
       refresh()
     } catch {
       setMessage(invitationErrorMessage({}))
     } finally {
+      pending.current = false
       setBusy(false)
       // The answered button leaves the page; keep keyboard focus on the result.
       statusRef.current?.focus()
@@ -121,11 +133,11 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
   }
   if (accesses === null || invitations === null) return <p>Carregando seu acesso…</p>
 
-  // The choice is kept by member id, so accepting an invitation does not switch commerce.
   const access = accesses.find(item => item.memberId === selected) ?? accesses[0]
+  const pendingInvitations = withoutAnswered(invitations, answered.current)
   return <>
-    {invitations.length > 0 && (
-      <InvitationList invitations={invitations} busy={busy}
+    {pendingInvitations.length > 0 && (
+      <InvitationList invitations={pendingInvitations} busy={busy}
         onAccept={id => void answer(id, true)} onDecline={id => void answer(id, false)} />
     )}
     {accesses.length > 1 && (

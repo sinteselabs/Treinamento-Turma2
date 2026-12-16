@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
-import { allowedScreens, buildAccess, invitationErrorMessage, loadAccess, resolveScreen } from './access'
+import {
+  allowedScreens, buildAccess, invitationErrorMessage, isFinalAnswer, keepSelection, loadAccess,
+  resolveScreen, withoutAnswered,
+} from './access'
 import { Workspace } from './AppShell'
 import { InvitationList } from './Invitations'
 
@@ -91,4 +94,29 @@ test('03-03 · FR-04 · lê só vínculos ativos da própria conta e junta as pe
   expect(allowedScreens(access)).toEqual(['avaliacoes'])
   const failing = { from: table => query(table, { error: { code: 'PGRST' } }) }
   await expect(loadAccess(failing, 'u1')).rejects.toEqual({ code: 'PGRST' })
+})
+
+test('03-03 · aceitar convite não troca o comércio que está na tela', () => {
+  const a = buildAccess({ ...row('staff'), id: 'mA', commerce_id: 'cA' })
+  const b = buildAccess({ ...row('owner'), id: 'mB', commerce_id: 'cB' })
+  const first = keepSelection(null, [b])
+  expect(first).toBe('mB')
+  expect(keepSelection(first, [a, b])).toBe('mB')
+  expect(keepSelection(first, [a])).toBe('mA')
+  expect(keepSelection(first, [])).toBeNull()
+})
+
+test('03-03 · convite respondido sai da lista antes da recarga', () => {
+  const invitations = [
+    { invitation_id: 'i1', commerce_name: 'A', member_role: 'staff' },
+    { invitation_id: 'i2', commerce_name: 'B', member_role: 'staff' },
+  ]
+  expect(withoutAnswered(invitations, new Set(['i1'])).map(i => i.invitation_id)).toEqual(['i2'])
+  // A recarga atrasada ainda traz i1: continua fora.
+  expect(withoutAnswered(invitations, new Set(['i1', 'i2']))).toEqual([])
+})
+
+test('03-03 · só resposta confirmada ou convite indisponível tira o convite da lista', () => {
+  expect([null, { code: '42501' }, { code: '23505' }].every(isFinalAnswer)).toBe(true)
+  expect([{ code: '22023' }, { code: '28000' }, { code: 'PGRST' }, {}].some(isFinalAnswer)).toBe(false)
 })
