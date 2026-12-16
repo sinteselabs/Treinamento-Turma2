@@ -15,8 +15,9 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
 | Esquema PostgreSQL e RLS | `supabase/migrations/` | Sete entidades portadas de D1, políticas de leitura, cadastro atômico do comércio e funções de equipe e permissões (03-02) com auditoria em `private`; nenhuma escrita direta nas tabelas pelo navegador | Alterar persistência ou autorização. Validar com `supabase/tests/run-local.ps1`. |
+| Conexões no onboarding | `supabase/migrations/20261216190000_channel_connections.sql`, `supabase/tests/channel_connections.sql` | RPC `list_channel_connections` exclusiva do dono e modo do canal | Integrar a tela de 03-03 conforme o contrato em `docs/data-model.md`. |
 | Supabase Edge Functions | `supabase/functions/`, `supabase/config.toml` | Função pública de saúde em TypeScript; funções futuras exigirão autenticação e autorização próprias | Alterar API ou configuração Supabase. Validar com Deno e CI; deploy remoto fica para prévia isolada. |
-| Testes PostgreSQL | `supabase/tests/` | Inicialização local descartável e testes de dois comércios, permissões, revogação, cadastro inicial e gestão de equipe (`team_permissions.sql`) | Alterar migrações ou RLS. Requer PostgreSQL 17+ CLI no PATH. |
+| Testes PostgreSQL | `supabase/tests/` | Inicialização local descartável e testes de dois comércios, permissões, revogação, cadastro inicial e gestão de equipe (`supabase/tests/team_permissions.sql`) | Alterar migrações ou RLS. Requer PostgreSQL 17+ CLI no PATH. |
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
 | API HTTP e migração D1 legada | `backend/app/main.py`, `backend/migrations/0001_init.sql` | FastAPI, rota de saúde, OpenAPI, entrypoint Python Worker (`Default`) e esquema D1 preservado durante transição D-010 | Alterar o app legado ou comparar paridade de dados. Teste com `uv run --locked pytest` em `backend/`. |
 | Adaptadores Cloudflare | `backend/app/adapters/cloudflare.py` | Smoke checks de D1, produtor/consumidor de Queue e handler de Cron | Alterar integração com bindings Cloudflare. Teste com `uv run --locked pytest` em `backend/`. |
@@ -60,4 +61,5 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
 | Funções compartilhadas Supabase | `supabase/functions/_shared/` | Helpers de CORS, validação e adaptadores HTTP de servidor | 02-01..02-06, 04-01, 04-02 |
+| Leituras Google e Meta | `supabase/functions/google-reviews/`, `supabase/functions/meta-reviews/` | Adaptadores sintéticos em desenvolvimento nas respectivas branches, com `deno test` no diretório de cada função | 02-01, 02-03 |
 <!-- /blueprint:planned -->

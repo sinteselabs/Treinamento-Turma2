@@ -57,8 +57,21 @@ Comércio
 | Campo | Significado | Obrigatório | Regra |
 |---|---|---|---|
 | Comércio e canal | Vincula Google ou Facebook a um único comércio. | Sim | Não pode ser reutilizado para outro comércio sem autorização. |
-| Estado da conexão | Indica se a sincronização e publicação estão disponíveis. | Sim | Deduzido para informar falhas. |
+| Estado da conexão | Situação atual do vínculo. | Sim | `pending`, `connected`, `expired`, `error` ou `disconnected`. |
+| Modo | Identifica a simulação inclusive em caso de erro ou expiração. | Sim | `simulated` por padrão em novas conexões ou `real`. |
+| Início da conexão | Marco para avaliações recebidas após a ativação. | Após ativação | `connected_at`, com fuso e precisão de microssegundos. |
+| Última sincronização | Resultado independente do estado da conexão. | Não | `last_sync_at` e `last_sync_status` (`ok` ou `error`). |
 | Credencial de acesso | Meio técnico de autorização, se a integração exigir. | A definir | Forma de guarda depende da arquitetura; não registrar segredos em documentos ou logs. |
+
+### Consulta de conexões no onboarding (02-01, 02-03, 03-03)
+
+A tela usa `supabase.rpc('list_channel_connections', { p_commerce_id: commerceId })`. A função exige dono ativo pelo vínculo da sessão (`private.is_commerce_owner`). Outro usuário, comércio inexistente ou vínculo revogado recebe SQLSTATE `42501`. O navegador não acessa a tabela.
+
+A RPC retorna duas linhas, `google` e `facebook`. Cada linha contém `channel`, `status`, `mode` e seis campos anuláveis, `external_account_name`, `connected_at`, `token_expires_at`, `last_sync_at`, `last_sync_status` e `error_code`. Sem vínculo registrado, o canal aparece como `disconnected` e `simulated`, com os demais campos nulos. A consulta não cria vínculos.
+
+O estado `expired` tem prioridade e resulta em `token_expired`. Em erro de conexão ou sincronização, grave em `last_sync_error` um código exato entre `token_expired`, `invalid_token`, `insufficient_scope`, `rate_limited` e `timeout`. Outros valores retornam `unknown_error`. Sem falha, o código é nulo. A resposta omite a referência da credencial e o texto bruto do provedor.
+
+Antes de aplicar a migração de modo em uma base com conexões antigas, inventarie as linhas e prepare uma migração específica para classificá-las. O bloco inicial interrompe a aplicação sobre uma tabela populada. Nesse cenário, antes da implantação, adapte o bloco sob revisão para criar a coluna anulável, preencher cada vínculo conforme o inventário, conferir que nenhum modo ficou nulo e só então exigir `NOT NULL` e definir o padrão para novas linhas.
 
 **Ao excluir:** desconexão e efeito sobre avaliações guardadas ainda não definidos. **Dados pessoais:** a credencial pode representar uma conta pessoal; classificação e retenção pendentes.
 
