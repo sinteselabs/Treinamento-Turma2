@@ -113,6 +113,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/onboarding.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/team_permissions.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/channel_connections.sql
 
   edge-functions:
     name: Supabase Edge Functions · Deno check (01-09)
@@ -126,6 +127,13 @@ jobs:
         with:
           deno-version: v2.9.9
 
-      - name: Checar tipos da função health
-        working-directory: supabase/functions/health
-        run: deno check index.ts
+      - name: Checar tipos e testar funções disponíveis
+        working-directory: supabase/functions
+        run: |
+          set -euo pipefail
+          deno check */index.ts
+          shopt -s nullglob globstar
+          tests=(**/*_test.ts)
+          if (( ${#tests[@]} )); then
+            deno test "${tests[@]}"
+          fi

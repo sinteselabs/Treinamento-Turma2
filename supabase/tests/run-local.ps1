@@ -25,13 +25,14 @@ try {
     $sqlFiles = @((Join-Path $PSScriptRoot 'bootstrap.sql')) + $migrationFiles + @(
         (Join-Path $PSScriptRoot 'rls.sql'),
         (Join-Path $PSScriptRoot 'onboarding.sql'),
-        (Join-Path $PSScriptRoot 'team_permissions.sql')
+        (Join-Path $PSScriptRoot 'team_permissions.sql'),
+        (Join-Path $PSScriptRoot 'channel_connections.sql')
     )
     foreach ($sqlFile in $sqlFiles) {
         & psql -X -w -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $port -U postgres -d postgres -f $sqlFile
         if ($LASTEXITCODE -ne 0) { throw "SQL verification failed: $sqlFile" }
     }
-    Write-Output 'PostgreSQL migrations, RLS and onboarding tests passed'
+    Write-Output 'PostgreSQL migrations, RLS, onboarding, team and channel tests passed'
 } finally {
     if ($started) { & pg_ctl -D $testDir stop -m immediate | Out-Null }
     if (Test-Path -LiteralPath $testDir) { Remove-Item -LiteralPath $testDir -Recurse -Force }
