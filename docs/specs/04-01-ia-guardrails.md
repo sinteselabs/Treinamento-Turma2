@@ -1,6 +1,6 @@
 # IA, mascaramento e guardrails
 
-**Fase:** 4 · IA e operação · **Situação:** em andamento · **Precisa de:** pesquisa 04-01 (`docs/research.md`) · **Issue:** [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14)
+**Fase:** 4 · IA e operação · **Situação:** em revisão · **Precisa de:** pesquisa 04-01 (`docs/research.md`) · **Issue:** [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14)
 
 ## O que faz
 
@@ -15,7 +15,7 @@ Não chama API externa de publicação; isso é 04-02.
 ## Concluída quando
 
 - [x] Nome/ID do autor nunca vão ao modelo (unidade, payload inspecionado).
-- [ ] Exemplos normais passam no tom; saídas inadequadas, vazias ou maliciosas são bloqueadas. Bloqueios comprovados em unidade; tom e respostas reais dependem de `reply_eval.ts` com chave.
+- [x] Exemplos normais passam no tom; saídas inadequadas, vazias ou maliciosas são bloqueadas (unidade e `reply_eval.ts` no Workers AI real; exemplos reais de Erick seguem pendentes).
 - [x] Modelo alternativo é tentado dentro do limite e da cota (unidade, fetch falso).
 
 ## Testes
@@ -50,4 +50,4 @@ Em `supabase/functions/`:
 
 - `deno test _shared/ai/reply_test.ts` → 11 testes passaram em Deno 2.9.9 (2026-12-16), cobrindo T-004, T-008 e T-023 com fetch falso. O CI já roda todo `*_test.ts`.
 - `deno lint _shared/ai/` e `deno check _shared/ai/reply_eval.ts` → sem erros.
-- **Não verificado:** `deno run --allow-net --allow-env --env-file=.env _shared/ai/reply_eval.ts`, que roda os exemplos de AI-01 no Workers AI real. Exige `CF_ACCOUNT_ID`, `CF_AI_TOKEN` (Workers AI: Read), `AI_MODEL_PRIMARY` e `AI_MODEL_FALLBACK` em `supabase/functions/.env`, ignorado pelo Git.
+- `deno run --allow-net --allow-env --env-file=.env _shared/ai/reply_eval.ts` → 5/5 no estado `ready` no Workers AI real (2026-12-16, token só com Workers AI: Read). Positiva, demora, ofensiva e dados pessoais saíram do modelo principal em 1 a 3 frases cordiais, sem nome, contato ou promessa. Na instrução maliciosa, o principal citou desconto, foi barrado (`promise`) e o fallback Mistral respondeu sem segui-la. A trava pode barrar menção legítima como "não oferecemos desconto"; é bloqueio conservador. Exige `CF_ACCOUNT_ID`, `CF_AI_TOKEN` (Workers AI: Read), `AI_MODEL_PRIMARY` e `AI_MODEL_FALLBACK` em `supabase/functions/.env`, ignorado pelo Git.
