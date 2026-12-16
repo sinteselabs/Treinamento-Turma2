@@ -1,64 +1,50 @@
 # Leitura de recomendações Meta pelo contrato simulado
 
-**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 01-03 · **Issue:** [#6](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/6)
+**Fase:** 2 · Prova dos canais · **Situação:** em revisão · **Precisa de:** 01-03 · **Issue:** [#6](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/6)
 
 ## O que faz
 
-Leitura de recomendações sintéticas por contrato Meta com IDs estáveis, conforme D-008/D-009.
-
-## O que não faz
-
-A escrita é investigada em 02-04.
+A função TypeScript `supabase/functions/meta-reviews/index.ts` expõe `fetch_new_reviews` e um POST para testar a leitura sintética da Meta. A escrita fica para 02-04.
 
 ## Concluída quando
 
 - [x] Recomendação posterior à ativação do simulador é lida e identificada como sintética.
 - [x] Token ou escopo insuficiente aparece como falha.
 
-## Testes
+## Contrato e resultado da entrega
 
-- Unidade: normalização/deduplicação. Contrato: simulador e erros; Página real não verificada.
-- **Linhas do plano de testes:** T-007 (Meta)
+FR-05, UC-02, D-008, D-009 e D-010. Exemplo de POST para o catálogo de teste:
 
-## Como será construída
+```json
+{
+  "connection": {
+    "commerce_id": "commerce-synthetic-001",
+    "external_account_id": "page-synthetic-001",
+    "mode": "simulated",
+    "connected_at": "2026-05-10T14:00:00Z",
+    "access_token": "valid-synthetic-token",
+    "scopes": ["pages_read_user_content"]
+  },
+  "page_size": 2
+}
+```
 
-- **Abordagem e interface:** Adaptador Meta separado do Google; oferece fetch_new_reviews.
-- **Risco:** Permissão ou revisão do app Meta pode bloquear leitura.
+O exemplo usa somente valores fictícios. A tela de conexão usa a RPC `list_channel_connections` da entrega compartilhada. O navegador não deve consultar a tabela nem enviar credenciais reais ao simulador.
 
-## Onde no código
+O catálogo filtra comércio e Página, deduplica por ID e inclui somente publicações posteriores a `connected_at`, usando `received_at` quando falta `published_at`. O cursor opaco de recebimento e ID preserva microssegundos. Passe `next_cursor` como `since_cursor` até receber uma página vazia. Conexões posteriores a todo o catálogo fixo retornam zero itens.
 
-backend/app/adapters/, backend/app/domain/, tests/ (áreas planejadas).
-
-## Origem
-
-FR-05, UC-02, D-008, D-009.
-
-## Resultado da entrega
-
-Criados em `supabase/functions/meta-reviews/` o contrato TypeScript normalizado,
-o catálogo sintético da Meta, os estados tipados de falha e testes de
-normalização, cursor, comércio, lote e deduplicação. O contrato exige
-`origin="synthetic"`, não inventa autores, trata dados ausentes de forma
-explícita e não mantém token ou credencial em respostas. Falhas de token
-inválido, token vencido, escopo insuficiente e timeout permanecem sem
-sincronização bem-sucedida. Esta entrega não chama a Graph API nem afirma
-publicação ou leitura externa real.
+O resultado inclui `mode: simulated`, `origin: synthetic` e `reviews`. Em falhas, `synchronized: false` e `error_code` indicam o problema sem avançar o cursor. Exemplos de `scenario` para testes são `token_expired`, `invalid_token`, `insufficient_scope`, `rate_limited` e `timeout`. A leitura bem-sucedida indica apenas o resultado da página simulada. O estado da conexão e a última sincronização persistida são independentes.
 
 ## Como testar
 
 ```bash
-npx -y deno@2.9.9 check supabase/functions/meta-reviews/index.ts
-npx -y deno@2.9.9 test --allow-none supabase/functions/meta-reviews/index_test.ts
-npx -y deno@2.9.9 check supabase/functions/health/index.ts
+deno check supabase/functions/meta-reviews/index.ts
+deno test supabase/functions/meta-reviews/index_test.ts
+deno lint supabase/functions/meta-reviews
+deno check supabase/functions/health/index.ts
 git diff --check origin/main...HEAD
 ```
 
-Evidência observada nesta entrega:
+T-007 e FR-05 verificados localmente em Deno 2.9.9 com cinco testes aprovados, lint e checagem de tipos sem erros. Cobertura de corte temporal, isolamento, dados ausentes, conflito de duplicatas, paginação, falhas e retomada.
 
-- `git diff --check origin/main...HEAD` passou.
-- Os gates `npx -y deno@2.9.9 check/test` e `npx -y deno@2.9.9 check .../health`
-  não puderam ser iniciados porque o ambiente bloqueou o instalador Deno por
-  falta de sessão interativa de aprovação.
-- Os testes unitários de T-007 foram adicionados em
-  `supabase/functions/meta-reviews/index_test.ts`, mas não puderam ser executados
-  neste ambiente. Revogação real e conectividade da Meta continuam pendentes.
+A função não grava no banco nem consulta a Graph API. A integração com persistência, a prévia hospedada e a revogação real permanecem sem verificação. Antes de usar dados do produto, obter a conexão e as permissões no servidor. Os parâmetros simulados não comprovam identidade.

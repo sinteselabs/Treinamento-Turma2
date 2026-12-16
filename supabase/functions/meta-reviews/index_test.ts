@@ -1,181 +1,95 @@
 import {
-  decodeMetaCursor,
-  deduplicateMetaReviews,
-  encodeMetaCursor,
-  MetaDuplicateConflictError,
-  MetaExpiredTokenError,
-  MetaInsufficientScopeError,
-  MetaInvalidTokenError,
-  MetaTimeoutError,
-  normalizeMetaReview,
-  readSyntheticMetaReviews,
+  fetch_new_reviews, META_SYNTHETIC_CATALOG, MetaContractError, metaReviewsHandler,
 } from './index.ts'
 
-function assert(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new Error(message)
-}
-
-function assertEquals(actual: unknown, expected: unknown, message: string): void {
+function equal(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)
+    throw new Error('Expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual))
   }
 }
 
-const authorization = {
-  commerce_id: 'commerce-synthetic-001',
-  page_id: 'page-synthetic-001',
-  access_token: 'valid-synthetic-token',
-  scopes: ['pages_read_user_content'],
+const connection = {
+  commerce_id: 'commerce-synthetic-001', external_account_id: 'page-synthetic-001',
+  connected_at: '2026-05-01T00:00:00Z', mode: 'simulated' as const,
+  access_token: 'valid-synthetic-token', scopes: ['pages_read_user_content'],
 }
+const first = META_SYNTHETIC_CATALOG[0]
 
-Deno.test('normalizes a synthetic recommendation with stable and missing fields', () => {
-  const review = normalizeMetaReview({
-    external_id: 'meta-stable-1',
-    channel: 'facebook',
-    origin: 'synthetic',
-    commerce_id: 'commerce-synthetic-001',
-    text: null,
-    rating: null,
-    recommendation: 'positive',
-    author_label: null,
-    author_external_id: null,
-    published_at: null,
-    received_at: '2026-05-12T16:20:00Z',
+Deno.test('FR-05 · deduplica, normaliza e preserva ausências e origem', () => {
+  const result = fetch_new_reviews({ connection, page_size: 10 })
+  equal(result.reviews.length, 5)
+  equal(result.reviews.map((r) => r.recommendation), ['positive', 'negative', 'positive', 'positive', 'negative'])
+  equal(result.reviews[2], {
+    external_id: 'meta-fb-no-text-003', channel: 'facebook', origin: 'synthetic',
+    commerce_id: connection.commerce_id, text: null, rating: null, recommendation: 'positive',
+    author_label: null, author_external_id: null, published_at: null, received_at: '2026-05-12T16:20:00.000000Z',
   })
-
-  assertEquals(review.external_id, 'meta-stable-1', 'stable external ID')
-  assertEquals(review.channel, 'facebook', 'Facebook channel')
-  assertEquals(review.origin, 'synthetic', 'synthetic origin')
-  assertEquals(review.text, null, 'missing text stays explicit')
-  assertEquals(review.author.label, null, 'missing author stays explicit')
-  assertEquals(review.published_at, null, 'missing publication timestamp stays explicit')
+  for (const other of [{ commerce_id: 'outro' }, { external_account_id: 'outra' }]) {
+    equal(fetch_new_reviews({ connection: { ...connection, ...other } }).reviews, [])
+  }
 })
 
-Deno.test('deduplicates identical entries deterministically', () => {
-  const raw = {
-    external_id: 'meta-duplicate',
-    channel: 'facebook',
-    origin: 'synthetic',
-    commerce_id: 'commerce-synthetic-001',
-    text: 'Texto sintetico',
-    rating: null,
-    recommendation: 'positive',
-    author_label: 'Cliente',
-    author_external_id: null,
-    published_at: '2026-05-12T16:00:00Z',
-    received_at: '2026-05-12T16:20:00Z',
-  }
-  const deduplicated = deduplicateMetaReviews([
-    normalizeMetaReview(raw),
-    normalizeMetaReview(raw),
+Deno.test('FR-05 · publicação posterior à conexão e fallback de recebimento estrito', () => {
+  const connected_at = '2026-05-10T11:30:00.000001-03:00'
+  const after = '2026-05-10T14:30:00.000002Z'
+  const result = fetch_new_reviews({ connection: { ...connection, connected_at } }, [
+    first, { ...first, external_id: 'igual', published_at: connected_at },
+    { ...first, external_id: 'antiga', published_at: null, received_at: connected_at },
+    { ...first, external_id: 'nova', published_at: after },
+    { ...first, external_id: 'sem-data', published_at: null, received_at: after },
   ])
-  assertEquals(deduplicated.length, 1, 'duplicate count')
-  assertEquals(deduplicated[0].external_id, 'meta-duplicate', 'stable duplicate ID')
+  equal(result.reviews.map((r) => r.external_id), ['sem-data', 'nova'])
 })
 
-Deno.test('rejects conflicting duplicate author data explicitly', () => {
-  const base = {
-    external_id: 'meta-conflict',
-    channel: 'facebook',
-    origin: 'synthetic',
-    commerce_id: 'commerce-synthetic-001',
-    text: 'Texto sintetico',
-    rating: null,
-    recommendation: 'positive',
-    author_label: 'Autor A',
-    author_external_id: null,
-    published_at: '2026-05-12T16:00:00Z',
-    received_at: '2026-05-12T16:20:00Z',
+Deno.test('T-007 · cursor por microssegundo e ID, sem perda ou repetição', () => {
+  const catalog = ['á', 'a', 'Z', '0'].map((external_id, i) => ({
+    ...first, external_id, received_at: '2026-05-10T14:35:00.00000' + (i === 3 ? 2 : 1) + 'Z',
+  }))
+  let since_cursor: string | null = null
+  for (const id of ['Z', 'a', 'á', '0']) {
+    const page = fetch_new_reviews({ connection, page_size: 1, since_cursor }, catalog)
+    equal(page.reviews.map((r) => r.external_id), [id])
+    since_cursor = page.next_cursor
   }
+  equal(fetch_new_reviews({ connection, since_cursor }, catalog).reviews, [])
+})
+
+Deno.test('T-007 · duplicata com autor divergente é conflito', () => {
   try {
-    deduplicateMetaReviews([
-      normalizeMetaReview(base),
-      normalizeMetaReview({ ...base, author_label: 'Autor B' }),
-    ])
-    throw new Error('expected duplicate conflict')
+    fetch_new_reviews({ connection }, [first, { ...first, author_label: 'Outro' }])
+    throw new Error('expected conflict')
   } catch (error) {
-    assert(error instanceof MetaDuplicateConflictError, 'typed duplicate conflict')
+    equal(error instanceof MetaContractError && error.code, 'duplicate_conflict')
   }
 })
 
-Deno.test('reads a synthetic page and advances an opaque cursor', () => {
-  const first = readSyntheticMetaReviews({
-    authorization,
-    page_size: 2,
-  })
-  assertEquals(first.origin, 'synthetic', 'synthetic origin')
-  assertEquals(first.synchronized, true, 'synchronization state')
-  assertEquals(first.reviews.length, 2, 'page size')
+async function post(body: unknown) {
+  return await metaReviewsHandler(new Request('https://example.test/meta-reviews', {
+    method: 'POST', body: JSON.stringify(body),
+  }))
+}
 
-  const next = readSyntheticMetaReviews({
-    authorization,
-    page_size: 2,
-    since_cursor: first.next_cursor,
-  })
-  assert(next.reviews.length > 0, 'second page has reviews')
-  assert(next.reviews.every((review) => Date.parse(review.received_at) >
-    decodeMetaCursor(first.next_cursor!)[0] || review.external_id >
-    decodeMetaCursor(first.next_cursor!)[1]), 'cursor is advanced')
-
-  assertEquals(next.reviews[0].external_id, 'meta-fb-no-text-003', 'deterministic cursor ordering')
-})
-
-Deno.test('invalid, expired, insufficient and timeout failures do not synchronize', () => {
-  for (const [token, errorType] of [
-    ['invalid', MetaInvalidTokenError],
-    ['expired', MetaExpiredTokenError],
+Deno.test('T-007 · falhas sem segredo, cursor ou sucesso falso e retomada da mesma página', async () => {
+  const since_cursor = fetch_new_reviews({ connection }).next_cursor
+  for (const [fields, status, error_code] of [
+    [{ access_token: 'segredo' }, 401, 'invalid_token'],
+    [{ access_token: 'expired' }, 401, 'token_expired'],
+    [{ access_token: 'timeout' }, 504, 'timeout'],
+    [{ scopes: [] }, 403, 'insufficient_scope'],
+    [{ scopes: undefined }, 403, 'insufficient_scope'],
+    [{ mode: 'real' }, 400, 'invalid_request'],
+    [{ connected_at: undefined }, 400, 'invalid_request'],
   ] as const) {
-    let caught = false
-    try {
-      readSyntheticMetaReviews({
-        authorization: { ...authorization, access_token: token },
-      })
-    } catch (error) {
-      caught = error instanceof errorType
-    }
-    assert(caught, `${token} token is typed`)
+    const response = await post({ connection: { ...connection, ...fields }, since_cursor })
+    equal(response.status, status)
+    equal(await response.json(), { mode: 'simulated', origin: 'synthetic', synchronized: false, error_code })
   }
-
-  let insufficient = false
-  try {
-    readSyntheticMetaReviews({
-      authorization: { ...authorization, scopes: [] },
-    })
-  } catch (error) {
-    insufficient = error instanceof MetaInsufficientScopeError
-  }
-  assert(insufficient, 'insufficient scope is typed')
-
-  let timeout = false
-  try {
-    readSyntheticMetaReviews({
-      authorization: { ...authorization, access_token: 'timeout' },
-    })
-  } catch (error) {
-    timeout = error instanceof MetaTimeoutError
-  }
-  assert(timeout, 'timeout is typed')
-})
-
-Deno.test('Edge Function reports synthetic failures without exposing authorization', async () => {
-  const { metaReviewsHandler } = await import('./index.ts')
-  const response = await metaReviewsHandler(new Request(
-    'https://example.test/meta-reviews',
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        commerce_id: 'commerce-synthetic-001',
-        page_id: 'page-synthetic-001',
-        access_token: 'invalid',
-        scopes: ['pages_read_user_content'],
-      }),
-    },
-  ))
-  assertEquals(response.status, 401, 'invalid token status')
-  const body = await response.json() as Record<string, unknown>
-  assertEquals(body.origin, 'synthetic', 'synthetic response origin')
-  assertEquals(body.synchronized, false, 'failed synchronization state')
-  const serialized = JSON.stringify(body)
-  assert(!serialized.includes('sensitive-secret'), 'response does not expose credentials')
+  equal((await post({ connection, scenario: 'rate_limited' })).status, 429)
+  equal((await post({ connection, scenario: 'desconhecido' })).status, 400)
+  equal((await post({ connection, since_cursor: 'invalido' })).status, 400)
+  equal((await post(null)).status, 400)
+  const page = await (await post({ connection, since_cursor })).json()
+  equal(page.synchronized, true)
+  equal(page.reviews[0].external_id, 'meta-fb-no-text-003')
+  equal(JSON.stringify(page).includes(connection.access_token), false)
 })
