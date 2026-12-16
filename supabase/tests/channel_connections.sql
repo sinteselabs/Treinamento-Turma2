@@ -82,6 +82,30 @@ do $$ begin
   end if;
 end $$;
 
+reset role;
+update public.channel_connections set last_sync_error = null where id = 'g';
+set local role authenticated;
+do $$ begin
+  if not exists (select from public.list_channel_connections('c1')
+                 where channel = 'google' and status = 'error' and error_code = 'unknown_error') then
+    raise exception 'missing error must have a safe fallback';
+  end if;
+end $$;
+
+reset role;
+update public.channel_connections
+   set status = case when id = 'g' then 'pending' else 'disconnected' end,
+       last_sync_status = 'error', last_sync_error = 'invalid_token'
+ where commerce_id = 'c1';
+set local role authenticated;
+do $$ begin
+  if (select count(*) from public.list_channel_connections('c1')
+      where status in ('pending', 'disconnected') and last_sync_status = 'error'
+        and error_code is null) <> 2 then
+    raise exception 'inactive channel must preserve sync history without an actionable error';
+  end if;
+end $$;
+
 create function pg_temp.expect_denied(p_id text) returns void language plpgsql as $$
 begin
   perform public.list_channel_connections(p_id);

@@ -38,6 +38,7 @@ begin
            c.external_account_name, c.connected_at, c.token_expires_at,
            c.last_sync_at, c.last_sync_status,
            case
+             when c.status in ('pending', 'disconnected') then null
              when c.status = 'expired' then 'token_expired'
              when c.status = 'error' or c.last_sync_status = 'error' then
                case c.last_sync_error

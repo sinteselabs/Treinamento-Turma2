@@ -61,5 +61,4 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
 | Funções compartilhadas Supabase | `supabase/functions/_shared/` | Helpers de CORS, validação e adaptadores HTTP de servidor | 02-01..02-06, 04-01, 04-02 |
-| Leituras Google e Meta | `supabase/functions/google-reviews/`, `supabase/functions/meta-reviews/` | Adaptadores sintéticos em desenvolvimento nas respectivas branches, com `deno test` no diretório de cada função | 02-01, 02-03 |
 <!-- /blueprint:planned -->
