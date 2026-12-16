@@ -8,7 +8,7 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-12-14T19:03:20Z
+updated: 2026-12-16T18:30:40Z
 updated_by: Codex
 ---
 
@@ -46,7 +46,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - O dono escolhe na configuração inicial quais avaliações entram na publicação automática e pode delegar esse controle.
 - A primeira versão recebe apenas avaliações novas após a conexão; a equipe é cadastrada no próprio site, sem importação; número de carteirinha fica fora.
 - As telas previstas incluem login, avaliações e respostas, equipe e permissões, conexão com Google e Facebook, configuração da automação e onboarding.
-- A interface deve usar o design system da Síntese Labs anexado em docs/design-system/; uma logo própria de Mesa10 ainda precisa ser criada.
+- A interface usa o design system da Síntese Labs anexado em docs/design-system/; a logo própria Mesa10 foi aprovada em 2026-12-16 e está descrita em docs/design.md.
 - Respostas automáticas terão validações e travas antes do envio, com tentativas limitadas e alternativa de modelo quando necessário; se nenhuma resposta passar, a avaliação fica pendente sem publicação (dedução comunicada, sujeita a correção).
 - Sem empresa piloto ou Perfil da Empresa elegível, Erick aceitou avaliações sintéticas na primeira entrega (D-008); a integração real segue como trabalho futuro não comprovado.
 - A equipe usa Python no backend e React com TypeScript no frontend.
@@ -171,7 +171,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 
 - A pessoa confirmou as telas de login, avaliações e respostas, equipe/permissões, conexão com Google e Facebook, configuração da automação e onboarding; não pediu outras para a primeira versão.
 - O design system da Síntese Labs está anexado em docs/design-system/ e será usado no site.
-- Mesa10 precisa de logo própria. O pacote contém logos da Síntese Labs, que são referência da marca de origem e não foram escolhidos como logo de Mesa10.
+- Mesa10 tem logo própria aprovada em 2026-12-16. As logos da Síntese Labs servem apenas como referência da marca de origem.
 
 ### modeling · Falhas e travas da IA
 
@@ -268,7 +268,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - Falta definir os critérios concretos para selecionar avaliações na configuração inicial e se o dono pode alterá-los depois.
 - Edição e exclusão de respostas já publicadas nas plataformas de origem dependem de pesquisa técnica.
 - Detalhar o início da contagem dos três anos, a exclusão de backups e o prazo para atender encerramento da conta ou pedido individual.
-- A logo própria de Mesa10 precisa ser criada; o uso do design system deve ser conferido com a meta de acessibilidade das telas.
+- A logo própria Mesa10 foi aprovada; a leitura em tamanho pequeno e o uso do design system devem ser conferidos com a meta de acessibilidade das telas.
 - Regras concretas de resposta inadequada, limites de tentativas e comportamento final após esgotamento serão refinados no desenho técnico e nos testes.
 - D1 Free e Workers AI foram escolhidos para o piloto; a compatibilidade e o uso real de FastAPI em Workers Free precisam ser medidos. A contratação de plano pago, distribuição do D1 ou mudança de banco exigem decisão futura.
 - D-010 substitui esse plano para a próxima arquitetura. A prévia Cloudflare existente permanece até migração e validação. Supabase Free pode pausar e seu e-mail integrado é limitado; não há garantia de automação contínua gratuita nem autorização de plano pago.
