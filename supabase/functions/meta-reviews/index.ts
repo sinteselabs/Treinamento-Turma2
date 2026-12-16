@@ -38,6 +38,10 @@ export const META_SYNTHETIC_CATALOG: readonly Raw[] = [
     published_at: '2026-05-14T18:35:00Z', received_at: '2026-05-14T18:40:00Z',
   },
   fourth,
+  {
+    ...sample, external_id: 'meta-fb-before-activation',
+    published_at: '2026-05-10T13:59:59.999999Z', received_at: '2026-05-10T14:01:00Z',
+  },
 ]
 
 function optional(value: unknown) {

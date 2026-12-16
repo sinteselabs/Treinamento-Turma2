@@ -32,7 +32,7 @@ FR-05, UC-02, D-008, D-009 e D-010. Exemplo de POST para o catálogo de teste:
 
 O exemplo usa somente valores fictícios. A tela de conexão usa a RPC `list_channel_connections` da entrega compartilhada. O navegador não deve consultar a tabela nem enviar credenciais reais ao simulador.
 
-O catálogo filtra comércio e Página, deduplica por ID e inclui somente publicações posteriores a `connected_at`, usando `received_at` quando falta `published_at`. O cursor opaco de recebimento e ID preserva microssegundos. Passe `next_cursor` como `since_cursor` até receber uma página vazia. Conexões posteriores a todo o catálogo fixo retornam zero itens.
+O catálogo filtra comércio e Página, deduplica por ID e inclui somente publicações posteriores a `connected_at`, usando `received_at` quando falta `published_at`. O cursor opaco de recebimento e ID preserva microssegundos. Passe `next_cursor` como `since_cursor` até receber uma página vazia. A página vazia preserva o último cursor para a retomada. O POST retorna cinco recomendações ao percorrer as páginas. A amostra `meta-fb-before-activation` foi publicada um microssegundo antes do marco e recebida depois, por isso fica fora da demonstração.
 
 O resultado inclui `mode: simulated`, `origin: synthetic` e `reviews`. Em falhas, `synchronized: false` e `error_code` indicam o problema sem avançar o cursor. Exemplos de `scenario` para testes são `token_expired`, `invalid_token`, `insufficient_scope`, `rate_limited` e `timeout`. A leitura bem-sucedida indica apenas o resultado da página simulada. O estado da conexão e a última sincronização persistida são independentes.
 
@@ -52,6 +52,6 @@ deno check supabase/functions/health/index.ts
 git diff --check origin/main...HEAD
 ```
 
-T-007 e FR-05 verificados localmente em Deno 2.9.9 com sete testes aprovados, lint e checagem de tipos sem erros. Cobertura de corte temporal, isolamento, dados ausentes, conflito de duplicatas, paginação, falhas e retomada.
+T-007 e FR-05 verificados localmente em Deno 2.9.9 com dez testes aprovados, lint e checagem de tipos sem erros. Cobertura de corte temporal, isolamento, dados ausentes, conflito de duplicatas, paginação, falhas, retomada, método indevido e JSON inválido.
 
 A função não grava no banco nem consulta a Graph API. A integração com persistência, a prévia hospedada e a revogação real permanecem sem verificação. Antes de usar dados do produto, validar a sessão, o vínculo ativo e a permissão no servidor e obter o marco da conexão persistida sob autorização. Os parâmetros simulados não comprovam identidade.

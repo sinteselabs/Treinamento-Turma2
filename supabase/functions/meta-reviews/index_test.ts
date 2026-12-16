@@ -10,7 +10,7 @@ function equal(actual: unknown, expected: unknown) {
 
 const connection = {
   commerce_id: 'commerce-synthetic-001', external_account_id: 'page-synthetic-001',
-  connected_at: '2026-05-01T00:00:00Z', mode: 'simulated' as const,
+  connected_at: '2026-05-10T14:00:00Z', mode: 'simulated' as const,
   access_token: 'valid-synthetic-token', scopes: ['pages_read_user_content'],
 }
 const first = META_SYNTHETIC_CATALOG[0]
@@ -130,4 +130,32 @@ Deno.test('FR-02 · POST restrito à demonstração, sem escolha de comércio, P
   const page = await (await post({ connection: demoRequest, page_size: 100 })).json()
   equal(page.reviews.length, 5)
   equal(page.reviews.every((r: { commerce_id: string }) => r.commerce_id === connection.commerce_id), true)
+})
+
+Deno.test('T-007 · o POST exclui publicação anterior ao marco mesmo se recebida depois', async () => {
+  const id = 'meta-fb-before-activation'
+  const earlier = { ...connection, connected_at: '2026-05-10T13:59:59Z' }
+  equal(fetch_new_reviews({ connection: earlier }).reviews[0].external_id, id)
+  const page = await (await post({ connection: demoRequest, page_size: 100 })).json()
+  equal(page.reviews.some((r: { external_id: string }) => r.external_id === id), false)
+})
+
+Deno.test('T-007 · página vazia preserva o cursor para a próxima sincronização', async () => {
+  const page = await (await post({ connection: demoRequest, page_size: 100 })).json()
+  equal(typeof page.next_cursor, 'string')
+  const end = await (await post({ connection: demoRequest, since_cursor: page.next_cursor })).json()
+  equal(end.reviews, [])
+  equal(end.next_cursor, page.next_cursor)
+})
+
+Deno.test('T-007 · rejeita método indevido e JSON inválido', async () => {
+  const url = 'https://example.test/meta-reviews'
+  const get = await metaReviewsHandler(new Request(url))
+  equal(get.status, 405)
+  equal(get.headers.get('Allow'), 'POST')
+  const malformed = await metaReviewsHandler(new Request(url, { method: 'POST', body: '{' }))
+  equal(malformed.status, 400)
+  equal(await malformed.json(), {
+    mode: 'simulated', origin: 'synthetic', synchronized: false, error_code: 'invalid_request',
+  })
 })
