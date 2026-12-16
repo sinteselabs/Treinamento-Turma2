@@ -53,3 +53,5 @@ A logo Mesa10 aprovada pela pessoa responsável foi adicionada ao cabeçalho com
 Verificação local no worktree da logo: npm ci, npm run test (3 testes), npm run typecheck, npm run lint e npm run build passaram em frontend/. O build contém os quatro SVGs em dist/brand e os links de favicon em dist/index.html. A inspeção XML confirmou que os contornos originais, transforms e guias de construção continuam presentes. Os fluxos de Auth hospedado e a legibilidade visual do favicon em 16/32 px não foram comprovados nesta entrega.
 
 A checagem informativa npx --yes blueprintlabs check terminou com 3 problemas fora do escopo da marca: T-030 sem tarefa associada no plano de testes; referências a decisões de stack substituídas ainda presentes em código e spec; e caminho team_permissions.sql inexistente no mapa do código. Essas pendências não são falhas dos testes da aplicação.
+
+PR #64 publicado com revisão solicitada a @nobony. Os cinco checks do GitHub passaram; a revisão humana permanece pendente.
