@@ -1,3 +1,6 @@
 # D-010 / 01-09: health contains no account or infrastructure details.
 [functions.health]
 verify_jwt = false
+
+[functions.google-reviews]
+verify_jwt = true
