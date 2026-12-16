@@ -81,7 +81,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        # Mesma imagem oficial postgres:17 (mesmo digest) pelo espelho público da AWS:
+        # o Docker Hub recusou downloads anônimos dos runners com 401/429 em 2026-12-16.
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
