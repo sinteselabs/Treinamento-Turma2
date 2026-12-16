@@ -33,8 +33,8 @@ export function TeamList({ members, busy, onToggle, onEnable }: { members: TeamM
               </label>
             ))}
           </fieldset>
-          <button type="button" disabled={busy}
-            onClick={() => onEnable(member, member.status === 'disabled')}>
+          <button type="button" aria-disabled={busy}
+            onClick={() => { if (!busy) onEnable(member, member.status === 'disabled') }}>
             {member.status === 'disabled' ? `Reativar ${member.name}` : `Desativar ${member.name}`}
           </button>
         </li>
@@ -76,12 +76,12 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
       setMessage('Preencha o nome e o e-mail.')
       return
     }
-    const ok = await runTeamAction(pending, io, {
+    await runTeamAction(pending, io, {
       call: () => client.rpc('invite_member', inviteArgs(commerceId, sent.name, sent.email, sent.role)),
       done: `Convite registrado. Peça a ${sent.name.trim()} para criar a conta com este e-mail.`,
       kind: 'invite',
+      onSuccess: () => setForm(current => afterInvite(current, sent)),
     })
-    if (ok) setForm(current => afterInvite(current, sent))
   }
 
   if (loadError) {
@@ -122,7 +122,8 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
           <option value="manager">Gerente</option>
         </select>
       </label>
-      <button type="submit" disabled={busy}>Convidar</button>
+      {/* Same as the checkboxes: aria-disabled keeps focus; the lock ignores a second send. */}
+      <button type="submit" aria-disabled={busy}>Convidar</button>
       <p>O convite começa sem nenhuma permissão. A pessoa entra no Mesa10 com o mesmo e-mail e aceita o convite.</p>
     </form>
     <p role="status" aria-live="polite">{message}</p>

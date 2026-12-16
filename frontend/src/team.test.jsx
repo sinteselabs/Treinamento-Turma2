@@ -110,6 +110,7 @@ test('03-03 · revisão #68 · trava vale durante a RPC e a releitura, com o est
   const h = harness([member()])
   const first = runTeamAction(h.lock, h.io, h.action())
   expect(h.state.busy).toBe(true)
+  expect(h.state.message).toBe('Salvando…')
   // Segundo clique durante a RPC: não chama de novo.
   expect(await runTeamAction(h.lock, h.io, h.action('publish_responses'))).toBe(false)
   h.rpc.resolve({ error: null })
@@ -141,7 +142,9 @@ test('03-03 · revisão #68 · erro não aplica a mudança, relê e libera', asy
 test('03-03 · revisão #68 · permissões aparecem bloqueadas enquanto salva', () => {
   const page = renderToStaticMarkup(
     <TeamList members={[member()]} busy onToggle={() => {}} onEnable={() => {}} />)
-  expect(page.match(/aria-disabled="true"/g)).toHaveLength(6)
+  // Seis caixas e o botão Desativar: bloqueados sem perder o foco.
+  expect(page.match(/aria-disabled="true"/g)).toHaveLength(7)
+  expect(page).not.toContain('disabled=""')
   expect(page).toContain('aria-busy="true"')
 })
 
@@ -151,4 +154,24 @@ test('03-03 · revisão #68 · convite digitado durante o envio não é apagado;
   const typing = { name: 'Caio', email: 'bia@e.test', role: 'staff' }
   expect(afterInvite(typing, sent)).toBe(typing)
   expect(afterInvite({ ...sent, role: 'manager' }, sent)).toEqual({ ...sent, role: 'manager' })
+})
+
+test('03-03 · revisão #68 · exceção na RPC ou na releitura libera a trava; só o sucesso limpa o convite', async () => {
+  const h = harness([member()])
+  let cleared = 0
+  const failing = runTeamAction(h.lock, h.io, {
+    call: () => Promise.reject(new Error('rede')), done: 'ok', onSuccess: () => { cleared += 1 },
+  })
+  h.reload.resolve([member()])
+  expect(await failing).toBe(false)
+  expect(h.state.message).toContain('Tente novamente')
+  expect([h.state.busy, h.lock.current, cleared]).toEqual([false, false, 0])
+
+  const io = { ...h.io, reload: () => Promise.reject(new Error('rede')) }
+  const ok = await runTeamAction(h.lock, io, {
+    call: async () => ({ error: null }), apply: list => withPermission(list, 'm2', 'write_responses', true),
+    done: 'concedida', onSuccess: () => { cleared += 1 },
+  })
+  // Releitura falhou: fica a lista com a mudança confirmada.
+  expect([ok, cleared, h.state.members[0].permissions.write_responses, h.lock.current]).toEqual([true, 1, true, false])
 })

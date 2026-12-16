@@ -104,6 +104,8 @@ export async function runTeamAction(lock: { current: boolean }, io: TeamIO, acti
   apply?: (members: TeamMember[]) => TeamMember[]
   done: string
   kind?: 'invite' | 'change'
+  // Runs only after the server confirmed, e.g. to clear the invite form.
+  onSuccess?: () => void
 }): Promise<boolean> {
   if (lock.current) return false
   lock.current = true
@@ -117,6 +119,7 @@ export async function runTeamAction(lock: { current: boolean }, io: TeamIO, acti
       if (error) io.setMessage(teamErrorMessage(error, action.kind))
       else {
         if (action.apply) io.update(action.apply)
+        action.onSuccess?.()
         io.setMessage(action.done)
       }
     } catch {
