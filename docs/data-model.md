@@ -48,7 +48,9 @@ Comércio
 
 **Ao excluir:** revogação de acesso e retenção do histórico ainda não definidas. **Dados pessoais:** nome e e-mail. Número de carteirinha não entra.
 
-**Auditoria de acesso (03-02):** `private.member_access_events` registra convite, entrada, concessão, retirada, desativação e reativação, com comércio, autor, integrante afetado, permissão e data. Não guarda nome nem e-mail e não é exposta ao navegador. Retenção a definir em 04-03.
+**Leitura da equipe (03-02):** só o dono ativo lê nomes, e-mails e permissões da equipe; cada integrante ativo lê apenas a própria linha.
+
+**Auditoria de acesso (03-02):** `private.member_access_events` registra convite, entrada, recusa, concessão, retirada, desativação e reativação, com comércio, autor, integrante afetado, permissão e data. Não guarda nome nem e-mail e não é exposta ao navegador. Retenção a definir em 04-03.
 
 ## Conexão de canal
 

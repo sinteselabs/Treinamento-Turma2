@@ -25,7 +25,7 @@ Os três foram comprovados em PostgreSQL descartável; a prova no Supabase hospe
 
 ## Como será construída
 
-- **Abordagem e interface:** funções PostgreSQL chamadas por RPC (D-010): `invite_member`, `accept_invitations`, `set_member_permission` e `set_member_enabled`. Só o dono ativo do comércio as executa; o navegador continua sem escrita direta nas tabelas. Cada mudança de acesso é auditada em `private.member_access_events`.
+- **Abordagem e interface:** funções PostgreSQL chamadas por RPC (D-010): `invite_member`, `my_invitations`, `accept_invitation`, `decline_invitation`, `set_member_permission` e `set_member_enabled`. Só o dono ativo do comércio as executa; o navegador continua sem escrita direta nas tabelas. Cada mudança de acesso é auditada em `private.member_access_events`.
 - **Risco:** Nova rota pode ignorar permissão; revisar matriz em CI.
 
 ## Onde no código
@@ -38,7 +38,8 @@ FR-03, FR-04, FR-12, UC-01.
 
 ## Resultado da entrega
 
-- O dono convida gerente ou funcionário por nome e e-mail. O convite nasce com as seis permissões desligadas e não envia e-mail: a pessoa cria a conta no Mesa10 com o mesmo endereço, confirma o e-mail e `accept_invitations` faz o vínculo.
+- O dono convida gerente ou funcionário por nome e e-mail. O convite nasce com as seis permissões desligadas e não envia e-mail: a pessoa cria a conta no Mesa10 com o mesmo endereço e confirma o e-mail; `my_invitations` lista os convites pendentes e cada um é aceito (`accept_invitation`) ou recusado (`decline_invitation`) separadamente. Repetir o aceite devolve o mesmo comércio; convite recusado, cancelado ou de outra pessoa falha com `42501`.
+- Só o dono ativo lê a equipe (nomes, e-mails e permissões). Um integrante ativo lê apenas a própria linha, mesmo com as seis permissões. Essa regra substitui as políticas de leitura de `members` e `member_permissions` da 01-08.
 - O dono concede ou retira cada permissão separadamente. Repetir o mesmo valor não muda nada nem gera evento.
 - Desativar retira o acesso na hora e guarda as concessões; reativar devolve o acesso, ou o convite, se a pessoa ainda não entrou.
 - Gerente, funcionário, dono desativado e dono de outro comércio recebem o mesmo erro `42501`, sem revelar se o integrante existe. As permissões do dono não podem ser alteradas.
@@ -49,4 +50,6 @@ FR-03, FR-04, FR-12, UC-01.
 
 `supabase/tests/run-local.ps1` (ou o job `PostgreSQL` do CI) aplica as migrações e roda `team_permissions.sql`. Resultado observado em 2026-12-14: passou em PostgreSQL 17 e 18 em contêiner descartável, sozinho e junto com a migração do PR #59. O fixture `bootstrap.sql` passou a imitar os privilégios padrão do schema `public` no Supabase hospedado, para que um `revoke` esquecido falhe também no CI. Testes de mutação locais (20 alterações na migração) foram detectados, exceto um equivalente: `granted_by_member_id` é sempre o dono, porque cada comércio tem um só. Uma revisão independente com fuzz (70 sementes × 300 operações), injeção em `p_permission` e duas sessões concorrentes não encontrou acesso indevido.
 
-**Para a equipe decidir em 03-03:** `accept_invitations` aceita de uma vez todos os convites do e-mail confirmado; se a tela quiser que a pessoa escolha ou recuse cada convite, falta uma função de aceite por convite. A política de leitura herdada de 01-08 deixa qualquer integrante ativo, mesmo sem permissões, ler nome e e-mail de toda a equipe, inclusive convidados.
+Em 2026-12-16, após o rebase sobre a main com o #59 e as mudanças da revisão: passou em PostgreSQL 17 e 18; 11 mutações das partes novas (aceite, recusa, listagem e leitura da equipe) foram detectadas, exceto uma equivalente, porque o índice único do banco já recusa o vínculo duplicado.
+
+**Decidido em 2026-12-16 (Pedro, a partir da revisão da Sofia no PR #60):** aceite e recusa por convite, em vez de aceite em lote; e equipe visível só ao dono até a equipe criar uma regra ou permissão própria para ver a equipe, porque nome e e-mail são dados pessoais e nenhuma das seis permissões cobre esse acesso.
