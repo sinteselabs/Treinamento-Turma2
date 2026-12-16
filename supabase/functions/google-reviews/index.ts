@@ -5,9 +5,9 @@ export type Recommendation = "positive" | "negative"
 export interface ReviewConnection {
   commerce_id: string
   external_account_id: string
-  access_token?: string
+  access_token: string
   connected_at: string
-  mode?: "simulated" | "real"
+  mode: "simulated" | "real"
 }
 
 export interface NormalizedReview {
@@ -147,9 +147,9 @@ export function fetch_new_reviews(
   if (!connection || typeof connection !== "object") throw new ReviewContractError("connection is required")
   requiredString(connection.commerce_id, "commerce_id")
   if (connection.external_account_id !== "account-synthetic-google") throw new InsufficientScopeError()
-  if (connection.access_token !== undefined && connection.access_token !== "valid-synthetic-token") throw new InvalidTokenError()
+  if (connection.access_token !== "valid-synthetic-token") throw new InvalidTokenError()
 
-  if (connection.mode !== undefined && connection.mode !== "simulated") throw new ReviewContractError("invalid mode")
+  if (connection.mode !== "simulated") throw new ReviewContractError("invalid mode")
   const options: FetchOptions = typeof sinceCursorOrOptions === "string" || sinceCursorOrOptions === null
     ? { since_cursor: sinceCursorOrOptions, page_size: pageSizeArg, scenario: scenarioArg }
     : sinceCursorOrOptions
@@ -164,8 +164,8 @@ export function fetch_new_reviews(
   const connectedAt = normalizeTimestamp(connection.connected_at, "connected_at")
   if (!connectedAt) throw new ReviewContractError("connected_at is required")
   const pageSize = options.page_size ?? null
-  if (pageSize !== null && (!Number.isSafeInteger(pageSize) || pageSize < 1)) {
-    throw new ReviewContractError("page_size must be a positive integer")
+  if (pageSize !== null && (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100)) {
+    throw new ReviewContractError("page_size must be between 1 and 100")
   }
   const cursor = options.since_cursor ?? null
   if (cursor !== null && typeof cursor !== "string") throw new ReviewContractError("invalid cursor")
@@ -197,39 +197,23 @@ function errorResponse(error: unknown): Response {
   return failure("internal_error", 500)
 }
 
-export default {
-  async fetch(request: Request): Promise<Response> {
-    if (request.method !== "GET" && request.method !== "POST") {
-      return new Response(null, { status: 405, headers: { Allow: "GET, POST" } })
+// Fault injection is only available to local tests, never selected by the HTTP payload.
+export function createHandler(allowTestScenarios = false) {
+  return async (request: Request): Promise<Response> => {
+    if (request.method !== "POST") {
+      return new Response(null, { status: 405, headers: { Allow: "POST" } })
     }
     try {
-      let connection: ReviewConnection | undefined
-      let options: FetchOptions = {}
-      if (request.method === "POST") {
-        const body = await request.json() as { connection?: ReviewConnection } & FetchOptions
-        connection = body?.connection
-        options = body
-      } else {
-        const url = new URL(request.url)
-        if (url.searchParams.has("access_token")) throw new InvalidTokenError()
-        const mode = url.searchParams.get("mode") ?? "simulated"
-        if (mode !== "simulated") throw new ReviewContractError("invalid mode")
-        connection = {
-          commerce_id: url.searchParams.get("commerce_id") ?? "",
-          external_account_id: url.searchParams.get("external_account_id") ?? "",
-          connected_at: url.searchParams.get("connected_at") ?? "",
-          mode,
-        }
-        options = {
-          since_cursor: url.searchParams.get("since_cursor"),
-          page_size: url.searchParams.has("page_size") ? Number(url.searchParams.get("page_size")) : null,
-          scenario: url.searchParams.get("scenario"),
-        }
+      const options = await request.json() as FetchOptions & { connection?: ReviewConnection }
+      if (!options?.connection || (!allowTestScenarios && options.scenario !== undefined)) {
+        throw new ReviewContractError("invalid request")
       }
-      if (!connection) throw new ReviewContractError("connection is required")
-      return Response.json({ ...simulated, ...fetch_new_reviews(connection, options), synchronized: true })
+      const page = fetch_new_reviews(options.connection, options)
+      return Response.json({ ...simulated, ...page, synchronized: true })
     } catch (error) {
       return errorResponse(error)
     }
-  },
+  }
 }
+
+export default { fetch: createHandler() }

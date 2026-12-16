@@ -1,5 +1,6 @@
 import { deepStrictEqual as assertEquals, throws as assertThrows } from "node:assert/strict"
 import googleReviews, {
+  createHandler,
   GOOGLE_SYNTHETIC_CATALOG,
   InsufficientScopeError,
   InvalidTokenError,
@@ -11,6 +12,7 @@ import googleReviews, {
 } from "./index.ts"
 
 const connection = {
+  mode: "simulated" as const, access_token: "valid-synthetic-token",
   connected_at: "2026-01-01T00:00:00Z",
   commerce_id: "commerce-synthetic-001",
   external_account_id: "account-synthetic-google",
@@ -94,7 +96,7 @@ Deno.test("T-007 · falhas HTTP expõem apenas códigos e permitem retomar do me
   for (const [scenario, status] of Object.entries({
     invalid_token: 401, token_expired: 401, insufficient_scope: 403, timeout: 504, rate_limited: 429,
   })) {
-    const result = await googleReviews.fetch(new Request("http://localhost/google-reviews", {
+    const result = await createHandler(true)(new Request("http://localhost/google-reviews", {
       method: "POST", body: JSON.stringify({ connection, scenario, since_cursor, credential_ref: "hidden" }),
     }))
     assertEquals(result.status, status)
@@ -126,4 +128,18 @@ Deno.test("T-007 · exige conexão simulada, marco válido e comércio do catál
   assertThrows(() => fetch_new_reviews({ ...connection, mode: "real" }))
   assertThrows(() => fetch_new_reviews(connection, "google:google-sim-005:2026-06-15T12"))
   assertThrows(() => fetch_new_reviews(connection, { page_size: 0 }))
+})
+
+Deno.test("T-007 · POST exige token, modo e paginação válida sem cenários externos", async () => {
+  const post = (data: unknown) => googleReviews.fetch(new Request("https://example.test", {
+    method: "POST", body: JSON.stringify(data),
+  }))
+  const missing = await post({ connection: { ...connection, access_token: undefined } })
+  assertEquals(missing.status, 401)
+  assertEquals((await missing.json()).error_code, "invalid_token")
+  assertEquals((await post({ connection: { ...connection, mode: undefined } })).status, 400)
+  assertEquals((await post({ connection, scenario: "timeout", allowTestScenarios: true })).status, 400)
+  assertEquals((await post({ connection, page_size: 101 })).status, 400)
+  assertEquals((await post({ connection, page_size: 100 })).status, 200)
+  assertEquals((await googleReviews.fetch(new Request("https://example.test"))).status, 405)
 })
