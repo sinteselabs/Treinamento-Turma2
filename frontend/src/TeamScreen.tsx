@@ -65,14 +65,15 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   }, [client, commerceId, refreshKey])
 
   // Every change is confirmed by the server, then the list is read again.
-  async function run(call: () => PromiseLike<{ error: { code?: string } | null }>, done: string) {
+  async function run(call: () => PromiseLike<{ error: { code?: string } | null }>, done: string,
+    action: 'invite' | 'change' = 'change') {
     if (pending.current) return false
     pending.current = true
     setBusy(true)
     setMessage('')
     try {
       const { error } = await call()
-      setMessage(error ? teamErrorMessage(error) : done)
+      setMessage(error ? teamErrorMessage(error, action) : done)
       refresh()
       return !error
     } catch {
@@ -90,7 +91,7 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
       setMessage('Preencha o nome e o e-mail.')
       return
     }
-    const ok = await run(() => client.rpc('invite_member', inviteArgs(commerceId, name, email, role)), `Convite registrado. Peça a ${name.trim()} para criar a conta com este e-mail.`)
+    const ok = await run(() => client.rpc('invite_member', inviteArgs(commerceId, name, email, role)), `Convite registrado. Peça a ${name.trim()} para criar a conta com este e-mail.`, 'invite')
     if (ok) { setName(''); setEmail('') }
   }
 

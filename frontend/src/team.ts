@@ -52,10 +52,14 @@ export async function loadTeam(client: SupabaseClient, commerceId: string): Prom
   })
 }
 
-export function teamErrorMessage(error: { code?: string } | null): string {
+// 22023 means bad invite data on invite_member, but a blocked change (the
+// owner's access, an unknown permission or status) on the other 03-02 functions.
+export function teamErrorMessage(error: { code?: string } | null, action: 'invite' | 'change' = 'change'): string {
   if (!error) return ''
   if (error.code === '23505') return 'Já existe alguém com este e-mail na equipe.'
-  if (error.code === '22023') return 'Confira o nome, o e-mail e o papel informados.'
+  if (error.code === '22023') return action === 'invite'
+    ? 'Confira o nome, o e-mail e o papel informados.'
+    : 'Esta alteração não é permitida para esta pessoa.'
   if (error.code === '42501') return 'Somente o dono do comércio pode alterar a equipe.'
   if (error.code === '28000') return 'Sua sessão expirou. Entre novamente.'
   return 'Não foi possível salvar a alteração. Tente novamente.'

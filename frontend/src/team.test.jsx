@@ -35,7 +35,7 @@ test('03-03 · FR-02 · lê a equipe só do comércio escolhido e junta as permi
   const calls = []
   const query = (table, result) => {
     const chain = {
-      select: () => chain, order: () => chain,
+      select: columns => { calls.push(`${table}.select=${columns}`); return chain }, order: () => chain,
       eq: (column, value) => { calls.push(`${table}.${column}=${value}`); return chain },
       then: resolve => resolve(result),
     }
@@ -47,7 +47,11 @@ test('03-03 · FR-02 · lê a equipe só do comércio escolhido e junta as permi
       { id: 'm2', name: 'Ana', email: 'a@e.test', role: 'staff', status: 'invited' }] })
     : query(table, { data: [{ member_id: 'm2', can_publish_responses: true }] }) }
   const [owner, ana] = await loadTeam(client, 'c1')
-  expect(calls).toEqual(['members.commerce_id=c1', 'member_permissions.commerce_id=c1'])
+  expect(calls).toEqual([
+    'members.select=id, name, email, role, status', 'members.commerce_id=c1',
+    'member_permissions.select=member_id, can_view_reviews, can_write_responses, can_publish_responses, ' +
+      'can_edit_responses, can_delete_responses, can_configure_automation',
+    'member_permissions.commerce_id=c1'])
   expect(Object.values(owner.permissions).every(Boolean)).toBe(true)
   expect(ana.permissions).toEqual({ ...all(false), publish_responses: true })
   await expect(loadTeam({ from: t => query(t, { error: { code: '42501' } }) }, 'c1'))
@@ -57,7 +61,10 @@ test('03-03 · FR-02 · lê a equipe só do comércio escolhido e junta as permi
 test('03-03 · mapeia erros da gestão da equipe (03-02) para pt-BR', () => {
   expect(teamErrorMessage(null)).toBe('')
   expect(teamErrorMessage({ code: '23505' })).toContain('com este e-mail')
-  expect(teamErrorMessage({ code: '22023' })).toContain('Confira o nome')
+  expect(teamErrorMessage({ code: '22023' }, 'invite')).toContain('Confira o nome')
+  // Mudar o dono ou um valor fora da lista não fala em nome e e-mail.
+  expect(teamErrorMessage({ code: '22023' })).toContain('não é permitida')
+  expect(teamErrorMessage({ code: '28000' })).toContain('sessão expirou')
   expect(teamErrorMessage({ code: '42501' })).toContain('Somente o dono')
   expect(teamErrorMessage({})).toContain('Tente novamente')
 })
