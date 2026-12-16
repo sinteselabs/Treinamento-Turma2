@@ -1,8 +1,5 @@
-import {
-  assertEquals,
-  assertThrows,
-} from "jsr:@std/assert@1.0.16"
-import {
+import { deepStrictEqual as assertEquals, throws as assertThrows } from "node:assert/strict"
+import googleReviews, {
   GOOGLE_SYNTHETIC_CATALOG,
   InsufficientScopeError,
   InvalidTokenError,
@@ -14,6 +11,7 @@ import {
 } from "./index.ts"
 
 const connection = {
+  connected_at: "2026-01-01T00:00:00Z",
   commerce_id: "commerce-synthetic-001",
   external_account_id: "google-synthetic-account",
 }
@@ -41,7 +39,7 @@ Deno.test("deduplicates repeated external IDs once", () => {
 Deno.test("fetch excludes reviews at or before the connection cutoff", () => {
   const page = fetch_new_reviews({
     ...connection,
-    cutoff_at: "2026-04-13T11:40:00Z",
+    connected_at: "2026-04-13T11:40:00Z",
   })
   assertEquals(page.reviews.map((review) => review.external_id), [
     "google-sim-005",
@@ -64,7 +62,7 @@ Deno.test("pagination preserves a cursor and returns no duplicate external ID", 
     "google-sim-001",
     "google-sim-002",
   ])
-  assertEquals(first.next_cursor, "page:2")
+  assertEquals(first.next_cursor, "google:google-sim-002:2026-02-11T16:25:00Z")
 
   const second = fetch_new_reviews(connection, { since_cursor: first.next_cursor, page_size: 2 })
   assertEquals(second.reviews.map((review) => review.external_id), [
@@ -94,12 +92,41 @@ Deno.test("timeout is a typed fetch failure", () => {
   )
 })
 
-Deno.test("Edge Function exposes typed HTTP failures without credentials", async () => {
-  const { default: googleReviews } = await import("./index.ts")
-  const invalid = await googleReviews.fetch(
-    new Request("http://localhost/google-reviews?commerce_id=commerce-synthetic-001&external_account_id=synthetic&scenario=invalid_token"),
-  )
-  assertEquals(invalid.status, 401)
-  const body = await invalid.json()
-  assertEquals(body.error, "invalid_token")
+Deno.test("T-007 · falhas HTTP expõem apenas códigos e permitem retomar do mesmo cursor", async () => {
+  const since_cursor = "2026-04-13T11:45:00Z"
+  for (const [scenario, status] of Object.entries({
+    invalid_token: 401, token_expired: 401, insufficient_scope: 403, timeout: 504, rate_limited: 429,
+  })) {
+    const result = await googleReviews.fetch(new Request("http://localhost/google-reviews", {
+      method: "POST", body: JSON.stringify({ connection, scenario, since_cursor, credential_ref: "hidden" }),
+    }))
+    assertEquals(result.status, status)
+    assertEquals(await result.json(), {
+      origin: "synthetic", mode: "simulated", error_code: scenario, synchronized: false,
+    })
+  }
+  assertEquals(fetch_new_reviews(connection, since_cursor).reviews.length, 2)
+})
+
+Deno.test("T-007 · paginação incremental preserva fuso, microssegundos e empates por ID", () => {
+  let cursor: string | null = "2026-04-13T08:44:59.999999-03:00"
+  for (const id of ["004", "005", "006"]) {
+    const page = fetch_new_reviews(connection, cursor, 1)
+    assertEquals(page.reviews.map(r => r.external_id), ["google-sim-" + id])
+    cursor = page.next_cursor
+  }
+  assertEquals(fetch_new_reviews(connection, cursor), { reviews: [], next_cursor: cursor })
+  const tie = fetch_new_reviews(connection, "google:google-sim-005:2026-06-15T12:10:00Z")
+  assertEquals(tie.reviews[0].external_id, "google-sim-006")
+  const raw = GOOGLE_SYNTHETIC_CATALOG[0]
+  const newer = normalizeReview({ ...raw, received_at: "2026-01-10T14:35:00.000001Z" })
+  assertEquals(deduplicateReviews([normalizeReview(raw), newer]), [newer])
+})
+
+Deno.test("T-007 · exige conexão simulada, marco válido e comércio do catálogo", () => {
+  assertThrows(() => fetch_new_reviews({ ...connection, commerce_id: "other" }))
+  assertThrows(() => fetch_new_reviews({ ...connection, connected_at: "" }))
+  assertThrows(() => fetch_new_reviews({ ...connection, mode: "real" }))
+  assertThrows(() => fetch_new_reviews(connection, "google:google-sim-005:2026-06-15T12"))
+  assertThrows(() => fetch_new_reviews(connection, { page_size: 0 }))
 })

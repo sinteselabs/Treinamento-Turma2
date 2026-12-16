@@ -5,8 +5,8 @@ export type Recommendation = "positive" | "negative"
 export interface ReviewConnection {
   commerce_id: string
   external_account_id: string
-  cutoff_at?: string | null
-  connection_cutoff?: string | null
+  connected_at: string
+  mode?: "simulated" | "real"
 }
 
 export interface NormalizedReview {
@@ -40,7 +40,8 @@ export class InsufficientScopeError extends ReviewFetchError {
 export class ReviewFetchTimeoutError extends ReviewFetchError {
   override name = "ReviewFetchTimeoutError"
 }
-export class ReviewConflictError extends ReviewContractError {}
+export class TokenExpiredError extends ReviewFetchError {}
+export class RateLimitedError extends ReviewFetchError {}
 
 export interface FetchOptions {
   since_cursor?: string | null
@@ -79,65 +80,43 @@ export function normalizeTimestamp(value: unknown, name = "timestamp"): string |
     throw new ReviewContractError(`${name} must be a valid ISO-8601 timestamp`)
   }
   const text = value.trim()
-  if (!/(Z|[+-]\d{2}:\d{2})$/i.test(text)) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/i.test(text)) {
     throw new ReviewContractError(`${name} must include a timezone`)
   }
-  const parsed = new Date(text.replace(/Z$/i, "+00:00"))
-  if (Number.isNaN(parsed.getTime())) {
+  const date = new Date(text)
+  const day = new Date(text.slice(0, 10))
+  if (isNaN(date.getTime()) || isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== text.slice(0, 10)) {
     throw new ReviewContractError(`${name} must be a valid ISO-8601 timestamp`)
   }
-  const fractionMatch = text.match(/\.(\d{1,9})(?:Z|[+-]\d{2}:\d{2})$/i)
-  const fraction = fractionMatch ? fractionMatch[1].slice(0, 6).padEnd(6, "0") : null
-  const iso = parsed.toISOString()
-  if (fraction !== null && fraction !== "000000") {
-    return iso.replace(/\.\d{3}Z$/, `.${fraction}Z`)
-  }
-  return iso.replace(".000Z", "Z")
+  const fraction = (text.match(/\.(\d+)/)?.[1] ?? "").padEnd(6, "0")
+  return date.toISOString().slice(0, 19) + (fraction === "000000" ? "Z" : `.${fraction}Z`)
+}
+
+// PostgreSQL retains microseconds. Compare normalized UTC values at fixed precision.
+function timeKey(utc: string): string {
+  return utc.includes(".") ? utc : utc.replace("Z", ".000000Z")
 }
 
 export function normalizeReview(raw: Record<string, unknown>): NormalizedReview {
   const rawExternalId = raw.external_id ?? raw.external_review_id
   const externalId = requiredString(rawExternalId, "external_id")
-  const channel = typeof raw.channel === "string" ? raw.channel.trim().toLowerCase() : raw.channel
-  if (channel !== "google" && channel !== "facebook") {
-    throw new ReviewContractError("channel must be google or facebook")
+  if (raw.channel !== "google" || raw.origin !== "synthetic" || raw.recommendation != null) {
+    throw new ReviewContractError("expected synthetic Google review")
   }
-  if (raw.origin !== "synthetic" && raw.origin !== "live") {
-    throw new ReviewContractError("origin must be synthetic or live")
+  const rating = raw.rating ?? null
+  if (rating !== null && (typeof rating !== "number" || !Number.isInteger(rating) || rating < 1 || rating > 5)) {
+    throw new ReviewContractError("rating must be an integer from 1 to 5")
   }
-  let text: string | null = null
-  if (raw.text !== null && raw.text !== undefined) {
-    if (typeof raw.text !== "string") throw new ReviewContractError("text must be a string or null")
-    text = raw.text.trim() || null
-  }
-  let rating: number | null = null
-  if (raw.rating !== null && raw.rating !== undefined) {
-    if (typeof raw.rating !== "boolean" && typeof raw.rating === "number" && Number.isInteger(raw.rating) && raw.rating >= 1 && raw.rating <= 5) {
-      rating = raw.rating
-    } else {
-      throw new ReviewContractError("rating must be an integer from 1 to 5")
-    }
-  }
-  let recommendation: Recommendation | null = null
-  if (raw.recommendation !== null && raw.recommendation !== undefined) {
-    const value = typeof raw.recommendation === "string" ? raw.recommendation.trim().toLowerCase() : raw.recommendation
-    if (value !== "positive" && value !== "negative") {
-      throw new ReviewContractError("recommendation must be positive or negative")
-    }
-    recommendation = value
-  }
-  if (channel === "google" && recommendation !== null) throw new ReviewContractError("google reviews do not use recommendation")
-  if (channel === "facebook" && rating !== null) throw new ReviewContractError("facebook reviews do not use rating")
   const receivedAt = normalizeTimestamp(raw.received_at, "received_at")
   if (receivedAt === null) throw new ReviewContractError("received_at is required")
   return {
     external_id: externalId,
     external_review_id: externalId,
-    channel,
-    origin: raw.origin,
-    text,
+    channel: "google",
+    origin: "synthetic",
+    text: optionalString(raw.text, "text"),
     rating,
-    recommendation,
+    recommendation: null,
     author_label: optionalString(raw.author_label, "author_label"),
     author_external_id: optionalString(raw.author_external_id, "author_external_id"),
     commerce_id: optionalString(raw.commerce_id, "commerce_id"),
@@ -146,31 +125,16 @@ export function normalizeReview(raw: Record<string, unknown>): NormalizedReview 
   }
 }
 
-function reviewVersion(review: NormalizedReview): [number, number, string, number, string] {
-  const published = review.published_at ? Date.parse(review.published_at) : -Infinity
-  return [Date.parse(review.received_at), published, review.text ?? "", review.rating ?? -1, review.recommendation ?? ""]
-}
-
 export function deduplicateReviews(reviews: Iterable<NormalizedReview>): NormalizedReview[] {
   const unique = new Map<string, NormalizedReview>()
   for (const review of reviews) {
-    const key = [review.channel, review.external_id, review.origin, review.commerce_id ?? ""].join("\u0000")
+    const key = JSON.stringify([review.commerce_id, review.channel, review.origin, review.external_id])
     const current = unique.get(key)
-    if (!current) {
-      unique.set(key, review)
-      continue
-    }
-    const a = reviewVersion(review)
-    const b = reviewVersion(current)
-    for (let i = 0; i < a.length; i++) {
-      if (a[i] !== b[i]) {
-        if (typeof a[i] === "number" && typeof b[i] === "number" && (a[i] as number) > (b[i] as number)) unique.set(key, review)
-        else if (typeof a[i] === "string" && typeof b[i] === "string" && (a[i] as string) > (b[i] as string)) unique.set(key, review)
-        break
-      }
-    }
+    if (!current || timeKey(review.received_at) > timeKey(current.received_at)) unique.set(key, review)
   }
-  return [...unique.values()].sort((a, b) => a.external_id.localeCompare(b.external_id))
+  return [...unique.values()].sort((a, b) =>
+    timeKey(a.received_at).localeCompare(timeKey(b.received_at)) || a.external_id.localeCompare(b.external_id)
+  )
 }
 
 export function fetch_new_reviews(
@@ -183,80 +147,52 @@ export function fetch_new_reviews(
   requiredString(connection.commerce_id, "commerce_id")
   requiredString(connection.external_account_id, "external_account_id")
 
+  if (connection.mode !== undefined && connection.mode !== "simulated") throw new ReviewContractError("invalid mode")
   const options: FetchOptions = typeof sinceCursorOrOptions === "string" || sinceCursorOrOptions === null
     ? { since_cursor: sinceCursorOrOptions, page_size: pageSizeArg, scenario: scenarioArg }
     : sinceCursorOrOptions
-  const scenario = typeof options.scenario === "string" ? options.scenario.trim().toLowerCase() : undefined
+  const scenario = options.scenario ?? "success"
+  if (scenario === "token_expired") throw new TokenExpiredError()
+  if (scenario === "rate_limited") throw new RateLimitedError()
   if (scenario === "invalid_token") throw new InvalidTokenError("simulated Google token is invalid")
   if (scenario === "insufficient_scope") throw new InsufficientScopeError("simulated Google scope is insufficient")
   if (scenario === "timeout") throw new ReviewFetchTimeoutError("simulated Google fetch timed out")
-  if (scenario !== undefined && scenario !== null && !["success"].includes(scenario)) {
-    throw new ReviewContractError("scenario is unknown")
-  }
+  if (scenario !== "success") throw new ReviewContractError("unknown scenario")
 
-  let sinceCursor = options.since_cursor ?? null
-  let cursorTime: number | null = null
-  let start = 0
-  if (sinceCursor && sinceCursor.startsWith("page:")) {
-    const rest = sinceCursor.slice(5)
-    const [startText, baseCursor] = rest.split(":", 2)
-    if (!startText || !/^\d+$/.test(startText)) throw new ReviewContractError("since_cursor is invalid")
-    start = Number(startText)
-    sinceCursor = baseCursor || null
-  }
-  if (sinceCursor !== null) {
-    const normalized = normalizeTimestamp(sinceCursor, "since_cursor")
-    if (normalized === null) throw new ReviewContractError("since_cursor is required")
-    cursorTime = Date.parse(normalized)
-  }
-
-  const cutoffText = connection.cutoff_at ?? connection.connection_cutoff ?? null
-  const cutoffTime = cutoffText === null ? null : Date.parse(normalizeTimestamp(cutoffText, "cutoff_at")!)
-  if (cutoffText !== null && Number.isNaN(cutoffTime)) throw new ReviewContractError("cutoff_at must be a valid ISO-8601 timestamp")
-
+  const connectedAt = normalizeTimestamp(connection.connected_at, "connected_at")
+  if (!connectedAt) throw new ReviewContractError("connected_at is required")
   const pageSize = options.page_size ?? null
-  if (pageSize !== null) {
-    if (typeof pageSize !== "number" || !Number.isInteger(pageSize) || pageSize < 1) {
-      throw new ReviewContractError("page_size must be a positive integer")
-    }
+  if (pageSize !== null && (!Number.isSafeInteger(pageSize) || pageSize < 1)) {
+    throw new ReviewContractError("page_size must be a positive integer")
   }
-
-  const normalizedReviews: NormalizedReview[] = []
-  for (const raw of GOOGLE_SYNTHETIC_CATALOG) {
-    const review = normalizeReview(raw)
-    if (review.origin !== "synthetic") throw new ReviewContractError("synthetic catalog cannot contain live origin")
-    if (review.commerce_id !== connection.commerce_id) throw new ReviewContractError("review commerce_id does not match the connection")
-    const receivedTime = Date.parse(review.received_at)
-    if (cursorTime !== null && receivedTime <= cursorTime) continue
-    if (cutoffTime !== null && receivedTime <= cutoffTime) continue
-    normalizedReviews.push(review)
-  }
-
-  const deduplicated = deduplicateReviews(normalizedReviews)
-  if (pageSize === null) {
-    const latest = deduplicated.length ? deduplicated.reduce((a, b) => Date.parse(a.received_at) >= Date.parse(b.received_at) ? a : b) : null
-    return { reviews: deduplicated, next_cursor: latest ? latest.received_at : sinceCursor }
-  }
-
-  const selected = deduplicated.slice(start, start + pageSize)
-  let nextCursor: string | null = null
-  if (start + pageSize < deduplicated.length) {
-    nextCursor = `page:${start + pageSize}${sinceCursor ? `:${sinceCursor}` : ""}`
-  } else if (deduplicated.length) {
-    const latest = deduplicated.reduce((a, b) => Date.parse(a.received_at) >= Date.parse(b.received_at) ? a : b)
-    nextCursor = latest.received_at
-  } else {
-    nextCursor = sinceCursor
-  }
-  return { reviews: selected, next_cursor: nextCursor }
+  const cursor = options.since_cursor ?? null
+  if (cursor !== null && typeof cursor !== "string") throw new ReviewContractError("invalid cursor")
+  // Opaque position by reception time and ID. Also accept an initial ISO watermark.
+  const position = cursor?.match(/^google:(google-sim-\d+):(.+)$/)
+  const since = normalizeTimestamp(position?.[2] ?? cursor, "since_cursor")
+  const candidates = GOOGLE_SYNTHETIC_CATALOG.map(normalizeReview).filter((review) => {
+    if (review.commerce_id !== connection.commerce_id) throw new ReviewContractError("commerce mismatch")
+    if (timeKey(review.published_at ?? review.received_at) <= timeKey(connectedAt)) return false
+    if (!since) return true
+    const order = timeKey(review.received_at).localeCompare(timeKey(since))
+    return order > 0 || (order === 0 && !!position && review.external_id.localeCompare(position[1]) > 0)
+  })
+  const reviews = deduplicateReviews(candidates).slice(0, pageSize ?? undefined)
+  const last = reviews.at(-1)
+  return { reviews, next_cursor: last ? `google:${last.external_id}:${last.received_at}` : cursor }
 }
 
+const simulated = { origin: "synthetic", mode: "simulated" }
+
 function errorResponse(error: unknown): Response {
-  if (error instanceof InvalidTokenError) return Response.json({ error: "invalid_token", name: error.name }, { status: 401 })
-  if (error instanceof InsufficientScopeError) return Response.json({ error: "insufficient_scope", name: error.name }, { status: 403 })
-  if (error instanceof ReviewFetchTimeoutError) return Response.json({ error: "review_fetch_timeout", name: error.name }, { status: 504 })
-  if (error instanceof ReviewContractError) return Response.json({ error: "review_contract_error", message: error.message }, { status: 400 })
-  return Response.json({ error: "internal_error" }, { status: 500 })
+  const failure = (code: string, status: number) => Response.json({ ...simulated, error_code: code, synchronized: false }, { status })
+  if (error instanceof InvalidTokenError) return failure("invalid_token", 401)
+  if (error instanceof TokenExpiredError) return failure("token_expired", 401)
+  if (error instanceof InsufficientScopeError) return failure("insufficient_scope", 403)
+  if (error instanceof RateLimitedError) return failure("rate_limited", 429)
+  if (error instanceof ReviewFetchTimeoutError) return failure("timeout", 504)
+  if (error instanceof ReviewContractError || error instanceof SyntaxError) return failure("invalid_request", 400)
+  return failure("internal_error", 500)
 }
 
 export default {
@@ -265,18 +201,21 @@ export default {
       return new Response(null, { status: 405, headers: { Allow: "GET, POST" } })
     }
     try {
-      let connection: ReviewConnection
+      let connection: ReviewConnection | undefined
       let options: FetchOptions = {}
       if (request.method === "POST") {
         const body = await request.json() as { connection?: ReviewConnection } & FetchOptions
-        connection = body.connection!
+        connection = body?.connection
         options = body
       } else {
         const url = new URL(request.url)
+        const mode = url.searchParams.get("mode") ?? "simulated"
+        if (mode !== "simulated") throw new ReviewContractError("invalid mode")
         connection = {
           commerce_id: url.searchParams.get("commerce_id") ?? "",
           external_account_id: url.searchParams.get("external_account_id") ?? "",
-          cutoff_at: url.searchParams.get("cutoff_at"),
+          connected_at: url.searchParams.get("connected_at") ?? "",
+          mode,
         }
         options = {
           since_cursor: url.searchParams.get("since_cursor"),
@@ -285,7 +224,7 @@ export default {
         }
       }
       if (!connection) throw new ReviewContractError("connection is required")
-      return Response.json(fetch_new_reviews(connection, options))
+      return Response.json({ ...simulated, ...fetch_new_reviews(connection, options), synchronized: true })
     } catch (error) {
       return errorResponse(error)
     }

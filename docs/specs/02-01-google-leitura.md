@@ -22,39 +22,37 @@ Publicação entra em 02-02.
 
 ## Como será construída
 
-- **Abordagem e interface:** Adaptador isolado e marco da conexão persistido; oferece fetch_new_reviews.
+- **Abordagem e interface:** O adaptador isolado recebe o marco da conexão em `connected_at` e oferece `fetch_new_reviews`.
 - **Risco:** Perfil sem verificação/permissão impede prova externa; registrar limite sem declarar sincronização real.
 
 ## Onde no código
 
-backend/app/adapters/, backend/app/domain/, tests/ (áreas planejadas).
+`supabase/functions/google-reviews/index.ts` e `index_test.ts`.
 
 ## Origem
 
-FR-05, UC-02, D-008.
+FR-05, UC-02, D-008, D-010.
 
 ## Resultado da entrega
 
-Criada uma Edge Function Supabase TypeScript atrás de `fetch_new_reviews`, com
-catálogo sintético Google, normalização, IDs externos estáveis, origem sintética
-explícita, corte temporal, cursor, paginação e deduplicação. Token inválido,
-escopo insuficiente e timeout são falhas tipadas e a rota HTTP não recebe nem
-exibe credenciais. Esta entrega não integra ou publica em conta externa real.
+A função TypeScript lê o catálogo de `commerce-synthetic-001` em modo `simulated`.
+A conexão exige `commerce_id`, `external_account_id` e `connected_at`. A leitura
+considera publicações estritamente posteriores à conexão e usa `received_at`
+quando a publicação não tem data. O cursor combina recepção UTC e ID externo
+para distinguir empates. Cada avaliação contém `origin: "synthetic"`.
 
-T-007 tem cobertura local definida para normalização, deduplicação, cursor,
-corte temporal e os cenários de token inválido, escopo insuficiente e timeout;
-o código não faz chamadas de rede nem cria registros externos. Limites: não
-houve deploy, troca de token real ou validação de autorização do Google.
+Em falhas, a resposta HTTP traz `synchronized: false` e um `error_code` curto.
+O catálogo é fixo (janeiro a junho de 2026). Marcos posteriores retornam lista vazia.
+A leitura local não grava o cursor nem atualiza a conexão. A RPC de consulta
+da tela é uma entrega SQL compartilhada. Persistência, prévia hospedada e
+autorização real do Google não foram verificadas.
 
 ## Como testar
 
 ```bash
-npx -y deno@2.9.9 check supabase/functions/google-reviews/index.ts
-npx -y deno@2.9.9 test --allow-none supabase/functions/google-reviews/index_test.ts
+deno check supabase/functions/google-reviews/index.ts
+deno test supabase/functions/google-reviews/index_test.ts
 git diff --check origin/main...HEAD
 ```
 
-Resultado observado: `git diff --check origin/main...HEAD` passou. Os gates Deno
-não puderam ser iniciados neste ambiente porque o executor bloqueou `npx` e
-downloads externos sem sessão interativa; não há resultado local de testes
-Deno nesta validação. A integração externa real não foi verificada.
+Em 16/12/2026, Deno 2.9.9 aprovou a checagem de tipos e os 12 testes locais.

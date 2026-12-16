@@ -1,0 +1,3 @@
+# 02-01 · Leitura Google simulada (#4)
+
+Em 16/12/2026, o adaptador passou a usar o marco `connected_at` e cursor com microssegundos e desempate por ID. Falhas simuladas retornam códigos curtos. T-007 passou localmente com 12 testes Deno. A persistência de sincronização e a execução hospedada seguem sem comprovação.
