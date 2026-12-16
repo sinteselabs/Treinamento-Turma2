@@ -1,6 +1,6 @@
 # IA, mascaramento e guardrails
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** pesquisa 04-01 (`docs/research.md`) · **Issue:** [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14)
+**Fase:** 4 · IA e operação · **Situação:** em andamento · **Precisa de:** pesquisa 04-01 (`docs/research.md`) · **Issue:** [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14)
 
 ## O que faz
 
@@ -14,9 +14,9 @@ Não chama API externa de publicação; isso é 04-02.
 
 ## Concluída quando
 
-- [ ] Nome/ID do autor nunca vão ao modelo.
-- [ ] Exemplos normais passam no tom; saídas inadequadas, vazias ou maliciosas são bloqueadas.
-- [ ] Modelo alternativo é tentado dentro do limite e da cota.
+- [x] Nome/ID do autor nunca vão ao modelo (unidade, payload inspecionado).
+- [ ] Exemplos normais passam no tom; saídas inadequadas, vazias ou maliciosas são bloqueadas. Bloqueios comprovados em unidade; tom e respostas reais dependem de `reply_eval.ts` com chave.
+- [x] Modelo alternativo é tentado dentro do limite e da cota (unidade, fetch falso).
 
 ## Testes
 
@@ -38,8 +38,16 @@ FR-06, FR-14, FR-15, AI-01, D-004, D-005 (histórico), D-010.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+- **Mudanças:** `supabase/functions/_shared/ai/reply.ts` exporta `generateReply(review, tone, config)`. Ele mascara e-mail, URL, CNPJ, CPF, telefone, cartão, endereço, nome e ID do autor; bloqueia (`blocked`/`pii_unmasked`) se sobrar sequência de 7 ou mais dígitos; envia ao Workers AI só texto mascarado, nota ou recomendação, canal e tom, com a avaliação entre `<avaliacao>` e `</avaliacao>`; tenta cada modelo configurado uma vez (o fallback é a retentativa); valida a saída (vazia, longa, formato, recusa, vazamento de prompt, promessa de desconto ou compensação, marcador, ofensa e dados pessoais).
+- **Estados:** o resultado usa os nomes de `reply_status` do esquema: `ready` (com texto e modelo), `temporary_failure` (falha, timeout, cota 429 ou nenhuma saída aprovada) e `blocked` (mascaramento não confiável, tom inválido ou filtro de conteúdo 400). Cada tentativa registra só modelo e código de motivo, nunca texto.
+- **Pressupostos:** 429 do Workers AI esgota a cota diária compartilhada, então o fallback não é tentado. O tom é texto livre de até 30 letras; a lista de tons ainda não foi definida no produto. Os modelos vêm de `AI_MODEL_PRIMARY` e `AI_MODEL_FALLBACK`; a recomendação de `docs/research.md` segue pendente de escolha da equipe.
+- **Limites:** mascaramento e travas são por expressões regulares e listas de palavras (marcados `ponytail:` no código); dados sensíveis sem padrão, como saúde, e ofensas fora da lista passam. A troca por modelo de moderação (ex.: Llama Guard no Workers AI) fica para quando os exemplos reais de Erick mostrarem falhas. Ligação com avaliações persistidas e publicação ficam em 04-02.
+- **Revisão:** conferir as listas de bloqueio em `BLOCKED` e o prompt do sistema em `SYSTEM_PROMPT`.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+Em `supabase/functions/`:
+
+- `deno test _shared/ai/reply_test.ts` → 11 testes passaram em Deno 2.9.9 (2026-12-16), cobrindo T-004, T-008 e T-023 com fetch falso. O CI já roda todo `*_test.ts`.
+- `deno lint _shared/ai/` e `deno check _shared/ai/reply_eval.ts` → sem erros.
+- **Não verificado:** `deno run --allow-net --allow-env --env-file=.env _shared/ai/reply_eval.ts`, que roda os exemplos de AI-01 no Workers AI real. Exige `CF_ACCOUNT_ID`, `CF_AI_TOKEN` (Workers AI: Read), `AI_MODEL_PRIMARY` e `AI_MODEL_FALLBACK` em `supabase/functions/.env`, ignorado pelo Git.
