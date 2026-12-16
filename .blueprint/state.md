@@ -8,8 +8,8 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-12-03T11:38:36Z
-updated_by: Antigravity
+updated: 2026-12-14T19:03:20Z
+updated_by: Codex
 ---
 
 # Project state
@@ -37,8 +37,10 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - Documento de descoberta indica que Erick manterá o produto após a entrega.
 - Não há prazo fechado para a primeira entrega.
 - Gastar o mínimo possível para operar o site e eventual IA; nenhum teto mensal foi fixado.
+- Não reduzir a segurança de senhas para caber no limite de CPU do plano gratuito.
+- A pessoa escolheu substituir o backend Python/FastAPI e o D1 pelo conjunto Supabase Auth/PostgreSQL/Edge Functions/Cron/Queues, mantendo o site React/TypeScript em Cloudflare Pages (D-010).
 - A primeira versão deve reunir avaliações reais de Google e Facebook e gerar sugestões de resposta com IA.
-- A primeira entrega exige publicação automática real de respostas no Google e no Facebook (D-001).
+- Erick autorizou substituir a prova externa da primeira entrega por demonstração automática com avaliações sintéticas nos dois canais (D-008); publicações simuladas devem ser identificadas.
 - A equipe quer gerar e publicar respostas automaticamente, sem revisão prévia, com travas antes do envio.
 - Quem tem permissão de publicar envia diretamente; o dono pode editar e apagar respostas e delegar essas permissões.
 - O dono escolhe na configuração inicial quais avaliações entram na publicação automática e pode delegar esse controle.
@@ -46,7 +48,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - As telas previstas incluem login, avaliações e respostas, equipe e permissões, conexão com Google e Facebook, configuração da automação e onboarding.
 - A interface deve usar o design system da Síntese Labs anexado em docs/design-system/; uma logo própria de Mesa10 ainda precisa ser criada.
 - Respostas automáticas terão validações e travas antes do envio, com tentativas limitadas e alternativa de modelo quando necessário; se nenhuma resposta passar, a avaliação fica pendente sem publicação (dedução comunicada, sujeita a correção).
-- A pessoa condicionou a primeira entrega à publicação automática real nos dois canais; aceita criar contas verificadas e usar mocks durante o desenvolvimento.
+- Sem empresa piloto ou Perfil da Empresa elegível, Erick aceitou avaliações sintéticas na primeira entrega (D-008); a integração real segue como trabalho futuro não comprovado.
 - A equipe usa Python no backend e React com TypeScript no frontend.
 - A pessoa escolheu FastAPI para o backend. React com TypeScript permanece no frontend; Vite é a ferramenta simples de build deduzida, reversível antes da implementação.
 - O início será um piloto sem volume conhecido de comércios ou avaliações; a arquitetura deve permitir expansão para todo o Brasil.
@@ -221,8 +223,8 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 
 ### plan · Ordem das entregas
 
-- A pessoa aprovou a sequência: base mínima implantada e testada na Cloudflare; prova real de publicação em Google e Facebook; telas e fluxo completo do piloto; segurança e resistência a falhas; primeira entrega após demonstrar todos os critérios.
-- A prova dos canais deve vir logo após a base mínima, antes de construir todas as telas, porque D-001 depende da publicação real nos dois.
+- A sequência vigente é: base mínima; contratos e simuladores dos dois canais; telas e fluxo completo; segurança e resistência a falhas; entrega com simulação identificada (D-008/D-009).
+- As integrações externas exigem credenciais, permissões e prova futura; o simulador não comprova publicação nas plataformas.
 
 ### plan · Testes e liberação
 
@@ -241,21 +243,25 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 
 - `docs/plan.md` reúne cinco fases e 18 tarefas, com uma spec por tarefa em `docs/specs/` e dependências explícitas.
 - `docs/test-plan.md` liga T-001 a T-023 às tarefas responsáveis; testes automáticos são condição para integrar e publicar mudanças.
-- As fases 1 e 2 entregam base executável e prova real dos dois canais antes do produto completo. A primeira entrega continua condicionada a D-001.
+- As fases 1 e 2 entregam base executável e prova dos contratos com dados sintéticos antes do produto completo. D-008 substitui D-001 no aceite da primeira entrega.
 
 ## Decisions
 
 - D-001 · Publicação automática real nos dois canais para a primeira entrega · decided
-- D-002 · FastAPI no backend com React e TypeScript no frontend · decided
-- D-003 · Hospedagem do piloto na Cloudflare · decided
+- D-002 · FastAPI no backend com React e TypeScript no frontend · replaced
+- D-003 · Hospedagem do piloto na Cloudflare · replaced
 - D-004 · Retenção e envio reduzido de dados à IA · decided
-- D-005 · Piloto gratuito na Cloudflare com caminho de expansão · decided
+- D-005 · Piloto gratuito na Cloudflare com caminho de expansão · replaced
 - D-006 · Identificadores técnicos em inglês com interface e documentação em português · decided
 - D-007 · Remoção de endpoints HTTP de escrita de smoke após comprovação · decided
+- D-008 · Aceite com avaliações sintéticas nos dois canais; substitui D-001 · decided
+- D-009 · Adaptador Meta substituível e modo sintético · decided
+- D-010 · Pages com Supabase para autenticação, dados e execução · decided
 
 ## Open points
 
-- Google documenta leitura, publicação, edição e exclusão de respostas para perfis verificados; Meta documenta leitura de recomendações, mas publicação de respostas a elas ainda não foi confirmada. A primeira entrega espera comprovar o envio real nos dois canais.
+- Google exige perfil verificado e ativo há mais de 60 dias para solicitar acesso à API; não há empresa piloto. A leitura e publicação externas em ambos os canais ficam para validação futura.
+- A referência Meta de `Recommendation` indica descontinuação em v22.0+, e não há rota de resposta comprovada. Permissões, revisão e eventual custo Meta ainda precisam de apuração; nenhuma despesa foi autorizada.
 - Não há prazo fechado nem teto de custo; responsável pela aprovação e critérios finais dependem de acordo com Erick.
 - Definir base legal, papéis de controlador e operador, aviso de privacidade e eventual transferência internacional antes da implementação.
 - Permissões iniciais de gerente e funcionário antes da concessão pelo dono ainda não foram definidas; a especificação pode usar ausência de acesso como padrão, se necessário.
@@ -265,8 +271,13 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - A logo própria de Mesa10 precisa ser criada; o uso do design system deve ser conferido com a meta de acessibilidade das telas.
 - Regras concretas de resposta inadequada, limites de tentativas e comportamento final após esgotamento serão refinados no desenho técnico e nos testes.
 - D1 Free e Workers AI foram escolhidos para o piloto; a compatibilidade e o uso real de FastAPI em Workers Free precisam ser medidos. A contratação de plano pago, distribuição do D1 ou mudança de banco exigem decisão futura.
+- D-010 substitui esse plano para a próxima arquitetura. A prévia Cloudflare existente permanece até migração e validação. Supabase Free pode pausar e seu e-mail integrado é limitado; não há garantia de automação contínua gratuita nem autorização de plano pago.
+- A tarefa 01-08 introduziu migrações PostgreSQL e RLS de leitura, testadas em banco local descartável. Auth real, funções de escrita, dados da prévia e deploy Supabase seguem pendentes.
+- O job PostgreSQL de 01-08 passou no GitHub (PR #53). A função atômica de cadastro inicial de 03-01 passou em PostgreSQL local e sua interface passou nas checagens de frontend; o fluxo ainda não foi ligado a um projeto Supabase.
+- A tarefa 01-09 iniciou Edge Functions TypeScript com rota de saúde; a checagem Deno local passou. Não há projeto Supabase de prévia para validar deploy ou desempenho.
+- O roteiro `docs/playbooks/supabase-preview.md` prepara configuração e validação futura sem criar projeto remoto. O workflow de prévia passa URL e chave publicável do GitHub Environment para o build do Pages quando forem configuradas.
 - A verificação automática `blueprint check` não retornou no ambiente desta sessão; a estrutura foi conferida por leitura e o CLI deve ser executado quando disponível.
 
 ## Next question
 
-Iniciar a tarefa 01-01 (base local da API FastAPI) quando a pessoa pedir desenvolvimento. A preparação do repositório está concluída; a verificação estrutural está registrada no diário.
+Revisar a pilha de PRs e testar Auth, cadastro e função de saúde em projeto Supabase de prévia quando disponível, sem substituir a prévia Cloudflare antes da validação.

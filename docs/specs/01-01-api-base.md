@@ -1,6 +1,6 @@
 # Base local da API FastAPI
 
-**Fase:** 1 · Base · **Situação:** em revisão · **Precisa de:** nada · **Issue:** [#1](https://github.com/sinteselabs/Treinamento-Turma2/issues/1)
+**Fase:** 1 · Base · **Situação:** em revisão · **Precisa de:** nada · **Issue:** [#1](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/1)
 
 ## O que faz
 

@@ -2,9 +2,11 @@
 
 > **Em resumo:** Calderón e Lucas cuidam da geração e validação de respostas, das tarefas assíncronas, dos dados na Cloudflare e dos deploys. Consomem os contratos da aplicação web definidos com Pedro e Sofia.
 
+**Transição D-010:** os passos Cloudflare abaixo são da prévia histórica. O alvo usa PostgreSQL, Supabase Queues/Cron e Edge Functions; Pages permanece. Preparação e prova do novo ambiente estão no [roteiro Supabase](supabase-preview.md). Não remover a prévia anterior antes da validação e do plano de retorno.
+
 ## Responsabilidades
 
-- Configurar Pages, Python Workers, D1, Queues, Cron, ambientes, CI e deploys dentro da franquia gratuita aprovada.
+- Configurar Pages e a base Supabase, incluindo PostgreSQL, Queues, Cron, Edge Functions, ambientes, CI e deploys; manter a prévia Python/D1/Cloudflare até a substituição comprovada.
 - Implementar mascaramento de dados, geração com Workers AI, guardrails, tentativas e fallback de modelo.
 - Persistir tarefas, reconciliar resultados incertos e impedir publicação duplicada.
 - Medir cotas, CPU, latência e falhas; evidenciar limites que impedirem a operação automática.
@@ -15,7 +17,7 @@
 |---|---|
 | 01-03 · Base Cloudflare e pipeline | `docs/specs/01-03-cloudflare-base.md` |
 | 01-07 · Segredos locais e callbacks OAuth | `docs/specs/01-07-segredos-oauth.md` |
-| 02-04 · Apoio à prova Facebook | `docs/specs/02-04-facebook-publicacao.md` |
+| 02-04 · Apoio ao contrato Meta | `docs/specs/02-04-facebook-publicacao.md` |
 | 04-01 · IA e guardrails | `docs/specs/04-01-ia-guardrails.md` |
 | 04-02 · Automação e reconciliação | `docs/specs/04-02-automacao.md` |
 | 04-03 · Apoio aos dados e exclusão | `docs/specs/04-03-retencao-exclusao.md` |

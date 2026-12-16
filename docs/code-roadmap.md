@@ -1,6 +1,6 @@
 # Mapa do código
 
-> **Em resumo:** a arquitetura organiza `frontend/` para o site, `backend/` para a API e processamento, e `tests/` para verificações. Cada área passa de planejada a existente na tarefa que a cria.
+> **Em resumo:** D-010 inicia o alvo Supabase em `supabase/`; `backend/` e `tests/` preservam a prévia Cloudflare até a transição. O site permanece em `frontend/`.
 
 ## Como usar
 
@@ -11,14 +11,19 @@ Encontre a área citada na spec, leia apenas seus caminhos e os documentos neces
 | Área | Caminho | Conteúdo | Ler quando |
 |---|---|---|---|
 | Plano e specs | `docs/plan.md`, `docs/specs/` | Sequência, dependências e critérios por tarefa | Iniciar ou encerrar uma tarefa |
+| Roteiro da prévia Supabase | `docs/playbooks/supabase-preview.md` | Configuração de projeto isolado, Auth, migrações, frontend, função e verificação | Preparar ou validar a prévia D-010. |
 | Arquitetura e dados | `docs/architecture.md`, `docs/data-model.md`, `docs/data-classification.md` | Contratos, dados e limites de privacidade | Alterar API, persistência ou IA |
 | Testes planejados | `docs/test-plan.md` | Evidências exigidas para cada requisito de qualidade e falha | Implementar ou validar comportamento |
+| Esquema PostgreSQL e RLS | `supabase/migrations/` | Sete entidades portadas de D1, políticas de leitura e função de cadastro atômico do comércio; nenhuma escrita direta nas tabelas pelo navegador | Alterar persistência ou autorização. Validar com `supabase/tests/run-local.ps1`. |
+| Supabase Edge Functions | `supabase/functions/`, `supabase/config.toml` | Função pública de saúde em TypeScript; funções futuras exigirão autenticação e autorização próprias | Alterar API ou configuração Supabase. Validar com Deno e CI; deploy remoto fica para prévia isolada. |
+| Testes PostgreSQL | `supabase/tests/` | Inicialização local descartável e testes de dois comércios, permissões, revogação e cadastro inicial | Alterar migrações ou RLS. Requer PostgreSQL 17+ CLI no PATH. |
 | Referência visual | `docs/design-system/`, `docs/design.md` | Design system e direção da interface | Criar componentes e telas |
-| API HTTP | `backend/app/main.py` | FastAPI, rota de saúde, OpenAPI e entrypoint Python Worker (`Default`) | Alterar o app ou o contrato HTTP. Teste com `uv run --locked pytest` em `backend/`. |
+| API HTTP e migração D1 legada | `backend/app/main.py`, `backend/migrations/0001_init.sql` | FastAPI, rota de saúde, OpenAPI, entrypoint Python Worker (`Default`) e esquema D1 preservado durante transição D-010 | Alterar o app legado ou comparar paridade de dados. Teste com `uv run --locked pytest` em `backend/`. |
 | Adaptadores Cloudflare | `backend/app/adapters/cloudflare.py` | Smoke checks de D1, produtor/consumidor de Queue e handler de Cron | Alterar integração com bindings Cloudflare. Teste com `uv run --locked pytest` em `backend/`. |
-| Testes da API e adaptadores | `tests/test_api_base.py`, `tests/test_worker_adapters.py` | Saúde, OpenAPI, rota inexistente, D1 (`0001_init.sql`), Queue e Cron | Alterar a base HTTP ou adaptadores Cloudflare |
+| Testes da API e adaptadores | `tests/test_api_base.py`, `tests/test_worker_adapters.py` | Saúde, OpenAPI, rota inexistente, D1 (`backend/migrations/0001_init.sql`), Queue e Cron | Alterar a base HTTP ou adaptadores Cloudflare |
 | Site web | `frontend/` | React/TypeScript, Vite, tela inicial em pt-BR e tokens do design system | Alterar a interface. Teste com `npm run test` em `frontend/`. |
-| CI da aplicação | `.github/workflows/ci.yml` | Checagens obrigatórias de backend (`uv lock`, `pytest`) e frontend (`test`, `typecheck`, `lint`, `build`) | Alterar comandos ou passos de CI em PR |
+| Cliente Auth web e onboarding | `frontend/src/supabase.ts`, `frontend/src/AuthPanel.tsx`, `frontend/src/CommercePanel.tsx`, `frontend/.env.example` | Cliente com chave publicável, login/cadastro/Google/recuperação, lista de comércios sob RLS e cadastro inicial por RPC | Alterar autenticação ou onboarding. Validar `typecheck`, `lint`, `test` e `build` em `frontend/`. |
+| CI da aplicação e documental | `.github/workflows/ci.yml`, `.github/workflows/blueprint-check.yml` | Backend legado, frontend, PostgreSQL 17/RLS descartável, check Deno de Edge Functions e checagem Blueprint informativa em PR | Alterar comandos ou passos de CI em PR |
 | Deploy de prévia | `.github/workflows/deploy-preview.yml`, `frontend/wrangler.jsonc` | Publicação automática/manual da prévia Cloudflare Free (Pages/Static Assets + Worker `--env preview`) | Alterar deploy ou bindings de prévia |
 | Configuração Cloudflare | `backend/wrangler.jsonc`, `backend/.env.example` | Bindings e observabilidade; arquivos locais de segredos são ignorados por `.gitignore` | 01-06 ou 01-07. Validar com `wrangler deploy --dry-run` em `backend/`. |
 | Domínio de avaliações | `backend/app/domain/review_contract.py` | Contrato normalizado, origem, autor opcional, comércio e cursor para avaliações | Alterar contratos de leitura ou dados de autor; testar com `python3 -m pytest ../tests/test_synthetic_reviews.py` em `backend/` |
@@ -34,10 +39,10 @@ Os contratos entre `backend/app/api/`, `backend/app/domain/` e `backend/app/adap
 
 ## Como o código será escrito
 
-- **Stack:** Python/FastAPI e React/TypeScript, por D-002; configuração concreta nas tarefas 01-01 e 01-02.
-- **Formato, lint e testes:** ferramentas e comandos previstos em `docs/plan.md`; 01-04 cria CI documental informativo e 01-03 configura as checagens obrigatórias da aplicação após 01-01 e 01-02.
+- **Stack:** React/TypeScript (Cloudflare Pages) com Supabase Auth, PostgreSQL + RLS, Edge Functions em TypeScript, Cron e Queues (`pgmq`), mantendo IA por adaptador HTTP, conforme D-010 (`backend/` preserva a prévia Cloudflare legada até a virada).
+- **Formato, lint e testes:** comandos em `AGENTS.md` e `docs/plan.md`; 01-04 mantém CI documental informativo e `.github/workflows/ci.yml` valida frontend, PostgreSQL/RLS, Edge Functions e backend legado.
 - **Erros:** preservar o estado real de publicação e expor falhas recuperáveis, conforme `docs/architecture.md`.
-- **Migrações:** a migração inicial versionada pertence a 01-05; 01-03 integra e verifica sua aplicação na prévia. Não há ferramenta de migração configurada ainda.
+- **Migrações:** migrações SQL incrementais em `supabase/migrations/` (validadas em banco PostgreSQL descartável no CI e por `supabase/tests/run-local.ps1`).
 - **Branches e revisão:** branch por mudança, revisão cruzada e testes verdes antes da integração, conforme `docs/plan.md`; não há padrão de nome de commit fixado.
 
 ## Não ler por padrão
@@ -53,6 +58,5 @@ Um commit que cria, move, renomeia ou exclui uma área importante atualiza este 
 
 | Área | Caminho | O que haverá ali | Tarefa |
 |---|---|---|---|
-| Migrações | `backend/migrations/0001_init.sql` | Esquema inicial versionado do D1 | 01-05 · Migração inicial D1 |
-| CI documental | `.github/workflows/blueprint-check.yml` | Checagem Blueprint inicialmente informativa | 01-04 · CI documental |
+| Funções compartilhadas Supabase | `supabase/functions/_shared/` | Helpers de CORS, validação e adaptadores HTTP de servidor | 02-01..02-06, 04-01, 04-02 |
 <!-- /blueprint:planned -->

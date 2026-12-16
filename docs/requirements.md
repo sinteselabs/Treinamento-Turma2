@@ -2,7 +2,9 @@
 
 **Projeto:** Mesa10 · **Versão:** 0.1 · **Data:** 2026-11-20
 
-> **Em resumo:** A primeira entrega exige avaliações reais de Google e Facebook, respostas geradas por IA e publicação automática comprovada nos dois canais (D-001). O dono controla permissões e pode editar e apagar respostas. Não há prazo fechado; a operação deve custar o mínimo possível.
+> **Em resumo:** A primeira entrega demonstra avaliações sintéticas de Google e Facebook e respostas automáticas nos simuladores, com origem explicitamente identificada (D-008/D-009). A integração externa real não está comprovada. O dono controla permissões; não há prazo fechado e o custo deve ser mínimo.
+
+> **Vigência:** D-008 substitui o critério externo de D-001 nas linhas históricas abaixo. FR-09 é validado no modo sintético nesta entrega; publicação nas plataformas exige nova prova.
 
 ## O que é o sistema
 
@@ -16,11 +18,11 @@ Site para pequenos e médios comércios acompanharem avaliações e prepararem r
 | FR-02 | Uma conta vinculada a um comércio não consegue consultar ou alterar avaliações, respostas, usuários ou configurações de outro comércio. | Primeira versão | Descoberta: isolamento multi-tenant |
 | FR-03 | O dono convida gerentes e funcionários e concede ou retira, separadamente, as permissões de ver avaliações, escrever respostas, publicar respostas, editar respostas, apagar respostas e configurar a publicação automática. | Primeira versão | Pessoa, nesta entrevista |
 | FR-04 | Gerentes e funcionários sem uma permissão não conseguem executar a ação correspondente, mesmo ao tentar acessar diretamente a função do servidor. | Primeira versão | Deduzido de FR-03 e da descoberta |
-| FR-05 | Um usuário com acesso a avaliações vê no site avaliações reais e novas do seu comércio, recebidas de Google e Facebook após a conexão, com a plataforma de origem identificada. | Primeira versão | Pessoa, nesta entrevista |
+| FR-05 | Um usuário com acesso a avaliações vê no site avaliações novas com a plataforma de origem identificada. Na primeira entrega, os dados são sintéticos e marcados como simulados; avaliações reais dependem de conexão futura. | Primeira versão conforme D-008 | Pessoa, nesta entrevista; D-008 |
 | FR-06 | Um usuário autorizado a escrever solicita uma sugestão de resposta à IA para uma avaliação e escolhe o tom da sugestão. | Primeira versão | Pessoa e descoberta |
 | FR-07 | Um usuário autorizado a escrever pode editar uma resposta antes de enviá-la manualmente. A revisão humana não é obrigatória no fluxo automático. | Primeira versão | Pessoa, nesta entrevista |
 | FR-08 | Quando a plataforma de origem permitir integração de publicação, um usuário autorizado pode publicar a resposta pelo site, sem aprovação adicional do dono, e ver o resultado da tentativa. | Desejável na primeira versão | Pessoa, nesta entrevista; viabilidade pendente |
-| FR-09 | Com a automação habilitada e uma avaliação selecionada, o sistema gera e publica resposta com IA sem revisão humana prévia e confirma o resultado em Google e Facebook. | Condição da primeira entrega | Pessoa, nesta entrevista; D-001; viabilidade Meta pendente |
+| FR-09 | Com a automação habilitada e uma avaliação selecionada, o sistema gera resposta com IA sem revisão humana prévia e confirma o resultado no adaptador do canal. Na primeira entrega, a publicação é simulada e identificada; a publicação externa depende de prova futura. | Condição da primeira entrega conforme D-008 | Pessoa, nesta entrevista; D-008/D-009 |
 | FR-10 | O dono pode editar e apagar respostas, e conceder separadamente essas permissões a gerentes e funcionários; mudanças na plataforma de origem dependem de integração disponível. | Primeira versão no site; efeito externo pendente | Pessoa, nesta entrevista |
 | FR-11 | Na configuração inicial, o dono seleciona quais avaliações entram na publicação automática; pode delegar a configuração a outra pessoa da equipe. | Desejável na primeira versão | Pessoa, nesta entrevista; critérios de seleção pendentes |
 | FR-12 | O dono cadastra gerentes e funcionários diretamente no site, sem importar planilha ou sistema anterior. | Primeira versão | Pessoa, nesta entrevista |
@@ -56,7 +58,7 @@ Os alvos abaixo são deduções iniciais para permitir testes; podem ser corrigi
 - Gastar o mínimo possível para hospedar o site e usar IA; não foi fixado teto mensal.
 - A pessoa escolheu Cloudflare para o piloto (D-003) e aprovou o conjunto de planos gratuitos com caminho de expansão (D-005). Contratar um plano pago exige decisão futura; o custo de domínio e e-mail ainda não foi estimado.
 - A descoberta aceita hospedagem nos EUA e indica que Erick manterá o produto após a entrega; confirmar com ele os contratos e o tratamento internacional de dados antes de operar com clientes reais.
-- Acesso técnico a Google e Facebook e limites das APIs ainda precisam de validação com contas reais; a publicação automática nos dois canais é condição da primeira entrega (D-001).
+- Acesso técnico a Google e Facebook e limites das APIs ainda precisam de validação com contas reais; a primeira entrega demonstra o fluxo sintético nos dois canais (D-008/D-009).
 
 ## Fora da primeira versão
 
@@ -67,7 +69,7 @@ Os alvos abaixo são deduções iniciais para permitir testes; podem ser corrigi
 
 ## Como saberemos que funcionou
 
-Na proposta da equipe, dois comércios conseguem entrar sem enxergar dados um do outro; o dono concede e retira cada permissão; avaliações reais de Google e Facebook aparecem com sua origem; a IA gera respostas em tom escolhido. A primeira entrega exige publicação automática real nos dois canais, sem revisão humana prévia (D-001). Um usuário autorizado também pode publicar diretamente; o dono pode editar e apagar respostas e delegar essas ações. A aceitação final dos demais critérios ainda depende de Erick.
+Na proposta da equipe, dois comércios conseguem entrar sem enxergar dados um do outro; o dono concede e retira cada permissão; avaliações sintéticas de Google e Facebook aparecem com origem e modo identificados; a IA gera respostas em tom escolhido. A primeira entrega exige o fluxo automático nos dois simuladores, sem revisão humana prévia (D-008/D-009). Um usuário autorizado também pode responder diretamente pelo adaptador; o dono pode editar e apagar respostas simuladas e delegar essas ações. A aceitação final dos demais critérios ainda depende de Erick.
 
 ## Pontos em aberto
 
