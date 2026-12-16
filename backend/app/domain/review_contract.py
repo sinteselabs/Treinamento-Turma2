@@ -32,6 +32,34 @@ class ReviewConflictError(ReviewContractError):
     pass
 
 
+class ReplyPublishError(ReviewContractError):
+    pass
+
+
+class ReplyPublishTimeoutError(ReplyPublishError):
+    pass
+
+
+class ReplyPublishExpiredAuthorizationError(ReplyPublishError):
+    pass
+
+
+class ReplyPublishForbiddenError(ReplyPublishError):
+    pass
+
+
+class ReplyPublishRateLimitedError(ReplyPublishError):
+    pass
+
+
+class ReplyPublishServerError(ReplyPublishError):
+    pass
+
+
+class ReplyPublishWrongReviewError(ReplyPublishError):
+    pass
+
+
 @dataclass(frozen=True)
 class ReviewConnection:
     commerce_id: str

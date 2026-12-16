@@ -1,6 +1,6 @@
 # 02-05 · Dados sintéticos e simulador Google
 
-**Fase:** 2 · Prova dos canais · **Situação:** não iniciada · **Precisa de:** 01-03 · **Issue:** [#41](https://github.com/sinteselabs/Treinamento-Turma2/issues/41)
+**Fase:** 2 · Prova dos canais · **Situação:** em revisão · **Precisa de:** 01-03 · **Issue:** [#41](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/41)
 
 ## O que faz
 
@@ -8,27 +8,30 @@ Cria avaliações sintéticas variadas e um simulador Google atrás dos contrato
 
 ## O que não faz
 
-Não acessa Google Business Profile nem comprova publicação externa.
+Não acessa Google Business Profile nem comprova publicação externa. O HTTP, os segredos e os adaptadores reais não foram alterados.
 
 ## Concluída quando
 
-- [ ] Casos sintéticos cobrem notas, textos, datas, autores fictícios, avaliações sem texto, paginação, duplicatas e falhas.
-- [ ] IDs externos sintéticos são estáveis; autorização vencida, timeout e resultado incerto não viram sucesso falso.
+- [x] Casos sintéticos cobrem notas, textos, datas, autores fictícios, avaliações sem texto, paginação, duplicatas e falhas.
+- [x] IDs externos sintéticos são estáveis; autorização vencida, timeout e resultado incerto não viram sucesso falso.
 - [ ] Modo simulado é identificado na API e na interface; troca futura para API real fica documentada.
+- [x] Nenhuma chamada ou publicação real é feita ou afirmada.
 
 ## Testes
 
-- Unidade e contrato: fixtures e operações `fetch_new_reviews`, `publish_reply`, `get_reply`; falhas e deduplicação.
+- Unidade/contrato: fixtures, leitura, paginação terminal, falhas de autorização, timeout e publicação, reconciliação, erros 403/429/5xx e isolamento por comércio.
 - **Linhas do plano de testes:** T-001, T-007, T-009 (modo sintético).
 
 ## Como será construída
 
 - **Abordagem e interface:** porta de canal isolada da implementação, com simulador determinístico e configuração por ambiente.
-- **Risco:** dados sintéticos não cobrem todos os comportamentos reais; registrar explicitamente os cenários não verificados.
+- **Risco:** dados sintéticos não cobrem todos os comportamentos reais; registrar explicitamente cenários não verificados.
 
 ## Onde no código
 
-backend/app/adapters/, backend/app/domain/, tests/ (áreas planejadas).
+- `backend/app/adapters/google_synthetic.py`
+- `backend/app/domain/review_contract.py`
+- `tests/test_google_synthetic.py`
 
 ## Origem
 
@@ -36,8 +39,12 @@ FR-05, FR-09, UC-02, UC-03, D-008.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+O adaptador Google sintético usa dados determinísticos sem PII, IDs distintos dos fixtures compartilhados e mantém origem sintética/simulação explícitas. A paginação conserva o cursor temporal inclusive ao terminar e rejeita cursores de página sem `page_size` ou inválidos. Os cenários de timeout diferenciam gravação ocorrida e não ocorrida; reconciliação consulta somente o estado mantido pelo simulador e não recebe confirmação arbitrária. Leitura e publicação validam falhas conhecidas, entradas, avaliação e comércio. Não houve chamada de rede nem publicação externa.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+Na worktree desta entrega, `cd backend && python3 -m pytest ../tests/test_google_synthetic.py ../tests/test_synthetic_reviews.py -q` passou: **52 testes**. `git diff --check` passou. A suíte backend completa e os gates de frontend não foram executados nesta validação; o ambiente atual não tem `uv` nem `fastapi`. CI anterior não substitui esta validação local e deverá ser reexecutado após atualizar a PR.
+
+## Como trocar para a API real
+
+Manter os contratos `fetch_new_reviews`, `publish_reply`, `get_reply` e `reconcile_reply`, adaptar erros de HTTP às famílias `InvalidTokenError`, `InsufficientScopeError`, `ReviewFetchTimeoutError` e `ReplyPublish*Error`, e persistir reconciliação/idempotência antes de repetir qualquer escrita incerta. Toda operação deve validar conexão e comércio. A migração para API real exige autorização e validação independente; nenhum resultado sintético comprova publicação externa.
