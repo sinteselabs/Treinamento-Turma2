@@ -8,7 +8,7 @@ React/TypeScript com Vite, tela pt-BR e tokens do design system.
 
 ## O que não faz
 
-Telas completas e logo final ficam para tarefas posteriores.
+Telas completas de avaliações, equipe e configuração ficam para tarefas posteriores.
 
 ## Concluída quando
 
@@ -44,3 +44,12 @@ O teste do componente cobre a estrutura e o destino do link. O teste em Chromium
 Em `frontend/`, com Node 22.12+ ou 20.19+ da série 20, execute `npm ci`, `npm run test`, `npm run typecheck`, `npm run lint` e `npm run build`. A execução com Node 22.23.1 e npm 10.9.8 passou em instalação limpa e em um teste. Tipos e lint passaram sem diagnósticos. Uma verificação pelo ESLint via stdin confirmou que a regra de variáveis não usadas se aplica a arquivos `.js`, `.jsx`, `.ts` e `.tsx` em `src/`. Vite compilou 15 módulos e gerou `dist/index.html` e os bundles CSS e JS. A inspeção dos arquivos confirmou que o HTML em pt-BR referencia os dois bundles existentes, que o JS contém o link para pular ao conteúdo e que o CSS contém a regra de foco.
 
 Para reproduzir a verificação no navegador, execute `npm run dev` e abra o endereço impresso pelo Vite. A página deve mostrar “Mesa10” e a descrição em português. Pressione Tab para focar “Pular para o conteúdo” e Enter para mover o foco para o conteúdo principal. O contorno violeta deve aparecer nos dois pontos. Para conferir o build no navegador, execute `npm run preview` após o build e repita no endereço de prévia.
+
+
+## Complemento de identidade · 2026-12-16
+
+A logo Mesa10 aprovada pela pessoa responsável foi adicionada ao cabeçalho comum do site, portanto aparece nos estados atuais de entrada, cadastro, recuperação, senha nova e conta conectada. O título principal continua acessível pelo texto alternativo da imagem. O símbolo isolado foi ligado ao favicon em versões para preferência clara e escura. Os quatro SVGs de uso ficam em frontend/public/brand; docs/brand/mesa10-construction.svg conserva a grade de construção visível. A versão escura é usada na página atual, que ainda tem somente o tema escuro.
+
+Verificação local no worktree da logo: npm ci, npm run test (3 testes), npm run typecheck, npm run lint e npm run build passaram em frontend/. O build contém os quatro SVGs em dist/brand e os links de favicon em dist/index.html. A inspeção XML confirmou que os contornos originais, transforms e guias de construção continuam presentes. Os fluxos de Auth hospedado e a legibilidade visual do favicon em 16/32 px não foram comprovados nesta entrega.
+
+A checagem informativa npx --yes blueprintlabs check terminou com 3 problemas fora do escopo da marca: T-030 sem tarefa associada no plano de testes; referências a decisões de stack substituídas ainda presentes em código e spec; e caminho team_permissions.sql inexistente no mapa do código. Essas pendências não são falhas dos testes da aplicação.
