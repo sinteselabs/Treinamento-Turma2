@@ -5,6 +5,7 @@ export type Recommendation = "positive" | "negative"
 export interface ReviewConnection {
   commerce_id: string
   external_account_id: string
+  access_token?: string
   connected_at: string
   mode?: "simulated" | "real"
 }
@@ -145,7 +146,8 @@ export function fetch_new_reviews(
 ): ReviewPage {
   if (!connection || typeof connection !== "object") throw new ReviewContractError("connection is required")
   requiredString(connection.commerce_id, "commerce_id")
-  requiredString(connection.external_account_id, "external_account_id")
+  if (connection.external_account_id !== "account-synthetic-google") throw new InsufficientScopeError()
+  if (connection.access_token !== undefined && connection.access_token !== "valid-synthetic-token") throw new InvalidTokenError()
 
   if (connection.mode !== undefined && connection.mode !== "simulated") throw new ReviewContractError("invalid mode")
   const options: FetchOptions = typeof sinceCursorOrOptions === "string" || sinceCursorOrOptions === null
@@ -209,6 +211,7 @@ export default {
         options = body
       } else {
         const url = new URL(request.url)
+        if (url.searchParams.has("access_token")) throw new InvalidTokenError()
         const mode = url.searchParams.get("mode") ?? "simulated"
         if (mode !== "simulated") throw new ReviewContractError("invalid mode")
         connection = {

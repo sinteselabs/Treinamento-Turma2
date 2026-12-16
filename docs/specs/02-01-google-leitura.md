@@ -36,7 +36,10 @@ FR-05, UC-02, D-008, D-010.
 ## Resultado da entrega
 
 A função TypeScript lê o catálogo de `commerce-synthetic-001` em modo `simulated`.
-A conexão exige `commerce_id`, `external_account_id` e `connected_at`. A leitura
+O objeto `connection` no POST exige `commerce_id`, `external_account_id`
+(`account-synthetic-google`) e `connected_at`. Para testar a autorização,
+`connection.access_token` é opcional e só aceita o marcador `valid-synthetic-token`.
+Nunca envie credenciais reais ou tokens na URL. A leitura
 considera publicações estritamente posteriores à conexão e usa `received_at`
 quando a publicação não tem data. O cursor combina recepção UTC e ID externo
 para distinguir empates. Cada avaliação contém `origin: "synthetic"`.
@@ -55,4 +58,4 @@ deno test supabase/functions/google-reviews/index_test.ts
 git diff --check origin/main...HEAD
 ```
 
-Em 16/12/2026, Deno 2.9.9 aprovou a checagem de tipos e os 12 testes locais.
+Em 16/12/2026, Deno 2.9.9 aprovou a checagem de tipos e os 13 testes locais.

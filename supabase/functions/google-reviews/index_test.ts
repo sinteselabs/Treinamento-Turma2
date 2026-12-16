@@ -13,7 +13,7 @@ import googleReviews, {
 const connection = {
   connected_at: "2026-01-01T00:00:00Z",
   commerce_id: "commerce-synthetic-001",
-  external_account_id: "google-synthetic-account",
+  external_account_id: "account-synthetic-google",
 }
 
 Deno.test("normalizes a synthetic Google review with stable ID and origin", () => {
@@ -71,25 +71,22 @@ Deno.test("pagination preserves a cursor and returns no duplicate external ID", 
   ])
 })
 
+Deno.test("T-007 · valida conta e autorização sintética", () => {
+  assertThrows(() => fetch_new_reviews({ ...connection, external_account_id: "other" }), InsufficientScopeError)
+  assertThrows(() => fetch_new_reviews({ ...connection, access_token: "invalid" }), InvalidTokenError)
+  assertEquals(fetch_new_reviews({ ...connection, access_token: "valid-synthetic-token" }).reviews.length, 6)
+})
+
 Deno.test("invalid token is a typed fetch failure", () => {
-  assertThrows(
-    () => fetch_new_reviews(connection, { scenario: "invalid_token" }),
-    InvalidTokenError,
-  )
+  assertThrows(() => fetch_new_reviews(connection, { scenario: "invalid_token" }), InvalidTokenError)
 })
 
 Deno.test("insufficient scope is a typed fetch failure", () => {
-  assertThrows(
-    () => fetch_new_reviews(connection, { scenario: "insufficient_scope" }),
-    InsufficientScopeError,
-  )
+  assertThrows(() => fetch_new_reviews(connection, { scenario: "insufficient_scope" }), InsufficientScopeError)
 })
 
 Deno.test("timeout is a typed fetch failure", () => {
-  assertThrows(
-    () => fetch_new_reviews(connection, { scenario: "timeout" }),
-    ReviewFetchTimeoutError,
-  )
+  assertThrows(() => fetch_new_reviews(connection, { scenario: "timeout" }), ReviewFetchTimeoutError)
 })
 
 Deno.test("T-007 · falhas HTTP expõem apenas códigos e permitem retomar do mesmo cursor", async () => {
