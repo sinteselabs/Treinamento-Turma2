@@ -71,7 +71,7 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 | 02-03 | Ler recomendações novas do Facebook com conta autorizada | Pedro e Sofia | 01-03 | `specs/02-03-facebook-leitura.md` | [#6](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/6) |
 | 02-04 | Provar publicação real de resposta no Facebook | Pedro e Sofia, apoio de Lucas e Calderón | 02-03 | `specs/02-04-facebook-publicacao.md` | [#7](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/7) |
 | 03-00 | Criar wireframes visuais das seis telas e estados | Pedro e Sofia | - | `specs/03-00-wireframes-visuais.md` | [#32](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/32) |
-| 03-01 | Criar contas, sessões e isolamento por comércio | Pedro e Sofia | 01-03 | `specs/03-01-contas-comercios.md` | [#8](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/8) |
+| 03-01 | Contas e sessões com Supabase Auth e isolamento por comércio com PostgreSQL RLS (D-010) | Pedro e Sofia | 01-08 | `specs/03-01-contas-comercios.md` | [#8](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/8) |
 | 03-02 | Criar convites e seis permissões independentes | Pedro e Sofia | 03-01 | `specs/03-02-equipe-permissoes.md` | [#9](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/9) |
 | 03-03 | Criar telas de login, equipe, onboarding e conexão | Pedro e Sofia | 03-00, 03-02, 02-01, 02-03 | `specs/03-03-onboarding-equipe.md` | [#10](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/10) |
 | 03-04 | Criar consulta de avaliações e histórico de autor | Pedro e Sofia | 03-00, 03-01, 02-01, 02-03 | `specs/03-04-avaliacoes.md` | [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11) |

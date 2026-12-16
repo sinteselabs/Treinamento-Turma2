@@ -27,6 +27,7 @@ export function watchSession(
   let active = true
   let revision = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  let currentUser: string | undefined
   let recoveryUser: string | undefined
   const expired = 'Sua sessão expirou. Entre novamente.'
   const failed = 'Não foi possível verificar a sessão. Tente novamente.'
@@ -37,10 +38,12 @@ export function watchSession(
     clearTimeout(timer)
     const deadline = (session?.expires_at ?? 0) * 1000
     if (!session || !Number.isFinite(deadline) || deadline <= Date.now()) {
+      currentUser = undefined
       recoveryUser = undefined
       show(null, session ? expired : notice, false)
       return
     }
+    currentUser = session.user.id
     if (recovery || recoveryUser !== session.user.id) {
       recoveryUser = recovery ? session.user.id : undefined
     }
@@ -73,10 +76,13 @@ export function watchSession(
   })
   if (!revision) void read(revision, '')
   return {
+    finishRecovery() {
+      recoveryUser = undefined
+    },
     async signOut() {
-      const version = revision
+      const user = currentUser
       const result = await auth.signOut()
-      if (!result.error && revision === version) apply(null)
+      if (!result.error && currentUser === user) apply(null)
       return result
     },
     stop() {
@@ -146,6 +152,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
         } else {
           setPassword('')
           setMode('login')
+          watcher.current?.finishRecovery()
           setMessage('Senha atualizada.')
         }
       }

@@ -108,3 +108,20 @@ test('T-019 · desmontagem remove assinatura, prazo e ignora callbacks', async (
   expect(show).toHaveBeenCalledOnce()
   expect(vi.getTimerCount()).toBe(0)
 })
+
+test.each(['TOKEN_REFRESHED', 'SIGNED_IN'])('T-019 · logout em curso com %s', async event => {
+  const { emit, watcher, show } = setup()
+  emit('SIGNED_IN', a)
+  const logout = watcher.signOut()
+  emit(event, event === 'TOKEN_REFRESHED' ? { ...a, expires_at: 50 } : b)
+  await logout
+  expect(show).toHaveBeenLastCalledWith(event === 'TOKEN_REFRESHED' ? null : b, '', false)
+})
+
+test('T-019 · refresh após alteração de senha não reabre recuperação', () => {
+  const { emit, watcher, show } = setup()
+  emit('PASSWORD_RECOVERY', a)
+  watcher.finishRecovery()
+  emit('TOKEN_REFRESHED', a)
+  expect(show).toHaveBeenLastCalledWith(a, '', false)
+})
