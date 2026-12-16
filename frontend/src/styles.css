@@ -83,3 +83,9 @@ input { background: var(--background); color: var(--foreground); }
 button { color: var(--foreground); background: var(--background); cursor: pointer; }
 button:disabled { opacity: 0.65; cursor: wait; }
 section[aria-label="Acesso à conta"] { margin-top: var(--space-8); }
+
+.main-nav, .invitation-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.invitation-list { flex-direction: column; }
+.invitation-list li { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
+.invitation-list .actions { display: flex; gap: 0.5rem; }
+.main-nav a[aria-current='page'] { font-weight: 700; text-decoration: underline; }

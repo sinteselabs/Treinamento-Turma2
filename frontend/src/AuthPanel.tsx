@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { CommercePanel } from './CommercePanel'
+import { AppShell } from './AppShell'
 
 type Mode = 'login' | 'register' | 'recover' | 'update'
 
@@ -139,7 +139,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
         <>
           <h2>Conta conectada</h2>
           <p>Você entrou como {session.user.email}.</p>
-          <CommercePanel key={session.user.id} client={client} session={session} />
+          <AppShell key={session.user.id} client={client} session={session} />
           <button type="button" onClick={signOut} disabled={busy}>Sair</button>
         </>
       ) : (
