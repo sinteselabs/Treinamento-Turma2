@@ -55,9 +55,19 @@ input:focus-visible {
   outline-offset: 4px;
 }
 
-h1 {
-  margin: 0;
-  font: 700 clamp(2.25rem, 8vw, 4rem)/1.15 var(--font-heading);
+.site-brand {
+  margin: var(--space-4) 0 0;
+  line-height: 0;
+}
+
+.site-brand a {
+  padding: 0;
+}
+
+.site-brand img {
+  display: block;
+  width: min(100%, 17rem);
+  height: auto;
 }
 
 p:last-child {
