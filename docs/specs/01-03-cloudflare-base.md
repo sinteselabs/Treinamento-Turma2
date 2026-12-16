@@ -1,6 +1,6 @@
 # Prévia Pages/Worker e CI da aplicação
 
-**Fase:** 1 · Base · **Situação:** em revisão · **Precisa de:** 01-01, 01-02, 01-04, 01-05, 01-06 · **Issue:** [#3](https://github.com/sinteselabs/Treinamento-Turma2/issues/3)
+**Fase:** 1 · Base · **Situação:** em revisão · **Precisa de:** 01-01, 01-02, 01-04, 01-05, 01-06 · **Issue:** [#3](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/3)
 
 ## O que faz
 

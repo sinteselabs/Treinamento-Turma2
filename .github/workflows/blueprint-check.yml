@@ -98,7 +98,7 @@ jobs:
             echo ""
             echo "| Campo | Valor |"
             echo "|---|---|"
-            echo "| Tarefa / Issue | \`01-04\` · [#21](https://github.com/sinteselabs/Treinamento-Turma2/issues/21) |"
+            echo "| Tarefa / Issue | \`01-04\` · [#21](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/21) |"
             echo "| Teste do plano | \`T-024\` |"
             echo "| Comando e versão | \`npx --yes blueprintlabs@0.4.1 check\` |"
             echo "| Escopo | Leitura do repositório inteiro (\`.blueprint/\`, \`docs/\`, \`AGENTS.md\` e caminhos referenciados) |"

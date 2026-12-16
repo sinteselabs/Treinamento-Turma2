@@ -1,0 +1,37 @@
+# Preparar a prévia Supabase (D-010)
+
+**Estado em 2026-12-14:** roteiro preparado; nenhum projeto Supabase foi criado ou ligado ao Mesa10. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações, função e observabilidade. Outra pessoa revisa antes de integrar ou publicar.
+
+## 1. Criar o ambiente isolado
+
+1. Criar **um projeto Free exclusivo de prévia** na organização escolhida pela equipe. Guardar Project ID/ref, URL e senha do banco em gerenciador de segredos. Não criar projeto de produção por este roteiro.
+2. Conferir no painel a franquia e a possibilidade de pausa por inatividade. Não prometer execução contínua gratuita. Confirmar que o banco está vazio de dados de clientes.
+3. Instalar a [CLI Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started) e conferir sua versão. Executar `supabase login` de forma interativa. Na raiz do repositório, usar `supabase link --project-ref <PROJECT_REF>` somente depois de conferir que o ID aponta para a prévia. A CLI pode solicitar a senha do banco; nunca colá-la em issue, PR, terminal gravado ou `.env` versionado.
+
+## 2. Aplicar a base de dados
+
+1. Conferir a ordem e o diff dos arquivos de `supabase/migrations/`, começando pelo esquema, RLS e `create_commerce`. O script `supabase/tests/bootstrap.sql` **é só para banco descartável** e não deve ser aplicado no projeto hospedado.
+2. Rodar `supabase/tests/run-local.ps1` com PostgreSQL 18 CLI para repetir os testes locais. No CI, conferir o job `PostgreSQL · schema, RLS & onboarding` da revisão integrada.
+3. Num projeto de prévia vazio e confirmado, executar `supabase db push --remote`. Depois inspecionar tabelas, RLS, políticas e função no painel. Os testes locais usam um `auth.users` simplificado; por isso a compatibilidade com Supabase real ainda precisa ser provada.
+
+## 3. Configurar Auth e e-mail
+
+1. Em **Authentication → Providers → Email**, manter confirmação de e-mail habilitada. Testar cadastro, confirmação, login, recuperação, expiração e logout com contas de prévia. O cadastro do comércio exige e-mail confirmado.
+2. Em **Authentication → URL Configuration**, definir o Site URL da prévia e incluir explicitamente a URL local de desenvolvimento e a URL de prévia em Redirect URLs. O frontend usa `window.location.origin` como destino; cada origem usada deve estar na lista permitida.
+3. Para login Google, criar cliente OAuth web no Google Auth Platform. Registrar a origem do site e o **callback de Supabase Auth exibido pelo painel** como URI de redirecionamento no Google. Guardar Client ID e Client Secret no provedor Google do Supabase; esse fluxo é diferente da conexão Google Business Profile do comércio.
+4. O serviço de e-mail embutido do Supabase envia só a endereços autorizados da equipe e tem limite atual de **2 mensagens/hora**. Para testar cadastro/recuperação com outras contas ou operar além disso, configurar SMTP próprio ou Send Email hook, revisar limites e custos e repetir os testes. Não desabilitar confirmação de e-mail para contornar o limite.
+
+## 4. Ligar frontend e Edge Function
+
+1. Copiar `frontend/.env.example` para `frontend/.env.local` e preencher **somente** Project URL e chave publicável (`sb_publishable_...`). Nunca usar secret key ou `service_role` no `VITE_*` ou no navegador.
+2. Para a prévia Cloudflare publicada pelo workflow existente, configurar as variáveis **não secretas** `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no GitHub Environment `preview`. O build Vite ocorre no GitHub Actions; variáveis configuradas só no painel Cloudflare não entram no bundle. Se ambas estiverem vazias, a tela continua no modo anterior, sem Auth.
+3. Após revisão do PR e com o projeto de prévia vinculado, executar `supabase functions deploy health --project-ref <PROJECT_REF>`. Conferir GET da URL `/functions/v1/health` (200 e `{"status":"ok"}`) e um método não permitido (405). `verify_jwt=false` está restrito a essa função pública; funções com dados de usuário devem exigir JWT e autorização.
+4. Conferir no bundle publicado que só aparecem URL e chave publicável. Não publicar segredos de banco, Google, SMTP ou integrações de canal.
+
+## 5. Prova e retorno
+
+- Com duas contas e dois comércios, provar que cada conta vê apenas seu comércio e não consegue consultar o outro por ID ou RPC. Repetir após revogação. Testar e-mail/senha, Google e recuperação no navegador; registrar resultados em T-019, T-029 e T-031.
+- Medir p95/p99 de login, lista e função no projeto real; registrar cotas, falhas de e-mail, pausa e custo observado. Testes locais e CI não substituem essa prova.
+- Não transferir dados ou tráfego da prévia anterior antes de inventário, plano de retorno e revisão. Em falha, manter o deploy anterior Cloudflare e corrigir a prévia Supabase; não apagar dados ou projeto automaticamente.
+
+**Fontes oficiais consultadas em 2026-12-14:** [migrações](https://supabase.com/docs/guides/local-development/database-migrations), [deploy de funções](https://supabase.com/docs/guides/functions/deploy), [URLs de retorno](https://supabase.com/docs/guides/auth/redirect-urls), [login Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [testes de Auth](https://supabase.com/docs/guides/auth/testing-auth-flows).
