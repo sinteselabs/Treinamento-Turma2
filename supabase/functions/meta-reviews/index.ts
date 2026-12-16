@@ -2,7 +2,7 @@
 const simulated = { mode: 'simulated', origin: 'synthetic' } as const
 const status = {
   invalid_request: 400, invalid_token: 401, token_expired: 401, insufficient_scope: 403,
-  duplicate_conflict: 409, rate_limited: 429, server_error: 503, timeout: 504,
+  not_found: 404, duplicate_conflict: 409, rate_limited: 429, server_error: 503, timeout: 504,
 }
 type FailureCode = keyof typeof status
 export class MetaContractError extends Error {
