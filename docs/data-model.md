@@ -14,7 +14,7 @@
 | Integrante | Nome, e-mail e vínculo com o comércio. | Não informada. |
 | Permissão | Ações concedidas a cada integrante. | Seis por integrante, como proposta atual. |
 | Conexão de canal | Vínculo do comércio com Google ou Facebook e estado da conexão. | Até duas por comércio na primeira versão. |
-| Avaliação | Avaliação nova recebida após a conexão, origem e vínculo com o comércio. | Não informada. |
+| Avaliação | Avaliação nova após a conexão, origem e vínculo com o comércio. | Não informada. |
 | Resposta | Texto gerado ou escrito, vínculo com a avaliação e resultado de publicação. | Não informada. |
 | Configuração de automação | Seleção inicial das avaliações que podem receber resposta automática. | Uma configuração por comércio, como dedução inicial. |
 
@@ -59,7 +59,7 @@ Comércio
 | Comércio e canal | Vincula Google ou Facebook a um único comércio. | Sim | Não pode ser reutilizado para outro comércio sem autorização. |
 | Estado da conexão | Situação atual do vínculo. | Sim | `pending`, `connected`, `expired`, `error` ou `disconnected`. |
 | Modo | Identifica a simulação inclusive em caso de erro ou expiração. | Sim | `simulated` por padrão em novas conexões ou `real`. |
-| Início da conexão | Marco para avaliações recebidas após a ativação. | Após ativação | `connected_at`, com fuso e precisão de microssegundos. |
+| Início da conexão | Marco para avaliações publicadas após a ativação (recebidas, se faltar a publicação). | Após ativação | `connected_at`, com fuso e precisão de microssegundos. |
 | Última sincronização | Resultado independente do estado da conexão. | Não | `last_sync_at` e `last_sync_status` (`ok` ou `error`). |
 | Credencial de acesso | Meio técnico de autorização, se a integração exigir. | A definir | Forma de guarda depende da arquitetura; não registrar segredos em documentos ou logs. |
 
@@ -82,7 +82,7 @@ Antes de aplicar a migração de modo em uma base com conexões antigas, inventa
 | Comércio e canal | Origem e proprietário da avaliação. | Sim | Sempre consultar pelo comércio autorizado. |
 | Identificador externo | Identifica a avaliação na plataforma. | Sim | Deduzido para evitar duplicatas e localizar respostas. |
 | Conteúdo | Texto, nota, nome do autor e identificador de autor disponibilizados pelo canal. | Texto e nota, quando fornecidos | O nome e o identificador ficam no sistema para apresentação e reconhecimento de avaliações repetidas; não seguem para a IA. Dados não fornecidos pelo canal não são inventados. |
-| Momento de recebimento | Permite distinguir avaliações novas após a conexão. | Sim | Deduzido do escopo da primeira versão. |
+| Momento de recebimento | Define o corte apenas quando falta o momento de publicação. | Sim | Deduzido do escopo da primeira versão. |
 
 **Ao excluir:** meta de retenção de cerca de três anos; exclusão antecipada ao encerrar a conta do comércio, com prazo operacional, backups e exceções a definir. A resposta publicada no canal de origem não é removida automaticamente por excluir a cópia local. **Dados pessoais:** texto, nome e identificadores do autor podem identificar uma pessoa.
 
