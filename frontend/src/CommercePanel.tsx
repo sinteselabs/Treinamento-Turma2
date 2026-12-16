@@ -12,9 +12,10 @@ export function formatCommerceCreateError(error: { code?: string } | null): stri
 }
 
 // FR-02 / FR-13 / D-010: RLS controls the list; the RPC derives the owner from Auth.
-export function CommercePanel({ client, session }: {
+export function CommercePanel({ client, session, onCreated }: {
   client: SupabaseClient
   session: Session
+  onCreated?: () => void
 }) {
   const [commerces, setCommerces] = useState<Commerce[] | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -67,6 +68,7 @@ export function CommercePanel({ client, session }: {
         setMessage('Comércio cadastrado.')
         setCommerces(null)
         setRefreshKey(key => key + 1)
+        onCreated?.()
       }
     } catch {
       setMessage('Não foi possível cadastrar o comércio. Tente novamente.')
