@@ -22,10 +22,7 @@ FR-05, UC-02, D-008, D-009 e D-010. Exemplo de POST para o catálogo de teste:
 ```json
 {
   "connection": {
-    "commerce_id": "commerce-synthetic-001",
-    "external_account_id": "page-synthetic-001",
     "mode": "simulated",
-    "connected_at": "2026-05-10T14:00:00Z",
     "access_token": "valid-synthetic-token",
     "scopes": ["pages_read_user_content"]
   },
@@ -41,9 +38,9 @@ O resultado inclui `mode: simulated`, `origin: synthetic` e `reviews`. Em falhas
 
 ## Limites do simulador (D-010)
 
-O gateway exige JWT. O POST recebe `commerce_id` e `connected_at` fictícios do chamador, sem consultar vínculo ou marco persistido. Alterar a data pode mostrar todo o catálogo de teste. Antes de acessar dados do produto, validar a sessão e o vínculo ativo no servidor e obter o marco de `channel_connections` sob autorização. A leitura atual não serve como prova de sincronização no banco.
+O POST é exclusivo da demonstração. O gateway exige JWT. O servidor fixa o comércio `commerce-synthetic-001`, a Página `page-synthetic-001` e o marco `2026-05-10T14:00:00Z`. O corpo aceita somente `connection` com os três campos do exemplo e, opcionalmente, `page_size` (1 a 100) e `since_cursor`. Enviar comércio, Página, data ou cenário no corpo retorna HTTP 400. O adaptador local continua aceitando marcos variáveis para testar o corte.
 
-Use POST com `mode` igual a `simulated` na conexão e páginas de 1 a 100 itens. Só os testes locais do adaptador podem injetar falhas via `scenario`. O CI executa `deno check` e os testes de todas as funções presentes.
+O marcador fictício `expired` em `connection.access_token` retorna HTTP 401 com `token_expired` para orientar a reconexão. Token ausente ou desconhecido retorna 401 com `invalid_token`. Ambos preservam a possibilidade de retomar do último cursor. O campo simula a credencial do canal e é independente do JWT do gateway.
 
 ## Como testar
 
@@ -55,6 +52,6 @@ deno check supabase/functions/health/index.ts
 git diff --check origin/main...HEAD
 ```
 
-T-007 e FR-05 verificados localmente em Deno 2.9.9 com seis testes aprovados, lint e checagem de tipos sem erros. Cobertura de corte temporal, isolamento, dados ausentes, conflito de duplicatas, paginação, falhas e retomada.
+T-007 e FR-05 verificados localmente em Deno 2.9.9 com sete testes aprovados, lint e checagem de tipos sem erros. Cobertura de corte temporal, isolamento, dados ausentes, conflito de duplicatas, paginação, falhas e retomada.
 
-A função não grava no banco nem consulta a Graph API. A integração com persistência, a prévia hospedada e a revogação real permanecem sem verificação. Antes de usar dados do produto, obter a conexão e as permissões no servidor. Os parâmetros simulados não comprovam identidade.
+A função não grava no banco nem consulta a Graph API. A integração com persistência, a prévia hospedada e a revogação real permanecem sem verificação. Antes de usar dados do produto, validar a sessão, o vínculo ativo e a permissão no servidor e obter o marco da conexão persistida sob autorização. Os parâmetros simulados não comprovam identidade.

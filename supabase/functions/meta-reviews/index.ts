@@ -142,6 +142,7 @@ export function fetch_new_reviews(options: MetaReadOptions, catalog = META_SYNTH
   const page = required(connection.external_account_id)
   const cutoff = timestamp(connection.connected_at)
   const { access_token, scopes } = connection
+  if (access_token === 'expired') throw new MetaContractError('token_expired')
   if (access_token !== 'valid-synthetic-token') throw new MetaContractError('invalid_token')
   if (!Array.isArray(scopes) || !scopes.includes('pages_read_user_content') ||
       scopes.some((scope) => typeof scope !== 'string')) throw new MetaContractError('insufficient_scope')
@@ -167,13 +168,30 @@ export function fetch_new_reviews(options: MetaReadOptions, catalog = META_SYNTH
   }
 }
 
+// D-008: HTTP is a single fixed demo, never a product connection lookup.
+const demo = {
+  commerce_id: sample.commerce_id,
+  external_account_id: sample.page_id,
+  connected_at: '2026-05-10T14:00:00Z',
+  mode: 'simulated',
+} as const
+
 export async function metaReviewsHandler(request: Request) {
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
   try {
-    const options = await request.json()
-    // Only direct adapter tests may inject failures. The HTTP caller cannot enable them.
-    if (options?.scenario !== undefined) throw new MetaContractError()
-    return Response.json(fetch_new_reviews(options))
+    const body = await request.json()
+    const connection = body?.connection
+    if (!connection || connection.mode !== demo.mode ||
+        Object.keys(body).some(key => !['connection', 'page_size', 'since_cursor'].includes(key)) ||
+        Object.keys(connection).some(key => !['mode', 'access_token', 'scopes'].includes(key))) {
+      throw new MetaContractError()
+    }
+    const { access_token, scopes } = connection
+    return Response.json(fetch_new_reviews({
+      connection: { ...demo, access_token, scopes },
+      page_size: body.page_size,
+      since_cursor: body.since_cursor,
+    }))
   } catch (error) {
     const error_code = error instanceof MetaContractError ? error.code : 'invalid_request'
     return Response.json({ ...simulated, synchronized: false, error_code }, { status: status[error_code] })

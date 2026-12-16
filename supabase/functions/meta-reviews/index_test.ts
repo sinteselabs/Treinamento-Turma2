@@ -63,6 +63,10 @@ Deno.test('T-007 · duplicata com autor divergente é conflito', () => {
   }
 })
 
+const demoRequest = {
+  mode: connection.mode, access_token: connection.access_token, scopes: connection.scopes,
+}
+
 async function post(body: unknown) {
   return await metaReviewsHandler(new Request('https://example.test/meta-reviews', {
     method: 'POST', body: JSON.stringify(body),
@@ -73,22 +77,22 @@ Deno.test('T-007 · falhas sem segredo, cursor ou sucesso falso e retomada da me
   const since_cursor = fetch_new_reviews({ connection }).next_cursor
   for (const [fields, status, error_code] of [
     [{ access_token: 'segredo' }, 401, 'invalid_token'],
-    [{ access_token: 'expired' }, 401, 'invalid_token'],
+    [{ access_token: 'expired' }, 401, 'token_expired'],
     [{ access_token: 'timeout' }, 401, 'invalid_token'],
     [{ scopes: [] }, 403, 'insufficient_scope'],
     [{ scopes: undefined }, 403, 'insufficient_scope'],
     [{ mode: 'real' }, 400, 'invalid_request'],
-    [{ connected_at: undefined }, 400, 'invalid_request'],
+    [{ access_token: undefined }, 401, 'invalid_token'],
   ] as const) {
-    const response = await post({ connection: { ...connection, ...fields }, since_cursor })
+    const response = await post({ connection: { ...demoRequest, ...fields }, since_cursor })
     equal(response.status, status)
     equal(await response.json(), { mode: 'simulated', origin: 'synthetic', synchronized: false, error_code })
   }
-  equal((await post({ connection, scenario: 'rate_limited' })).status, 400)
-  equal((await post({ connection, scenario: 'desconhecido' })).status, 400)
-  equal((await post({ connection, since_cursor: 'invalido' })).status, 400)
+  equal((await post({ connection: demoRequest, scenario: 'rate_limited' })).status, 400)
+  equal((await post({ connection: demoRequest, scenario: 'desconhecido' })).status, 400)
+  equal((await post({ connection: demoRequest, since_cursor: 'invalido' })).status, 400)
   equal((await post(null)).status, 400)
-  const page = await (await post({ connection, since_cursor })).json()
+  const page = await (await post({ connection: demoRequest, since_cursor })).json()
   equal(page.synchronized, true)
   equal(page.reviews[0].external_id, 'meta-fb-no-text-003')
   equal(JSON.stringify(page).includes(connection.access_token), false)
@@ -102,10 +106,28 @@ Deno.test('T-007 · cenários só no adaptador local e páginas de até 100 iten
     } catch (error) {
       equal(error instanceof MetaContractError && error.code, scenario)
     }
-    equal((await post({ connection, scenario, test: true })).status, 400)
+    equal((await post({ connection: demoRequest, scenario, test: true })).status, 400)
   }
   for (const page_size of [0, -1, 1.5, 101]) {
-    equal((await post({ connection, page_size })).status, 400)
+    equal((await post({ connection: demoRequest, page_size })).status, 400)
   }
-  equal((await post({ connection, page_size: 100 })).status, 200)
+  equal((await post({ connection: demoRequest, page_size: 100 })).status, 200)
+})
+
+Deno.test('FR-02 · POST restrito à demonstração, sem escolha de comércio, Página ou marco', async () => {
+  for (const override of [
+    { commerce_id: 'outro' }, { external_account_id: 'outra' },
+    { connected_at: '2000-01-01T00:00:00Z' }, { connected_at: '2099-01-01T00:00:00Z' },
+  ]) {
+    for (const body of [{ connection: { ...demoRequest, ...override } }, { connection: demoRequest, ...override }]) {
+      const response = await post(body)
+      equal(response.status, 400)
+      equal(await response.json(), {
+        mode: 'simulated', origin: 'synthetic', synchronized: false, error_code: 'invalid_request',
+      })
+    }
+  }
+  const page = await (await post({ connection: demoRequest, page_size: 100 })).json()
+  equal(page.reviews.length, 5)
+  equal(page.reviews.every((r: { commerce_id: string }) => r.commerce_id === connection.commerce_id), true)
 })
