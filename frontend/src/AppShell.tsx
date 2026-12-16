@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import {
   ROLE_LABEL, SCREENS, allowedScreens, invitationErrorMessage, isFinalAnswer, keepSelection, loadAccess,
-  resolveScreen, withoutAnswered,
+  resolveScreen, stillAnswered, withoutAnswered,
   type Access, type Invitation, type Screen,
 } from './access'
 import { CommercePanel } from './CommercePanel'
@@ -97,6 +97,7 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
     ]).then(([nextAccesses, nextInvitations]) => {
       if (!active) return
       setAccesses(nextAccesses)
+      answered.current = stillAnswered(answered.current, nextInvitations)
       setInvitations(nextInvitations)
       // The commerce shown first stays selected until the person changes it.
       setSelected(previous => keepSelection(previous, nextAccesses))

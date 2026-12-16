@@ -116,6 +116,13 @@ export function withoutAnswered(invitations: Invitation[], answered: ReadonlySet
   return invitations.filter(invitation => !answered.has(invitation.invitation_id))
 }
 
+// A reload without the answered invitation confirms it left; release its ID so a
+// later reactivation with the same ID shows up again. IDs still listed stay locked.
+export function stillAnswered(answered: ReadonlySet<string>, invitations: Invitation[]): Set<string> {
+  const listed = new Set(invitations.map(invitation => invitation.invitation_id))
+  return new Set([...answered].filter(id => listed.has(id)))
+}
+
 // Answered, or no longer available (42501, 23505): it cannot be answered again.
 // Network and session errors keep the invitation for another try.
 export function isFinalAnswer(error: { code?: string } | null): boolean {
