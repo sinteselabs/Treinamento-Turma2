@@ -103,3 +103,4 @@ section[aria-label="Acesso à conta"] { margin-top: var(--space-8); }
 .team-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
 .team-list fieldset { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .team-list label { display: inline-flex; gap: 0.25rem; align-items: center; }
+.team-list fieldset[aria-busy="true"] label { opacity: 0.55; cursor: progress; }

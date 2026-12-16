@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
-import { enabledArgs, inviteArgs, loadTeam, permissionArgs, teamErrorMessage } from './team'
+import {
+  afterInvite, enabledArgs, inviteArgs, loadTeam, permissionArgs, runTeamAction, teamErrorMessage,
+  withPermission,
+} from './team'
 import { TeamList } from './TeamScreen'
 
 const all = value => ({
@@ -75,4 +78,77 @@ test('03-03 · FR-03 · parâmetros das funções da 03-02 seguem o contrato', (
   expect(permissionArgs('m2', 'publish_responses', false)).toEqual(
     { p_member_id: 'm2', p_permission: 'publish_responses', p_granted: false })
   expect(enabledArgs('m2', true)).toEqual({ p_member_id: 'm2', p_enabled: true })
+})
+
+// Promessa controlada: o teste decide quando a RPC e a releitura terminam.
+const deferred = () => {
+  let resolve
+  const promise = new Promise(done => { resolve = done })
+  return { promise, resolve }
+}
+const harness = initial => {
+  const state = { busy: false, message: '', members: initial, calls: 0 }
+  const rpc = deferred()
+  const reload = deferred()
+  const io = {
+    setBusy: busy => { state.busy = busy },
+    setMessage: message => { state.message = message },
+    update: change => { state.members = change(state.members) },
+    setMembers: members => { state.members = members },
+    reload: () => reload.promise,
+  }
+  const action = (permission = 'write_responses') => ({
+    call: () => { state.calls += 1; return rpc.promise },
+    apply: list => withPermission(list, 'm2', permission, true),
+    done: 'concedida',
+  })
+  return { state, rpc, reload, io, action, lock: { current: false } }
+}
+const flush = () => new Promise(done => setTimeout(done, 0))
+
+test('03-03 · revisão #68 · trava vale durante a RPC e a releitura, com o estado confirmado já aplicado', async () => {
+  const h = harness([member()])
+  const first = runTeamAction(h.lock, h.io, h.action())
+  expect(h.state.busy).toBe(true)
+  // Segundo clique durante a RPC: não chama de novo.
+  expect(await runTeamAction(h.lock, h.io, h.action('publish_responses'))).toBe(false)
+  h.rpc.resolve({ error: null })
+  await flush()
+  // RPC confirmada, releitura pendente: caixa já marcada e ainda travada.
+  expect(h.state.members[0].permissions.write_responses).toBe(true)
+  expect(h.state.message).toBe('concedida')
+  expect(h.state.busy).toBe(true)
+  expect(await runTeamAction(h.lock, h.io, h.action())).toBe(false)
+  h.reload.resolve([member({ permissions: { ...all(false), view_reviews: true, write_responses: true } })])
+  expect(await first).toBe(true)
+  expect(h.state.busy).toBe(false)
+  expect(h.state.calls).toBe(1)
+})
+
+test('03-03 · revisão #68 · erro não aplica a mudança, relê e libera', async () => {
+  const h = harness([member()])
+  const run = runTeamAction(h.lock, h.io, h.action())
+  h.rpc.resolve({ error: { code: '42501' } })
+  await flush()
+  expect(h.state.members[0].permissions.write_responses).toBe(false)
+  expect(h.state.message).toContain('Somente o dono')
+  expect(h.state.busy).toBe(true)
+  h.reload.resolve([member()])
+  expect(await run).toBe(false)
+  expect(h.state.busy).toBe(false)
+})
+
+test('03-03 · revisão #68 · permissões aparecem bloqueadas enquanto salva', () => {
+  const page = renderToStaticMarkup(
+    <TeamList members={[member()]} busy onToggle={() => {}} onEnable={() => {}} />)
+  expect(page.match(/aria-disabled="true"/g)).toHaveLength(6)
+  expect(page).toContain('aria-busy="true"')
+})
+
+test('03-03 · revisão #68 · convite digitado durante o envio não é apagado; o enviado é limpo', () => {
+  const sent = { name: 'Bia', email: 'bia@e.test', role: 'staff' }
+  expect(afterInvite(sent, sent)).toEqual({ name: '', email: '', role: 'staff' })
+  const typing = { name: 'Caio', email: 'bia@e.test', role: 'staff' }
+  expect(afterInvite(typing, sent)).toBe(typing)
+  expect(afterInvite({ ...sent, role: 'manager' }, sent)).toEqual({ ...sent, role: 'manager' })
 })

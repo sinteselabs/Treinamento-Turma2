@@ -72,3 +72,61 @@ export const permissionArgs = (memberId: string, permission: Permission, granted
   ({ p_member_id: memberId, p_permission: permission, p_granted: granted })
 export const enabledArgs = (memberId: string, enabled: boolean) =>
   ({ p_member_id: memberId, p_enabled: enabled })
+
+// Confirmed changes, applied to the list before the reload arrives (review of PR #68).
+export const withPermission = (members: TeamMember[], id: string, permission: Permission, granted: boolean) =>
+  members.map(member => member.id === id
+    ? { ...member, permissions: { ...member.permissions, [permission]: granted } } : member)
+export const withEnabled = (members: TeamMember[], id: string, enabled: boolean) =>
+  members.map(member => member.id === id
+    ? { ...member, status: enabled ? 'active' as const : 'disabled' as const } : member)
+
+export type InviteForm = { name: string; email: string; role: 'manager' | 'staff' }
+
+// A new invite typed while the previous one was being sent is kept.
+export const afterInvite = (current: InviteForm, sent: InviteForm): InviteForm =>
+  current.name === sent.name && current.email === sent.email && current.role === sent.role
+    ? { ...current, name: '', email: '' } : current
+
+type Result = { error: { code?: string } | null }
+export type TeamIO = {
+  setBusy: (busy: boolean) => void
+  setMessage: (message: string) => void
+  update: (change: (members: TeamMember[]) => TeamMember[]) => void
+  reload: () => Promise<TeamMember[]>
+  setMembers: (members: TeamMember[]) => void
+}
+
+// One action at a time: the lock holds through the call AND the reload, so no
+// click lands on a list that does not show the confirmed state yet.
+export async function runTeamAction(lock: { current: boolean }, io: TeamIO, action: {
+  call: () => PromiseLike<Result>
+  apply?: (members: TeamMember[]) => TeamMember[]
+  done: string
+  kind?: 'invite' | 'change'
+}): Promise<boolean> {
+  if (lock.current) return false
+  lock.current = true
+  io.setBusy(true)
+  io.setMessage('Salvando…')
+  try {
+    let ok = false
+    try {
+      const { error } = await action.call()
+      ok = !error
+      if (error) io.setMessage(teamErrorMessage(error, action.kind))
+      else {
+        if (action.apply) io.update(action.apply)
+        io.setMessage(action.done)
+      }
+    } catch {
+      io.setMessage(teamErrorMessage({}))
+    }
+    // Read again even after an error: the server is the source of truth.
+    try { io.setMembers(await io.reload()) } catch { /* keep the last list shown */ }
+    return ok
+  } finally {
+    lock.current = false
+    io.setBusy(false)
+  }
+}

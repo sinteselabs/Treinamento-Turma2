@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PERMISSIONS, ROLE_LABEL, type Permission } from './access'
 import {
-  PERMISSION_LABEL, STATUS_LABEL, enabledArgs, inviteArgs, loadTeam, permissionArgs,
-  teamErrorMessage, type TeamMember,
+  PERMISSION_LABEL, STATUS_LABEL, afterInvite, enabledArgs, inviteArgs, loadTeam, permissionArgs,
+  runTeamAction, withEnabled, withPermission, type InviteForm, type TeamMember,
 } from './team'
 
 type Actions = {
@@ -26,8 +26,9 @@ export function TeamList({ members, busy, onToggle, onEnable }: { members: TeamM
             <legend>Permissões de {member.name}</legend>
             {PERMISSIONS.map(permission => (
               <label key={permission}>
-                <input type="checkbox" checked={member.permissions[permission]}
-                  onChange={event => onToggle(member, permission, event.target.checked)} />
+                {/* aria-disabled keeps keyboard focus where it was; the click is ignored while saving. */}
+                <input type="checkbox" checked={member.permissions[permission]} aria-disabled={busy}
+                  onChange={event => { if (!busy) onToggle(member, permission, event.target.checked) }} />
                 {PERMISSION_LABEL[permission]}
               </label>
             ))}
@@ -47,12 +48,10 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [role, setRole] = useState<'manager' | 'staff'>('staff')
+  const [form, setForm] = useState<InviteForm>({ name: '', email: '', role: 'staff' })
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
-  // Blocks a second call before React re-renders; the controls stay focusable.
+  // Blocks a second call before React re-renders; held until the reload is shown.
   const pending = useRef(false)
 
   useEffect(() => {
@@ -64,35 +63,25 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
     return () => { active = false }
   }, [client, commerceId, refreshKey])
 
-  // Every change is confirmed by the server, then the list is read again.
-  async function run(call: () => PromiseLike<{ error: { code?: string } | null }>, done: string,
-    action: 'invite' | 'change' = 'change') {
-    if (pending.current) return false
-    pending.current = true
-    setBusy(true)
-    setMessage('')
-    try {
-      const { error } = await call()
-      setMessage(error ? teamErrorMessage(error, action) : done)
-      refresh()
-      return !error
-    } catch {
-      setMessage(teamErrorMessage({}))
-      return false
-    } finally {
-      pending.current = false
-      setBusy(false)
-    }
+  const io = {
+    setBusy, setMessage, setMembers,
+    update: (change: (list: TeamMember[]) => TeamMember[]) => setMembers(list => list && change(list)),
+    reload: () => loadTeam(client, commerceId),
   }
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!name.trim() || !email.trim()) {
+    const sent = form
+    if (!sent.name.trim() || !sent.email.trim()) {
       setMessage('Preencha o nome e o e-mail.')
       return
     }
-    const ok = await run(() => client.rpc('invite_member', inviteArgs(commerceId, name, email, role)), `Convite registrado. Peça a ${name.trim()} para criar a conta com este e-mail.`, 'invite')
-    if (ok) { setName(''); setEmail('') }
+    const ok = await runTeamAction(pending, io, {
+      call: () => client.rpc('invite_member', inviteArgs(commerceId, sent.name, sent.email, sent.role)),
+      done: `Convite registrado. Peça a ${sent.name.trim()} para criar a conta com este e-mail.`,
+      kind: 'invite',
+    })
+    if (ok) setForm(current => afterInvite(current, sent))
   }
 
   if (loadError) {
@@ -106,21 +95,29 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
 
   return <>
     <TeamList members={members} busy={busy}
-      onToggle={(member, permission, granted) => void run(() => client.rpc('set_member_permission',
-        permissionArgs(member.id, permission, granted)), `${PERMISSION_LABEL[permission]}: ${granted ? 'concedida' : 'retirada'} para ${member.name}.`)}
-      onEnable={(member, enabled) => void run(() => client.rpc('set_member_enabled',
-        enabledArgs(member.id, enabled)), `${member.name} ${enabled ? 'reativado' : 'desativado'}.`)} />
+      onToggle={(member, permission, granted) => void runTeamAction(pending, io, {
+        call: () => client.rpc('set_member_permission', permissionArgs(member.id, permission, granted)),
+        apply: list => withPermission(list, member.id, permission, granted),
+        done: `${PERMISSION_LABEL[permission]}: ${granted ? 'concedida' : 'retirada'} para ${member.name}.`,
+      })}
+      onEnable={(member, enabled) => void runTeamAction(pending, io, {
+        call: () => client.rpc('set_member_enabled', enabledArgs(member.id, enabled)),
+        apply: list => withEnabled(list, member.id, enabled),
+        done: `${member.name} ${enabled ? 'reativado' : 'desativado'}.`,
+      })} />
     <form onSubmit={invite} aria-labelledby="convidar-titulo">
       <h4 id="convidar-titulo">Convidar pessoa</h4>
       <label>Nome
-        <input required maxLength={100} value={name} onChange={event => setName(event.target.value)} />
+        <input required maxLength={100} value={form.name}
+          onChange={event => setForm({ ...form, name: event.target.value })} />
       </label>
       <label>E-mail
-        <input type="email" required maxLength={320} value={email}
-          onChange={event => setEmail(event.target.value)} />
+        <input type="email" required maxLength={320} value={form.email}
+          onChange={event => setForm({ ...form, email: event.target.value })} />
       </label>
       <label>Papel
-        <select value={role} onChange={event => setRole(event.target.value as 'manager' | 'staff')}>
+        <select value={form.role}
+          onChange={event => setForm({ ...form, role: event.target.value as 'manager' | 'staff' })}>
           <option value="staff">Funcionário</option>
           <option value="manager">Gerente</option>
         </select>
