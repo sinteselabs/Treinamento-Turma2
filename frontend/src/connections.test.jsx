@@ -5,6 +5,7 @@ import {
   loadConnections,
 } from './connections'
 import { ConnectionList, OnboardingSteps } from './ConnectionsScreen'
+import { runTeamAction } from './team'
 
 const conn = over => ({
   channel: 'google', status: 'disconnected', mode: 'simulated', external_account_name: null,
@@ -18,6 +19,8 @@ test('03-03 · 02-05/02-06 · simulado, conectado e sem conexão não se confund
   expect(connectionState(conn({ status: 'expired' }))).toBe('Autorização expirada')
   // Simulado se conecta ou retoma aqui; a conta real não é trocada por simulação.
   expect(connectionAction(conn())).toBe('Conectar')
+  expect(connectionAction(conn({ status: 'pending' }))).toBe('Conectar')
+  expect(connectionAction(conn({ status: 'disconnected', mode: 'real' }))).toBeNull()
   expect(connectionAction(conn({ status: 'error' }))).toBe('Retomar')
   expect(connectionAction(conn({ status: 'connected' }))).toBeNull()
   expect(connectionAction(conn({ status: 'expired', mode: 'real' }))).toBeNull()
@@ -42,6 +45,7 @@ test('03-03 · lê e conecta pelo contrato das funções', async () => {
     .rejects.toEqual({ code: '42501' })
   expect(connectionErrorMessage({ code: '23505' })).toContain('conexão real')
   expect(connectionErrorMessage({ code: '42501' })).toContain('Somente o dono')
+  expect(connectionErrorMessage({ code: '28000' })).toContain('sessão expirou')
 })
 
 test('03-03 · tela de conexões mostra estado, ação e avisos', () => {
@@ -67,4 +71,18 @@ test('03-03 · primeiros passos retomáveis até os dois canais conectarem', () 
   expect(steps).toContain('href="#/conexoes"')
   expect(renderToStaticMarkup(<OnboardingSteps connections={[
     conn({ status: 'connected' }), conn({ channel: 'facebook', status: 'connected' })]} />)).toBe('')
+})
+
+test('03-03 · conectar usa as mensagens das conexões e relê a lista', async () => {
+  const state = { message: '', list: [conn()] }
+  const io = {
+    setBusy: () => {}, setMessage: m => { state.message = m },
+    update: change => { state.list = change(state.list) }, setMembers: list => { state.list = list },
+    reload: async () => [conn({ status: 'connected' })],
+  }
+  const failed = await runTeamAction({ current: false }, io, {
+    call: async () => ({ error: { code: '23505' } }), done: 'ok', errorMessage: connectionErrorMessage,
+  })
+  expect([failed, state.message]).toEqual([false, connectionErrorMessage({ code: '23505' })])
+  expect(state.list[0].status).toBe('connected')
 })

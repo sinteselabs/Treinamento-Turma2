@@ -71,8 +71,8 @@ export function ConnectionList({ connections, busy, onConnect }: {
                 {action} {CHANNEL_LABEL[connection.channel]} em modo simulado
               </button>
             )}
-            {!action && connection.mode === 'real' && connection.status !== 'connected' && (
-              <p>Retomar a conta real depende da integração com o canal.</p>
+            {connection.mode === 'real' && connection.status !== 'connected' && (
+              <p>Reconectar a conta real depende da integração com o canal.</p>
             )}
           </li>
         )

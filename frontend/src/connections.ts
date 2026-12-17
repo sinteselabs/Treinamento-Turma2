@@ -37,8 +37,9 @@ export function connectionState(connection: ChannelConnection): string {
 }
 
 // Simulated connections are made and resumed here; a real one depends on the channel integration.
+// connect_simulated_channel never replaces a real connection (23505), so no button for one.
 export function connectionAction(connection: ChannelConnection): 'Conectar' | 'Retomar' | null {
-  if (connection.mode === 'real' && connection.status !== 'disconnected') return null
+  if (connection.mode === 'real') return null
   if (connection.status === 'connected') return null
   return connection.status === 'disconnected' || connection.status === 'pending' ? 'Conectar' : 'Retomar'
 }
