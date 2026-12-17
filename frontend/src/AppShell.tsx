@@ -5,14 +5,14 @@ import {
   resolveScreen, stillAnswered, withoutAnswered,
   type Access, type Invitation, type Screen,
 } from './access'
+import { AutomationScreen } from './AutomationScreen'
 import { CommercePanel } from './CommercePanel'
 import { ConnectionsScreen, OnboardingProgress, OnboardingSteps, stepOf, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
 import { TeamScreen } from './TeamScreen'
 
-const PLACEHOLDER: Record<Exclude<Screen, 'equipe' | 'conexoes'>, string> = {
+const PLACEHOLDER: Partial<Record<Screen, string>> = {
   avaliacoes: 'A lista de avaliações e respostas chega com a tarefa 03-04.',
-  automacao: 'A configuração das respostas automáticas chega com a tarefa 03-06.',
 }
 
 // Page header from the wireframes (03-00): eyebrow, title and one line of context.
@@ -118,11 +118,14 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
         {screen !== 'conexoes' && connections.connections && (
           <OnboardingSteps connections={connections.connections} commerceName={access.commerceName} />
         )}
-        {screen === 'equipe'
-          ? client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />
-          : screen === 'conexoes'
-            ? <ConnectionsScreen state={connections} />
-            : <p>{PLACEHOLDER[screen]}</p>}
+        {(() => {
+          const views: Partial<Record<Screen, ReactNode>> = {
+            equipe: client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />,
+            conexoes: <ConnectionsScreen state={connections} />,
+            automacao: client && <AutomationScreen key={access.commerceId} client={client} commerceId={access.commerceId} />,
+          }
+          return views[screen] ?? <p>{PLACEHOLDER[screen]}</p>
+        })()}
       </>}
     </AppLayout>
   )

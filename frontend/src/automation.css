@@ -1,0 +1,5 @@
+.automation-form fieldset { display: grid; gap: 0.5rem; }
+.automation-options { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.automation-options label, .automation-toggle { display: inline-flex; gap: 0.5rem; align-items: center; }
+.automation-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.automation-form [aria-disabled="true"] { opacity: 0.55; cursor: progress; }
