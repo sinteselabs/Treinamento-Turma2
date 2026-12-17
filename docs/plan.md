@@ -81,7 +81,6 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 | 03-07 | Criar consulta paginada de avaliações (RPC) | Pedro e Sofia | 01-08, 02-01, 02-03 | `specs/03-07-consulta-avaliacoes.md` | [#81](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/81) |
 | 03-08 | Criar funções de resposta, edição e exclusão com permissão e versão | Calderón | 01-08, 03-02, 02-02, 02-04 | `specs/03-08-funcoes-resposta.md` | [#82](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/82) |
 | 03-09 | Criar gravação da configuração e elegibilidade | Lucas | 01-08, 03-02 | `specs/03-09-elegibilidade.md` | [#83](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/83) |
-| 03-10 | Criar sugestão de resposta da IA sob demanda | Pedro | 03-05, 04-01 | `specs/03-10-sugestao-ia.md` | [#111](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/111) |
 | 04-01 | Criar mascaramento, geração, validações e fallback da IA | Calderón e Lucas | — | `specs/04-01-ia-guardrails.md` | [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14) |
 | 04-02 | Ligar a fila à elegibilidade e à publicação | Calderón e Lucas, integração com Pedro e Sofia | 04-04, 03-08, 03-09 | `specs/04-02-automacao.md` | [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15) |
 | 04-03 | Criar encerramento de conta e exclusão dos dados locais | Pedro e Sofia, apoio de Lucas | 04-05, 03-08 | `specs/04-03-retencao-exclusao.md` | [#16](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/16) |
