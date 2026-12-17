@@ -108,12 +108,13 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
       {screen !== null && <MainNav access={access} current={screen} />}
       {account}
     </>}>
-      {notices}
       {screen === null ? <>
         <PageHeader eyebrow="Acesso" title={access.commerceName} description="Seu acesso ainda não tem permissões." />
+        {notices}
         <p>Peça ao dono do comércio para liberar o que você precisa.</p>
       </> : <>
         <PageHeader {...PAGE[screen]} />
+        {notices}
         {screen !== 'conexoes' && connections.connections && (
           <OnboardingSteps connections={connections.connections} />
         )}
@@ -229,9 +230,9 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
   </>
   if (!access) {
     return <AppLayout titleId="pagina-titulo" sidebar={account}>
-      {notices}
       <PageHeader eyebrow="Primeiro acesso" title="Vamos configurar o seu comércio"
         description="Comece pelos dados do comércio; os canais e a equipe vêm em seguida." />
+      {notices}
       <CommercePanel client={client} session={session} onCreated={refresh} />
     </AppLayout>
   }

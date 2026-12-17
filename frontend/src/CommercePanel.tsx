@@ -79,7 +79,7 @@ export function CommercePanel({ client, session, onCreated }: {
 
   return (
     <section aria-label="Comércios da conta">
-      <h3>Seus comércios</h3>
+      <h2>Seus comércios</h2>
       {commerces === null && !loadError && <p>Carregando comércios…</p>}
       {loadError && <>
         <p>Não foi possível carregar seus comércios.</p>

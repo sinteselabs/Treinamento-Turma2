@@ -112,7 +112,16 @@ section[aria-label="Acesso à conta"] { margin-top: var(--space-8); }
 
 /* Wireframe shell (03-00): the signed-in app leaves the centered login card. */
 main:has(.app-layout) { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-main:has(.app-layout) > p:first-child, body:has(.app-layout) .site-header { display: none; }
+main:has(.app-layout) > p:first-child, body:has(.app-layout) .site-brand { display: none; }
+/* The skip link stays for keyboard users, visible only when focused. */
+body:has(.app-layout) .site-header { position: absolute; padding: 0; }
+body:has(.app-layout) .site-header a:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body:has(.app-layout) .site-header a:focus { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 2; padding: 0.4rem 0.8rem; background: var(--card); }
+/* Sign-out errors from AuthPanel would sit below the 100vh layout: show them as a toast. */
+main:has(.app-layout) section[aria-label="Acesso à conta"] > p[role="status"]:not(:empty) {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 2; margin: 0; padding: 0.6rem 0.9rem;
+  border: 1px solid #e0707a; border-radius: var(--radius); background: var(--card);
+}
 main:has(.app-layout) section[aria-label="Acesso à conta"] { margin: 0; }
 .app-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh; }
 .app-sidebar {

@@ -106,7 +106,7 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
         done: `${member.name} ${enabled ? 'reativado' : 'desativado'}.`,
       })} />
     <form onSubmit={invite} aria-labelledby="convidar-titulo">
-      <h4 id="convidar-titulo">Convidar pessoa</h4>
+      <h2 id="convidar-titulo">Convidar pessoa</h2>
       <label>Nome
         <input required maxLength={100} value={form.name}
           onChange={event => setForm({ ...form, name: event.target.value })} />

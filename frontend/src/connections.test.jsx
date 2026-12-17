@@ -62,6 +62,10 @@ test('03-03 · tela de conexões mostra estado, ação e avisos', () => {
   expect(page).not.toContain('Conectar Google')
   expect(page).toContain('Somente avaliações novas, recebidas depois da conexão')
   expect(page).toContain('nenhuma resposta é publicada')
+  const failing = renderToStaticMarkup(<ConnectionList busy={false} onConnect={() => {}} connections={[
+    conn({ status: 'expired', connected_at: '2026-12-01T00:00:00Z', error_code: 'token_expired' })]} />)
+  expect(failing).toContain('class="badge badge-alert">Autorização expirada')
+  expect(failing).toContain('<p class="alert">Google: a última leitura falhou porque a autorização expirou.</p>')
   const busy = renderToStaticMarkup(<ConnectionList busy onConnect={() => {}} connections={[conn()]} />)
   expect(busy).toContain('aria-disabled="true"')
 })
@@ -72,6 +76,7 @@ test('03-03 · primeiros passos retomáveis até os dois canais conectarem', () 
   expect(steps).toContain('Dados do comércio: concluído')
   expect(steps).toContain('Conectar Facebook: não conectado')
   expect(steps).toContain('href="#/conexoes"')
+  expect(steps).toContain('<h2 id="primeiros-passos">')
   expect(renderToStaticMarkup(<OnboardingSteps connections={[
     conn({ status: 'connected' }), conn({ channel: 'facebook', status: 'connected' })]} />)).toBe('')
 })
