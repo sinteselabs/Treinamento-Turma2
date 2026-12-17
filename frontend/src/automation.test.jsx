@@ -314,3 +314,26 @@ test('03-06 · envio usa versão carregada, trava recarga, trata 40001 e falha n
   expect([sLock.calls, sLock.version, sLock.reloadFailed, sLock.busy, lock.current])
     .toEqual([1, 6, true, false, false])
 })
+
+test('UI/UX · automação mostra resumo da regra, badge de estado e sugestões clicáveis de tom', () => {
+  const activePage = renderToStaticMarkup(
+    <AutomationForm
+      draft={sampleDraft({ enabled: true, default_tone: 'cordial' })}
+      version={3}
+      configStatus="ok"
+      updatedAt="2026-12-17T02:00:00Z"
+      busy={false}
+      toneError={false}
+      conflict={false}
+      reloadFailed={false}
+      message=""
+      onChange={() => {}}
+      onSave={() => {}}
+      onReload={() => {}}
+    />,
+  )
+  expect(activePage).toContain('Automação ativa')
+  expect(activePage).toContain('Regra ativa: responder Google (4, 5★) e Facebook (positivas), somente com texto, em tom cordial.')
+  expect(activePage).toContain('aria-pressed="true" aria-disabled="false">cordial</button>')
+  expect(activePage).toContain('aria-pressed="false" aria-disabled="false">formal</button>')
+})

@@ -12,6 +12,10 @@ type Actions = {
   onEnable: (member: TeamMember, enabled: boolean) => void
 }
 
+const STATUS_TONE: Record<TeamMember['status'], string> = {
+  active: 'ok', invited: 'neutral', disabled: 'alert',
+}
+
 // UC-01 / wireframe 03-00: people on the left, the chosen person's six permissions on the
 // right. Each permission is still saved on its own, at once (03-02 has no batch save).
 export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnable, headingRef }: {
@@ -27,7 +31,7 @@ export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnab
     {team.length === 0 && (
       <div className="empty-card">
         <h2>Você ainda não cadastrou ninguém</h2>
-        <p>Cadastre a primeira pessoa da equipe. Ela só terá acesso ao que você permitir.</p>
+        <p>Cadastre a primeira pessoa da equipe abaixo. Ela só terá acesso ao que você permitir.</p>
       </div>
     )}
     {selected && <div className="team-layout">
@@ -48,16 +52,25 @@ export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnab
         </ul>
       </div>
       <section className="team-detail" aria-labelledby="pessoa-titulo">
-        {/* Focus moves here when another person is chosen, so the change is announced. */}
-        <h2 id="pessoa-titulo" tabIndex={-1} ref={headingRef}>{selected.name}</h2>
-        <p className="muted">{selected.email} · {ROLE_LABEL[selected.role]} · {STATUS_LABEL[selected.status]}</p>
+        <div className="team-detail-head">
+          {/* Focus moves here when another person is chosen, so the change is announced. */}
+          <h2 id="pessoa-titulo" tabIndex={-1} ref={headingRef}>{selected.name}</h2>
+          <span className={`badge badge-${STATUS_TONE[selected.status]}`}>{STATUS_LABEL[selected.status]}</span>
+        </div>
+        <p className="muted">{selected.email} · {ROLE_LABEL[selected.role]}</p>
         {selected.role === 'owner'
           ? <p className="notice">O dono sempre tem todas as permissões, e elas não podem ser retiradas.</p>
           : <>
             <fieldset aria-busy={busy}>
               <legend>Permissões de {selected.name}</legend>
               {PERMISSIONS.map(permission => (
-                <div key={permission} className="permission">
+                <div key={permission} className="permission"
+                  onClick={event => {
+                    if (busy) return
+                    const target = event.target as HTMLElement
+                    if (target.closest('input, label')) return
+                    onToggle(selected, permission, !selected.permissions[permission])
+                  }}>
                   {/* aria-disabled keeps keyboard focus where it was; the click is ignored while saving. */}
                   <input type="checkbox" id={`perm-${permission}`} aria-describedby={`perm-${permission}-hint`}
                     checked={selected.permissions[permission]} aria-disabled={busy}
@@ -70,7 +83,9 @@ export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnab
               ))}
             </fieldset>
             <p className="notice">As permissões valem também no servidor: quem não tem a permissão não consegue fazer a ação por outro caminho. Cada mudança é salva na hora.</p>
-            <button type="button" aria-disabled={busy}
+            <button type="button"
+              className={selected.status === 'disabled' ? 'primary' : 'button-danger-outline'}
+              aria-disabled={busy}
               onClick={() => { if (!busy) onEnable(selected, selected.status === 'disabled') }}>
               {selected.status === 'disabled' ? `Reativar ${selected.name}` : `Desativar ${selected.name}`}
             </button>
@@ -134,7 +149,15 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   if (members === null) return <p>Carregando equipe…</p>
 
   return <>
-    <p className="page-action"><button type="button" className="primary" onClick={() => nameRef.current?.focus()}>Cadastrar pessoa</button></p>
+    <p className="page-action">
+      <button type="button" className="button-outline" onClick={() => {
+        nameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        nameRef.current?.focus({ preventScroll: true })
+      }}>
+        + Cadastrar pessoa
+      </button>
+    </p>
+    <p role="status" aria-live="polite" className="status-banner">{message}</p>
     <TeamList members={members} busy={busy} selectedId={selectedId} headingRef={headingRef}
       onSelect={id => { setSelectedId(id); requestAnimationFrame(() => headingRef.current?.focus()) }}
       onToggle={(member, permission, granted) => void runTeamAction(pending, io, {
@@ -150,11 +173,11 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
     <form onSubmit={invite} aria-labelledby="convidar-titulo">
       <h2 id="convidar-titulo">Cadastrar pessoa</h2>
       <label>Nome
-        <input ref={nameRef} required maxLength={100} value={form.name}
+        <input ref={nameRef} required maxLength={100} placeholder="Ex.: João Pereira" value={form.name}
           onChange={event => setForm({ ...form, name: event.target.value })} />
       </label>
       <label>E-mail
-        <input type="email" required maxLength={320} value={form.email}
+        <input type="email" required maxLength={320} placeholder="pessoa@comercio.com.br" value={form.email}
           onChange={event => setForm({ ...form, email: event.target.value })} />
       </label>
       <label>Papel
@@ -166,8 +189,7 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
       </label>
       {/* Same as the checkboxes: aria-disabled keeps focus; the lock ignores a second send. */}
       <button type="submit" aria-disabled={busy}>Convidar</button>
-      <p>O convite começa sem nenhuma permissão. A pessoa entra no Mesa10 com o mesmo e-mail e aceita o convite.</p>
+      <p className="muted">O convite começa sem nenhuma permissão. A pessoa entra no Mesa10 com o mesmo e-mail e aceita o convite.</p>
     </form>
-    <p role="status" aria-live="polite">{message}</p>
   </>
 }

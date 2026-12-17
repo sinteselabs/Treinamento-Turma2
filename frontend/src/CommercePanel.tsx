@@ -78,12 +78,12 @@ export function CommercePanel({ client, session, onCreated }: {
   }
 
   return (
-    <section aria-label="Comércios da conta">
-      <h2>Seus comércios</h2>
-      {commerces === null && !loadError && <p>Carregando comércios…</p>}
+    <section aria-label="Comércios da conta" className="onboarding-card">
+      <h2>Sou dono — cadastrar meu comércio</h2>
+      {commerces === null && !loadError && <p>Preparando formulário…</p>}
       {loadError && <>
-        <p>Não foi possível carregar seus comércios.</p>
-        <button type="button" onClick={() => {
+        <p className="alert">Não foi possível verificar os comércios desta conta.</p>
+        <button type="button" className="button-outline" onClick={() => {
           setLoadError(false)
           setRefreshKey(key => key + 1)
         }}>Tentar novamente</button>
@@ -92,20 +92,22 @@ export function CommercePanel({ client, session, onCreated }: {
         <ul>{commerces.map(commerce => <li key={commerce.id}>{commerce.name}</li>)}</ul>
       )}
       {commerces?.length === 0 && <>
-        <p>Nenhum comércio vinculado. Cadastre o seu para começar.</p>
+        <p>Em seguida você conecta Google e Facebook (ou ativa o modo simulado) e define as regras da IA.</p>
         <form onSubmit={createCommerce}>
           <label>Nome do comércio
-            <input required maxLength={120} value={commerceName}
+            <input required maxLength={120} placeholder="Ex.: Padaria Central" value={commerceName}
               onChange={event => setCommerceName(event.target.value)} />
           </label>
           <label>Seu nome
-            <input required maxLength={100} autoComplete="name" value={ownerName}
+            <input required maxLength={100} autoComplete="name" placeholder="Ex.: Maria Silva" value={ownerName}
               onChange={event => setOwnerName(event.target.value)} />
           </label>
-          <button type="submit" disabled={busy}>Cadastrar comércio</button>
+          <button type="submit" className="primary" disabled={busy}>
+            {busy ? 'Cadastrando…' : 'Cadastrar comércio e continuar'}
+          </button>
         </form>
       </>}
-      <p role="status" aria-live="polite">{message}</p>
+      <p role="status" aria-live="polite" className="status-banner">{message}</p>
     </section>
   )
 }

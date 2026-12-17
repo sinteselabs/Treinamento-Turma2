@@ -146,3 +146,17 @@ test('layout dos wireframes · barra lateral com logo, comércio, menu, conta e 
   expect(page).toContain('dona@exemplo.test')
   expect(page).toContain('>Sair</button>')
 })
+
+test('UI/UX · avaliações em preparação oferece atalhos claros conforme permissão', () => {
+  const ownerPage = renderToStaticMarkup(
+    <Workspace access={buildAccess(row('owner', {}))} hash="#/avaliacoes" />)
+  expect(ownerPage).toContain('Nenhuma avaliação recebida ainda')
+  expect(ownerPage).toContain('href="#/conexoes"')
+  expect(ownerPage).toContain('href="#/automacao"')
+
+  const staffViewer = renderToStaticMarkup(
+    <Workspace access={buildAccess(row('staff', { can_view_reviews: true }))} hash="#/avaliacoes" />)
+  expect(staffViewer).toContain('Nenhuma avaliação recebida ainda')
+  expect(staffViewer).not.toContain('href="#/conexoes"')
+  expect(staffViewer).not.toContain('href="#/automacao"')
+})

@@ -110,8 +110,10 @@ export function OnboardingSteps({ connections, commerceName }: { connections: Ch
   const done = [true, byChannel('google')?.status === 'connected', byChannel('facebook')?.status === 'connected', false]
   return (
     <aside aria-labelledby="primeiros-passos" className="onboarding">
-      <p className="eyebrow">{stepOf(done)}</p>
-      <h2 id="primeiros-passos">Primeiros passos</h2>
+      <div className="onboarding-head">
+        <h2 id="primeiros-passos">Primeiros passos</h2>
+        <p className="eyebrow">{stepOf(done)}</p>
+      </div>
       <div className="onboarding-body">
         <OnboardingProgress done={done} />
         <div className="summary-card">
@@ -127,7 +129,9 @@ export function OnboardingSteps({ connections, commerceName }: { connections: Ch
         </dl>
         </div>
       </div>
-      <p><a href="#/conexoes">Continuar pelas conexões</a></p>
+      <div className="inline-actions">
+        <a href="#/conexoes" className="action-link primary">Continuar pelas conexões</a>
+      </div>
     </aside>
   )
 }
@@ -136,12 +140,28 @@ const TONE: Record<ChannelConnection['status'], string> = {
   connected: 'ok', pending: 'neutral', disconnected: 'neutral', expired: 'alert', error: 'alert',
 }
 
+export function ChannelIcon({ channel, className = 'channel-icon' }: { channel: Channel; className?: string }) {
+  if (channel === 'google') {
+    return (
+      <svg className={className} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M21.35 11.1H12v3.2h5.35c-.5 2.4-2.5 3.9-5.35 3.9a6.2 6.2 0 1 1 0-12.4c1.55 0 2.95.55 4.05 1.5l2.3-2.3A9.4 9.4 0 0 0 12 2.5a9.5 9.5 0 1 0 0 19c5.5 0 9.15-3.85 9.15-9.25 0-.6-.05-1.15-.15-1.15Z" />
+      </svg>
+    )
+  }
+  return (
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M13.5 21v-7.8h2.6l.4-3h-3V8.3c0-.9.25-1.5 1.5-1.5h1.6V4.1c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.45-4 4.1v2.1H7.5v3h2.7V21h3.3Z" />
+    </svg>
+  )
+}
+
 // Wireframe card per channel: name and state badge, account, dates, problem and action.
 export function ConnectionList({ connections, busy, onConnect }: {
   connections: ChannelConnection[]
   busy: boolean
   onConnect: (connection: ChannelConnection) => void
 }) {
+  const allConnected = connections.length > 0 && connections.every(connection => connection.status === 'connected')
   return <>
     <p className="notice">Somente avaliações novas, recebidas depois da conexão, entram no site.
       No modo simulado, as avaliações são de demonstração e nenhuma resposta é publicada no Google ou no Facebook.</p>
@@ -153,8 +173,8 @@ export function ConnectionList({ connections, busy, onConnect }: {
         return (
           <li key={connection.channel}>
             <div className="card-head">
-              <h2>{label}</h2>
-              <span className={`badge badge-${TONE[connection.status]}`}>{connectionState(connection)}</span>
+              <ChannelIcon channel={connection.channel} />
+              <h2>{label}</h2><span className={`badge badge-${TONE[connection.status]}`}>{connectionState(connection)}</span>
             </div>
             {connection.status === 'disconnected'
               ? <p>Este canal ainda não está conectado.</p>
@@ -186,6 +206,15 @@ export function ConnectionList({ connections, busy, onConnect }: {
         )
       })}
     </ul>
+    {allConnected && (
+      <div className="empty-card">
+        <h2>Canais conectados</h2>
+        <p>Os dois canais já estão conectados. Próximo passo: escolher quais avaliações entram nas respostas automáticas.</p>
+        <div className="inline-actions">
+          <a href="#/automacao" className="action-link primary">Configurar respostas automáticas</a>
+        </div>
+      </div>
+    )}
   </>
 }
 

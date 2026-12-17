@@ -18,10 +18,10 @@ export function InvitationList({ invitations, busy, onAccept, onDecline }: {
               <strong>{invitation.commerce_name}</strong> · {ROLE_LABEL[invitation.member_role]}
             </span>
             <span className="actions">
-              <button type="button" disabled={busy}
+              <button type="button" className="primary" disabled={busy}
                 aria-label={`Aceitar convite de ${invitation.commerce_name}`}
                 onClick={() => onAccept(invitation.invitation_id)}>Aceitar</button>
-              <button type="button" disabled={busy}
+              <button type="button" className="button-outline" disabled={busy}
                 aria-label={`Recusar convite de ${invitation.commerce_name}`}
                 onClick={() => onDecline(invitation.invitation_id)}>Recusar</button>
             </span>

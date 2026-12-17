@@ -15,6 +15,23 @@ const STATUS_NOTE: Record<Exclude<ConfigStatus, 'ok'>, string> = {
   invalid: 'Critérios inválidos no servidor — revise e salve novamente',
 }
 
+function summarizeRule(draft: AutomationDraft): string {
+  const { ratings, recommendation_types, include_without_text } = draft.selection_criteria
+  if (!draft.enabled) return 'Automação desligada: nenhuma resposta será enviada automaticamente.'
+  if (ratings.length === 0 && recommendation_types.length === 0) {
+    return 'Automação ligada, mas sem critérios selecionados.'
+  }
+  const parts: string[] = []
+  if (ratings.length > 0) parts.push(`Google (${ratings.join(', ')}★)`)
+  if (recommendation_types.length > 0) {
+    const labels = recommendation_types.map(t => (t === 'positive' ? 'positivas' : 'negativas'))
+    parts.push(`Facebook (${labels.join(' e ')})`)
+  }
+  const textRule = include_without_text ? 'com ou sem texto' : 'somente com texto'
+  const tone = draft.default_tone.trim() || 'padrão'
+  return `Regra ativa: responder ${parts.join(' e ')}, ${textRule}, em tom ${tone}.`
+}
+
 export function AutomationForm({
   draft,
   version,
@@ -47,6 +64,7 @@ export function AutomationForm({
   onReload: () => void
 }) {
   const criteria = draft.selection_criteria
+  const normalizedTone = draft.default_tone.trim().toLowerCase()
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!busy) onSave()
@@ -54,13 +72,18 @@ export function AutomationForm({
 
   return (
     <form className="automation-form" onSubmit={handleSubmit} aria-labelledby="pagina-titulo">
-      <p>
-        Versão {version}
-        {configStatus !== 'ok' && ` · ${STATUS_NOTE[configStatus]}`}
-        {configStatus === 'ok' && updatedAt && ` · Atualizada em ${DATE.format(new Date(updatedAt))}`}
-      </p>
+      <div className="automation-header">
+        <p className="automation-meta">
+          Versão {version}
+          {configStatus !== 'ok' && ` · ${STATUS_NOTE[configStatus]}`}
+          {configStatus === 'ok' && updatedAt && ` · Atualizada em ${DATE.format(new Date(updatedAt))}`}
+        </p>
+        <span className={`badge ${configStatus === 'invalid' ? 'badge-alert' : draft.enabled ? 'badge-ok' : 'badge-neutral'}`}>
+          {configStatus === 'unconfigured' ? 'Não configurada' : draft.enabled ? 'Automação ativa' : 'Automação desativada'}
+        </span>
+      </div>
 
-      <label className="automation-toggle">
+      <label className="automation-toggle automation-toggle-main">
         <input
           type="checkbox"
           checked={draft.enabled}
@@ -127,28 +150,49 @@ export function AutomationForm({
         Incluir avaliações sem texto
       </label>
 
-      <label>
-        Tom padrão das respostas (opcional, até 30 caracteres: letras, espaços e hífens)
-        <input
-          ref={toneRef}
-          type="text"
-          list="tons-sugeridos"
-          maxLength={30}
-          value={draft.default_tone}
-          placeholder="Ex.: cordial (vazio usa o padrão)"
-          aria-disabled={busy}
-          aria-invalid={toneError || undefined}
-          aria-describedby={toneError ? 'automacao-status' : undefined}
-          onChange={event => {
-            if (!busy) onChange({ ...draft, default_tone: event.target.value })
-          }}
-        />
-        <datalist id="tons-sugeridos">
+      <div className="tone-field">
+        <label>
+          Tom padrão das respostas (opcional, até 30 caracteres: letras, espaços e hífens)
+          <input
+            ref={toneRef}
+            type="text"
+            list="tons-sugeridos"
+            maxLength={30}
+            value={draft.default_tone}
+            placeholder="Ex.: cordial (vazio usa o padrão)"
+            aria-disabled={busy}
+            aria-invalid={toneError || undefined}
+            aria-describedby={toneError ? 'automacao-status' : undefined}
+            onChange={event => {
+              if (!busy) onChange({ ...draft, default_tone: event.target.value })
+            }}
+          />
+          <datalist id="tons-sugeridos">
+            {SUGGESTED_TONES.map(tone => (
+              <option key={tone} value={tone} />
+            ))}
+          </datalist>
+        </label>
+        <div className="tone-chips" role="group" aria-label="Sugestões rápidas de tom">
+          <span className="muted">Sugestões:</span>
           {SUGGESTED_TONES.map(tone => (
-            <option key={tone} value={tone} />
+            <button
+              key={tone}
+              type="button"
+              className="tone-chip"
+              aria-pressed={normalizedTone === tone}
+              aria-disabled={busy}
+              onClick={() => {
+                if (!busy) onChange({ ...draft, default_tone: tone })
+              }}
+            >
+              {tone}
+            </button>
           ))}
-        </datalist>
-      </label>
+        </div>
+      </div>
+
+      <p className="automation-summary">{summarizeRule(draft)}</p>
 
       {draft.enabled && !hasAnySelection(criteria) && (
         <p className="alert">
@@ -163,10 +207,10 @@ export function AutomationForm({
 
       <div className="automation-actions">
         <button type="submit" aria-disabled={busy}>
-          Salvar configuração
+          {busy ? 'Salvando…' : 'Salvar configuração'}
         </button>
         {(conflict || reloadFailed) && !busy && (
-          <button ref={reloadRef} type="button" onClick={onReload}>
+          <button ref={reloadRef} type="button" className="button-outline" onClick={onReload}>
             Carregar configuração atual
           </button>
         )}
@@ -178,7 +222,7 @@ export function AutomationForm({
         </p>
       )}
 
-      <p id="automacao-status" role="status" aria-live="polite">
+      <p id="automacao-status" role="status" aria-live="polite" className="status-banner">
         {message}
       </p>
     </form>
