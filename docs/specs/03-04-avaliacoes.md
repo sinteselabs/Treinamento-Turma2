@@ -1,6 +1,6 @@
 # Consulta de avaliações e autores
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-01, 03-07 · **Issue:** [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11)
+**Fase:** 3 · Produto web · **Situação:** em revisão · **Precisa de:** 03-00, 03-01, 03-07 · **Issue:** [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11)
 
 ## O que faz
 
@@ -12,8 +12,8 @@ Não une pessoas de canais diferentes pelo nome nem importa avaliações antigas
 
 ## Concluída quando
 
-- [ ] Usuário autorizado vê apenas avaliações do próprio comércio.
-- [ ] Página suporta até 100 itens; origem e autor quando fornecidos ficam claros.
+- [x] Usuário autorizado vê apenas avaliações do próprio comércio (menu exige `view_reviews` e `list_reviews` aplica RLS/permissão no servidor; prova na prévia hospedada pendente).
+- [x] Página suporta até 100 itens; origem e autor quando fornecidos ficam claros.
 
 ## Testes
 
@@ -27,7 +27,7 @@ Não une pessoas de canais diferentes pelo nome nem importa avaliações antigas
 
 ## Onde no código
 
-`frontend/src/`.
+`frontend/src/` (`ReviewsScreen.tsx`, `reviews.ts`, `reviews.css`, `reviews.test.jsx`, `AppShell.tsx`).
 
 ## Origem
 
@@ -35,8 +35,15 @@ FR-02, FR-05, UC-02, D-004, D-011, NFR-04.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+Tela **Avaliações** (`ReviewsScreen.tsx`, `reviews.ts`, `reviews.css`) ligada ao `AppShell.tsx` para usuário autorizado com `view_reviews` (`access.ts`).
+
+- **Consulta paginada (`03-07`):** chama `list_reviews` (`loadReviews`) com limite configurável (`20`, `50` padrão, `100`), filtros opcionais de canal (`google`, `facebook`) e origem (`synthetic`, `live`), e paginação por cursor opaco (`{ received_at, id }`), sem duplicar itens (`mergeReviewPages`). Na troca de filtros ou atualização (`runFirstPageLoad`), a lista anterior é limpa imediatamente e respostas obsoletas são descartadas pelo identificador da requisição (`requestId`), mantendo `Carregando avaliações…` até a nova resposta chegar; em `Carregar mais` (`runLoadMorePage`), os itens já carregados continuam visíveis.
+- **Origem e histórico de autor (D-008 / D-004):** cada item identifica claramente `Modo simulado` (`synthetic`) ou `Conta real` (`live`). Quando `author_external_id` é confiável (`canShowAuthorHistory`), o detalhe exibe **Ver histórico deste autor** (`filterByAuthor`, fixando canal + ID externo); quando ausente, a ação é omitida e nomes nunca agrupam pessoas.
+- **Sincronização e preparo para 03-05:** para o dono, exibe o resumo de estado/falhas das conexões já lidas no `Workspace` (`SyncSummary`) sem expor `list_channel_connections` a outros perfis; `ReviewDetail` expõe `renderDetailFooter` para encaixar as ações manuais da 03-05.
+- **Limites:** sem `jsdom` para testar efeitos/hooks no DOM; latência p95 da tela (T-017), E2E e prova contra Supabase hospedado seguem pendentes.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+Em `frontend/`: `npm run test`, `npm run typecheck`, `npm run lint` e `npm run build`. Resultado observado: passaram os 7 arquivos de teste (68 testes, sendo 5 em `src/reviews.test.jsx` cobrindo parâmetros/limite de `list_reviews`, histórico condicional por `author_external_id`, mesclagem de páginas, erros `42501`/`28000`/`22023`, marcação da tela e limpeza da lista na troca de filtros/atualização com promessas controladas), além de `tsc --noEmit`, `eslint` e `vite build`.
+
+**Não verificado nesta entrega:** hooks com DOM (`jsdom`), p95 da tela (T-017), E2E (05-03/05-01) e chamada real contra o Supabase de prévia.
