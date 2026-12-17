@@ -32,7 +32,9 @@ type Reservation = {
   published_at: string | null; received_at: string
 }
 
-export async function responseActionsHandler(request: Request): Promise<Response> {
+export async function responseActionsHandler(request: Request, services: {
+  url?: string; anonKey?: string; serviceKey?: string; call?: typeof rpc
+} = {}): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (request.method !== 'POST') return reply({ error_code: 'method_not_allowed' }, 405)
   const token = request.headers.get('Authorization')?.match(/^Bearer (.+)$/i)?.[1]
@@ -43,12 +45,13 @@ export async function responseActionsHandler(request: Request): Promise<Response
       !Number.isSafeInteger(body.expected_version) || (body.expected_version as number) < 1) {
     return reply({ error_code: 'invalid_request' }, 400)
   }
-  const url = Deno.env.get('SUPABASE_URL')
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const url = services.url ?? Deno.env.get('SUPABASE_URL')
+  const anonKey = services.anonKey ?? Deno.env.get('SUPABASE_ANON_KEY')
+  const serviceKey = services.serviceKey ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const call = services.call ?? rpc
   if (!url || !anonKey || !serviceKey) return reply({ error_code: 'server_unavailable' }, 503)
   let reservation: Awaited<ReturnType<typeof rpc>>
-  try { reservation = await rpc(url, anonKey, token, 'reserve_response_publish', {
+  try { reservation = await call(url, anonKey, token, 'reserve_response_publish', {
     p_commerce_id: body.commerce_id,
     p_response_id: body.response_id,
     p_expected_version: body.expected_version,
@@ -104,7 +107,7 @@ export async function responseActionsHandler(request: Request): Promise<Response
         (cause instanceof MetaContractError && cause.code === 'timeout')) outcome = 'uncertain'
   }
   let result: Awaited<ReturnType<typeof rpc>>
-  try { result = await rpc(url, serviceKey, serviceKey, 'finish_response_publish', {
+  try { result = await call(url, serviceKey, serviceKey, 'finish_response_publish', {
     p_response_id: reserved.response_id,
     p_reserved_version: reserved.version,
     p_outcome: outcome,
@@ -117,4 +120,4 @@ export async function responseActionsHandler(request: Request): Promise<Response
   }, outcome === 'confirmed' ? 200 : 202)
 }
 
-if (import.meta.main) Deno.serve(responseActionsHandler)
+if (import.meta.main) Deno.serve((request) => responseActionsHandler(request))

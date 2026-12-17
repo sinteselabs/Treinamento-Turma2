@@ -5,6 +5,7 @@ import {
   ReviewFetchTimeoutError, TokenExpiredError,
 } from "./index.ts"
 import { get_reply, type GoogleReplyStore, publish_reply, ReplyConflictError, ReplyNotFoundError } from "./replies.ts"
+import { responseActionsHandler } from '../response-actions/index.ts'
 
 const connection = {
   commerce_id: "commerce-synthetic-001", external_account_id: "account-synthetic-google",
@@ -40,6 +41,45 @@ Deno.test("03-08 · catálogo injetado respeita o comércio da avaliação persi
   const result = publish_reply({ connection: local, review_external_id: 'review-local-82', text: 'Obrigado', catalog }, store)
   assert.equal(result.externally_published, false)
   assert.throws(() => publish_reply({ connection: local, review_external_id: 'other', text: 'Obrigado', catalog }, store), ReplyNotFoundError)
+})
+
+Deno.test('03-08 · HTTP confirma no banco apenas após adaptador sintético', async () => {
+  const reservation = {
+    response_id: 'response-http-82', version: 2, body: 'Obrigado', channel: 'google',
+    external_review_id: 'review-http-82', external_account_id: 'account-synthetic-google',
+    connected_at: '2026-02-01T00:00:00Z', mode: 'simulated', review_text: 'Ótimo', rating: 5,
+    recommendation_type: null, published_at: '2026-03-01T00:00:00Z', received_at: '2026-03-01T00:01:00Z',
+  }
+  const calls: string[] = []
+  const call = async (_url: string, _key: string, _token: string, name: string,
+      args: Record<string, unknown>) => {
+    calls.push(name)
+    if (name === 'reserve_response_publish') return { data: reservation, error: null }
+    assert.equal(args.p_outcome, 'confirmed')
+    return { data: { status: 'published', version: 3 }, error: null }
+  }
+  const request = new Request('https://example.test/functions/v1/response-actions', {
+    method: 'POST', headers: { Authorization: 'Bearer test-user' },
+    body: JSON.stringify({ commerce_id: 'commerce-http-82', response_id: 'response-http-82', expected_version: 1 }),
+  })
+  const response = await responseActionsHandler(request, {
+    url: 'https://example.test', anonKey: 'anon-test', serviceKey: 'service-test', call,
+  })
+  assert.equal(response.status, 200)
+  assert.deepEqual(calls, ['reserve_response_publish', 'finish_response_publish'])
+  assert.deepEqual(await response.json(), {
+    response_id: 'response-http-82', version: 3, status: 'published',
+    mode: 'simulated', externally_published: false,
+  })
+})
+
+Deno.test('T-012 · HTTP recusa chamada direta sem JWT', async () => {
+  const request = new Request('https://example.test/functions/v1/response-actions', {
+    method: 'POST', body: JSON.stringify({ commerce_id: 'c81', response_id: 'r81', expected_version: 1 }),
+  })
+  const response = await responseActionsHandler(request)
+  assert.equal(response.status, 401)
+  assert.deepEqual(await response.json(), { error_code: 'authentication_required' })
 })
 
 Deno.test("T-009 · repetir o mesmo texto não cria segunda resposta; outro texto conflita", () => {
