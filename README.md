@@ -68,10 +68,15 @@ fila ──> consumidor ──> mascaramento ──> Workers AI ──> travas �
 
 ## Rodar local
 
-```powershell
-cd frontend; npm install; npm run dev          # site (copie .env.example para .env)
-powershell -File supabase/tests/run-local.ps1   # testes de banco e RLS (PostgreSQL 17)
+```sh
+cd frontend
+cp .env.example .env    # URL e chave publicável do Supabase
+npm install
+npm run dev             # site
+npm run test            # testes do site
 ```
+
+Os testes de banco (RLS e permissões) e das Edge Functions rodam no CI a cada PR.
 
 ## Documentos
 
