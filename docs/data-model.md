@@ -86,6 +86,7 @@ Antes de aplicar a migração de modo em uma base com conexões antigas, inventa
 | Campo | Significado | Obrigatório | Regra |
 |---|---|---|---|
 | Comércio e canal | Origem e proprietário da avaliação. | Sim | Sempre consultar pelo comércio autorizado. |
+| Origem da avaliação | `reviews.origin` | Sim | A conexão simulada gera `synthetic` e a real gera `live`. A origem é preservada mesmo se a conexão mudar de modo. |
 | Identificador externo | Identifica a avaliação na plataforma. | Sim | Deduzido para evitar duplicatas e localizar respostas. |
 | Conteúdo | Texto, nota, nome do autor e identificador de autor disponibilizados pelo canal. | Texto e nota, quando fornecidos | O nome e o identificador ficam no sistema para apresentação e reconhecimento de avaliações repetidas; não seguem para a IA. Dados não fornecidos pelo canal não são inventados. |
 | Momento de recebimento | Define o corte apenas quando falta o momento de publicação. | Sim | Deduzido do escopo da primeira versão. |
