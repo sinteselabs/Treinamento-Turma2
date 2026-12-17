@@ -7,9 +7,10 @@ import {
 } from './access'
 import { AutomationScreen } from './AutomationScreen'
 import { CommercePanel } from './CommercePanel'
-import { ConnectionsScreen, OnboardingProgress, OnboardingSteps, stepOf, useConnections } from './ConnectionsScreen'
+import { ConnectionsScreen, OnboardingProgress, OnboardingSteps, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
 import { ReviewsScreen } from './ReviewsScreen'
+import { DemoReviews } from './DemoReviews'
 import { TeamScreen } from './TeamScreen'
 
 const PLACEHOLDER: Partial<Record<Screen, string>> = {}
@@ -111,6 +112,7 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
         <PageHeader eyebrow="Acesso" title={access.commerceName} description="Seu acesso ainda não tem permissões." />
         {notices}
         <p>Peça ao dono do comércio para liberar o que você precisa.</p>
+        <DemoReviews />
       </> : <>
         <PageHeader {...PAGE[screen]} />
         {notices}
@@ -241,9 +243,10 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
   </>
   if (!access) {
     return <AppLayout titleId="pagina-titulo" sidebar={account}>
-      <PageHeader eyebrow={stepOf([false, false, false, false])} title="Vamos configurar o seu comércio"
-        description="Dados básicos, os dois canais de avaliação e quais avaliações entram nas respostas automáticas." />
+      <PageHeader eyebrow="Demonstração" title="Avaliações"
+        description="Veja como as avaliações aparecem no Mesa10, mesmo antes de configurar um comércio." />
       {notices}
+      <DemoReviews />
       <div className="onboarding-body">
         <OnboardingProgress done={[false, false, false, false]} />
         <CommercePanel client={client} session={session} onCreated={refresh} />
