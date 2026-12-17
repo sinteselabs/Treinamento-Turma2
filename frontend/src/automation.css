@@ -1,6 +1,7 @@
 .automation-form {
   display: grid;
   gap: 1.15rem;
+  max-width: 52rem;
 }
 
 .automation-header {

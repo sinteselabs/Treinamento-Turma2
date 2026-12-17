@@ -177,21 +177,30 @@ export function ConnectionList({ connections, busy, onConnect }: {
               <h2>{label}</h2><span className={`badge badge-${TONE[connection.status]}`}>{connectionState(connection)}</span>
             </div>
             {connection.status === 'disconnected'
-              ? <p>Este canal ainda não está conectado.</p>
-              : <dl>
-                {connection.external_account_name && <>
-                  <dt>{connection.channel === 'google' ? 'Perfil da empresa' : 'Página'}</dt>
-                  <dd>{connection.external_account_name}</dd>
-                </>}
-                {connection.last_sync_at && <>
-                  <dt>Última leitura</dt>
-                  <dd>{DATE.format(new Date(connection.last_sync_at))}{connection.last_sync_status === 'error' && ' · falhou'}</dd>
-                </>}
-                {connection.connected_at && <>
-                  <dt>Conectado em</dt>
-                  <dd>{DATE.format(new Date(connection.connected_at))}</dd>
-                </>}
-              </dl>}
+              ? <p className="muted">Este canal ainda não está conectado.</p>
+              : <>
+                {connection.status === 'connected' && (
+                  <p className="muted">
+                    {connection.mode === 'simulated'
+                      ? 'Recebendo avaliações novas de demonstração. Nenhuma resposta é publicada externamente.'
+                      : 'Canal conectado e pronto para acompanhar novas avaliações.'}
+                  </p>
+                )}
+                <dl className="connection-meta">
+                  {connection.external_account_name && <>
+                    <dt>{connection.channel === 'google' ? 'Perfil da empresa' : 'Página'}</dt>
+                    <dd>{connection.external_account_name}</dd>
+                  </>}
+                  {connection.last_sync_at && <>
+                    <dt>Última leitura</dt>
+                    <dd>{DATE.format(new Date(connection.last_sync_at))}{connection.last_sync_status === 'error' && ' · falhou'}</dd>
+                  </>}
+                  {connection.connected_at && <>
+                    <dt>Conectado em</dt>
+                    <dd>{DATE.format(new Date(connection.connected_at))}</dd>
+                  </>}
+                </dl>
+              </>}
             {problem && <p className="alert">{problem}</p>}
             {action && (
               <button type="button" aria-disabled={busy}
@@ -209,9 +218,10 @@ export function ConnectionList({ connections, busy, onConnect }: {
     {allConnected && (
       <div className="empty-card">
         <h2>Canais conectados</h2>
-        <p>Os dois canais já estão conectados. Próximo passo: escolher quais avaliações entram nas respostas automáticas.</p>
+        <p>Os dois canais já estão conectados. Próximo passo: escolher quais avaliações entram nas respostas automáticas ou acompanhar a lista.</p>
         <div className="inline-actions">
           <a href="#/automacao" className="action-link primary">Configurar respostas automáticas</a>
+          <a href="#/avaliacoes" className="action-link">Ver avaliações</a>
         </div>
       </div>
     )}

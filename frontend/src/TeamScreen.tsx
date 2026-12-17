@@ -148,15 +148,18 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   }
   if (members === null) return <p>Carregando equipe…</p>
 
+  const hasTeam = members.some(member => member.role !== 'owner')
   return <>
-    <p className="page-action">
-      <button type="button" className="button-outline" onClick={() => {
-        nameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        nameRef.current?.focus({ preventScroll: true })
-      }}>
-        + Cadastrar pessoa
-      </button>
-    </p>
+    {hasTeam && (
+      <p className="page-action">
+        <button type="button" className="button-outline" onClick={() => {
+          nameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          nameRef.current?.focus({ preventScroll: true })
+        }}>
+          + Cadastrar pessoa
+        </button>
+      </p>
+    )}
     <p role="status" aria-live="polite" className="status-banner">{message}</p>
     <TeamList members={members} busy={busy} selectedId={selectedId} headingRef={headingRef}
       onSelect={id => { setSelectedId(id); requestAnimationFrame(() => headingRef.current?.focus()) }}
@@ -170,26 +173,30 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
         apply: list => withEnabled(list, member.id, enabled),
         done: `${member.name} ${enabled ? 'reativado' : 'desativado'}.`,
       })} />
-    <form onSubmit={invite} aria-labelledby="convidar-titulo">
-      <h2 id="convidar-titulo">Cadastrar pessoa</h2>
-      <label>Nome
-        <input ref={nameRef} required maxLength={100} placeholder="Ex.: João Pereira" value={form.name}
-          onChange={event => setForm({ ...form, name: event.target.value })} />
-      </label>
-      <label>E-mail
-        <input type="email" required maxLength={320} placeholder="pessoa@comercio.com.br" value={form.email}
-          onChange={event => setForm({ ...form, email: event.target.value })} />
-      </label>
-      <label>Papel
-        <select value={form.role}
-          onChange={event => setForm({ ...form, role: event.target.value as 'manager' | 'staff' })}>
-          <option value="staff">Funcionário</option>
-          <option value="manager">Gerente</option>
-        </select>
-      </label>
+    <form className="team-invite-form" onSubmit={invite} aria-labelledby="convidar-titulo">
+      <div className="team-invite-head">
+        <h2 id="convidar-titulo">Cadastrar pessoa</h2>
+        <p className="muted">O convite começa sem nenhuma permissão. A pessoa entra no Mesa10 com o mesmo e-mail e aceita o convite.</p>
+      </div>
+      <div className="team-invite-fields">
+        <label>Nome
+          <input ref={nameRef} required maxLength={100} placeholder="Ex.: João Pereira" value={form.name}
+            onChange={event => setForm({ ...form, name: event.target.value })} />
+        </label>
+        <label>E-mail
+          <input type="email" required maxLength={320} placeholder="pessoa@comercio.com.br" value={form.email}
+            onChange={event => setForm({ ...form, email: event.target.value })} />
+        </label>
+        <label>Papel
+          <select value={form.role}
+            onChange={event => setForm({ ...form, role: event.target.value as 'manager' | 'staff' })}>
+            <option value="staff">Funcionário</option>
+            <option value="manager">Gerente</option>
+          </select>
+        </label>
+      </div>
       {/* Same as the checkboxes: aria-disabled keeps focus; the lock ignores a second send. */}
-      <button type="submit" aria-disabled={busy}>Convidar</button>
-      <p className="muted">O convite começa sem nenhuma permissão. A pessoa entra no Mesa10 com o mesmo e-mail e aceita o convite.</p>
+      <button type="submit" aria-disabled={busy}>{busy ? 'Convidando…' : 'Convidar'}</button>
     </form>
   </>
 }

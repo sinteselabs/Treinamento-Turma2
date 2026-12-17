@@ -58,11 +58,11 @@ export function ReviewResponseView({
           {responseLoadError || 'Não foi possível confirmar o estado da resposta.'}
         </p>
         <div className="response-actions">
-          <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onReload() }}>
+          <button type="button" className="button-outline" aria-disabled={busy} onClick={() => { if (!busy) onReload() }}>
             Recarregar resposta
           </button>
         </div>
-        <p role="status" aria-live="polite">
+        <p role="status" aria-live="polite" className="status-banner">
           {message}
         </p>
       </section>
@@ -80,7 +80,7 @@ export function ReviewResponseView({
       <div className="card-head">
         <h3>Resposta</h3>
         {hasActive && (
-          <span className={`badge ${response.status === 'published' ? 'badge-ok' : ''}`}>
+          <span className={`badge ${response.status === 'published' ? 'badge-ok' : 'badge-neutral'}`}>
             {RESPONSE_STATUS_LABEL[response.status]}
           </span>
         )}
@@ -97,7 +97,7 @@ export function ReviewResponseView({
             <span>·</span>
             <span>Versão {response.version}</span>
           </p>
-          <p>{response.body || 'Sem texto.'}</p>
+          <p className="response-body">{response.body || 'Sem texto.'}</p>
         </>
       )}
 
@@ -118,48 +118,48 @@ export function ReviewResponseView({
 
       <div className="response-actions">
         {showCreate && (
-          <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onCreate() }}>
+          <button type="button" className="primary" aria-disabled={busy} onClick={() => { if (!busy) onCreate() }}>
             Salvar resposta
           </button>
         )}
 
         {editing && (
           <>
-            <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onSaveEdit() }}>
+            <button type="button" className="primary" aria-disabled={busy} onClick={() => { if (!busy) onSaveEdit() }}>
               Salvar edição
             </button>
-            <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onCancelEdit() }}>
+            <button type="button" className="button-outline" aria-disabled={busy} onClick={() => { if (!busy) onCancelEdit() }}>
               Cancelar
             </button>
           </>
         )}
 
         {hasActive && !editing && editable && permissions.edit_responses && (
-          <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onStartEdit() }}>
+          <button type="button" className="button-outline" aria-disabled={busy} onClick={() => { if (!busy) onStartEdit() }}>
             Editar resposta
           </button>
         )}
 
         {hasActive && !editing && editable && permissions.delete_responses && (
-          <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onDelete() }}>
+          <button type="button" className="button-danger-outline" aria-disabled={busy} onClick={() => { if (!busy) onDelete() }}>
             Apagar resposta
           </button>
         )}
 
         {hasActive && !editing && response.status === 'ready' && permissions.publish_responses && (
-          <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onPublish() }}>
+          <button type="button" className="primary" aria-disabled={busy} onClick={() => { if (!busy) onPublish() }}>
             Publicar resposta
           </button>
         )}
 
         {hasActive && !editing && canReconcileResponse(response) && permissions.publish_responses && (
-          <button type="button" aria-disabled={busy} onClick={() => { if (!busy) onReconcile() }}>
+          <button type="button" className="button-outline" aria-disabled={busy} onClick={() => { if (!busy) onReconcile() }}>
             Consultar confirmação
           </button>
         )}
 
         {conflict && !busy && (
-          <button type="button" onClick={onReload}>
+          <button type="button" className="button-outline" onClick={onReload}>
             Recarregar resposta
           </button>
         )}
@@ -175,7 +175,7 @@ export function ReviewResponseView({
         <p className="notice">Você não tem permissão para escrever respostas.</p>
       )}
 
-      <p role="status" aria-live="polite">
+      <p role="status" aria-live="polite" className="status-banner">
         {message}
       </p>
     </section>
