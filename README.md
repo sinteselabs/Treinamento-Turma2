@@ -6,23 +6,59 @@ Site para pequenos e médios comércios receberem as avaliações novas do Googl
 
 **Prévia:** https://mesa10-preview.lucasmalinski.dev (acesso restrito à equipe)
 
-## O que faz
+## Funcionalidades
 
-- **Dono:** cria a conta, cadastra o comércio, conecta os canais, convida a equipe e liga, para cada pessoa, seis permissões independentes.
-- **Equipe:** vê só o que foi liberado. O servidor recusa o que a tela não mostra.
-- **Automação:** o Cron busca avaliações novas, mascara os dados pessoais, gera a resposta com IA, passa por travas e publica. Se algo falhar, a avaliação fica pendente e nada é publicado.
+**Conta e equipe**
+- Login por e-mail e senha ou Google, com confirmação de e-mail e recuperação de senha.
+- Onboarding em 4 etapas: cadastrar o comércio, conectar o Google, conectar o Facebook e definir as regras da IA.
+- O dono convida gerentes e funcionários e liga seis permissões independentes: ver, escrever, publicar, editar, apagar e configurar a automação.
+- Quem não tem permissão não vê o menu e também não consegue chamar a função direto: o servidor recusa.
+
+**Avaliações e respostas**
+- Caixa de entrada com Google e Facebook juntos, com filtros por canal, nota e estado e com paginação.
+- Sugestão de resposta por IA com escolha de tom, editável antes de enviar.
+- Resposta manual com controle de versão: se duas pessoas editam ao mesmo tempo, a segunda recebe um aviso de conflito.
+- Tela de Conexões com o estado de cada canal: conectado (simulado), autorização expirada ou erro.
+
+**Automação**
+- O dono escolhe quais notas entram, se avaliações sem texto recebem resposta e o tom da marca.
+- O Cron busca avaliações novas, a IA responde e o resultado é publicado no canal simulado, sem ninguém clicar.
+- Antes de publicar, travas checam formato, regras e conteúdo. Se nada passar, a avaliação fica pendente e nada é publicado.
+
+**Privacidade**
+- Nome e ID do autor nunca vão para a IA, e dados pessoais no texto são mascarados antes (D-004).
+- Os dados expiram após cerca de 3 anos.
+- Ao encerrar a conta, as avaliações, as respostas e a configuração do comércio são apagadas.
 
 ## Arquitetura
 
-| Camada | Tecnologia |
-|---|---|
-| Site | React + TypeScript no Cloudflare Pages |
-| Login, banco e regras | Supabase Auth, PostgreSQL com RLS |
-| Processamento | Supabase Edge Functions, Cron e fila `pgmq` |
-| IA | Workers AI (Mistral, com Llama como reserva) |
-| Canais | Adaptadores simulados de Google e Meta |
+```text
+Navegador ──> Cloudflare Pages (React/TypeScript, só a chave publicável)
+   ├──> Supabase Auth          login, sessão, Google
+   ├──> PostgreSQL + RLS       leitura isolada por comércio; escrita só por RPC
+   └──> Edge Functions         ações privilegiadas com JWT validado
 
-Tudo roda em planos gratuitos (D-010). A regra de permissão mora no banco, e a tela é só conveniência.
+Supabase Cron ──> agendador ──> coleta nos adaptadores Google/Meta ──> fila pgmq (só o ID)
+fila ──> consumidor ──> mascaramento ──> Workers AI ──> travas ──> canal simulado ──> PostgreSQL
+```
+
+| Camada | Tecnologia | Papel |
+|---|---|---|
+| Site | React + TypeScript no Cloudflare Pages | Telas, onboarding e design system próprio |
+| Identidade | Supabase Auth | Contas, sessão, e-mail/senha e Google |
+| Dados e regras | PostgreSQL com RLS | Toda tabela isolada por `commerce_id`; escrita por RPC que valida vínculo e permissão |
+| Processamento | Edge Functions, Cron e fila `pgmq` | Coleta, geração, publicação e reconciliação |
+| IA | Workers AI | Mistral como modelo principal e Llama como reserva, atrás de um adaptador HTTP |
+| Canais | Adaptadores Google e Meta | Simuladores hoje; a API real entra no mesmo contrato (D-009) |
+
+**Decisões principais**
+- **Segurança no banco:** a regra de permissão mora na RLS e nas RPCs, não na tela. Testes SQL no CI provam que um comércio nunca enxerga dados de outro.
+- **Fila resiliente:** a mensagem leva só o ID da resposta. O consumidor reserva o registro, publica uma vez e só tira a mensagem da fila depois de gravar o estado. Isso evita resposta duplicada.
+- **Custo zero:** tudo roda nos planos gratuitos (D-010). O backend FastAPI no Workers foi trocado pelo Supabase depois de medirmos o limite de CPU do plano gratuito.
+
+**Estados de uma resposta:** `pending → generating → validating → ready → publishing → published`, com `blocked` quando as travas reprovam e `uncertain_result` quando o canal não confirma.
+
+**Qualidade:** cada PR roda os testes do site (Vitest), os de tipos e lint, os do banco (PostgreSQL 17 com RLS), o check Deno das Edge Functions e os de ponta a ponta com acessibilidade (Playwright e axe). Todo merge na `main` publica na prévia.
 
 ## Números
 
