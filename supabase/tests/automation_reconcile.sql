@@ -36,6 +36,14 @@ begin
 end;
 $$;
 
+-- Current ticket (as issued by reconciliation) and a fresh one (as a later enqueue would issue).
+create function pg_temp.ticket(p_id text) returns uuid language sql as $$
+  select queue_token from public.responses where id = p_id
+$$;
+create function pg_temp.enqueue(p_id text) returns uuid language sql as $$
+  update public.responses set queue_token = gen_random_uuid() where id = p_id returning queue_token
+$$;
+
 create function pg_temp.state(p_id text) returns text language sql as $$
   select concat_ws(':', status, attempt_count, last_error_code,
                    case when next_attempt_at is null then 'paused'
@@ -83,6 +91,10 @@ begin
   perform pg_temp.expect((select array_agg(message->>'response_id' order by message->>'response_id')
                             from pgmq.q_automation) = array['crashed', 'happy'],
                          'reconciliation enqueued the wrong rows');
+  perform pg_temp.expect(not exists (select from pgmq.q_automation q
+                                     join public.responses r on r.id = q.message->>'response_id'
+                                     where r.queue_token is distinct from (q.message->>'queue_token')::uuid),
+                         'message does not carry the row ticket');
   v_count := public.automation_reconcile();
   perform pg_temp.expect(v_count = 0, 'reconciliation enqueued the same rows twice');
 end;
@@ -97,7 +109,7 @@ declare
   v_count integer;
   v_ok boolean;
 begin
-  v_reserved := public.automation_reserve('crashed');
+  v_reserved := public.automation_reserve('crashed', pg_temp.ticket('crashed'));
   v_token := (v_reserved->>'lease_token')::uuid;
   perform pg_temp.expect(v_reserved->>'status' = 'publishing', 'ready row was not resumed');
   update public.responses set next_attempt_at = now() - interval '1 second' where id = 'crashed';
@@ -116,12 +128,12 @@ begin
   end;
   insert into public.responses (id, commerce_id, review_id, channel, origin, status, body)
     values ('second', 'c1', 'v9', 'google', 'ai', 'ready', 'Outra');
-  v_reserved := public.automation_reserve('second');
+  v_reserved := public.automation_reserve('second', pg_temp.enqueue('second'));
   perform pg_temp.expect(v_reserved is null
     and pg_temp.state('second') = 'temporary_failure:0:review_already_answered:paused:free',
     'second reply was not held back: ' || pg_temp.state('second'));
 
-  v_reserved := public.automation_reserve('crashed');
+  v_reserved := public.automation_reserve('crashed', pg_temp.ticket('crashed'));
   perform pg_temp.expect(v_reserved->>'status' = 'uncertain_result'
     and pg_temp.state('crashed') = 'uncertain_result:1:consumer_lost:later:leased',
     'lookup reservation must not count as an attempt');
@@ -131,13 +143,13 @@ begin
   perform pg_temp.expect(v_ok and pg_temp.state('crashed') = 'uncertain_result:1:lookup_inconclusive:later:free',
     'inconclusive lookup released the block');
   -- Confirmed rejection is terminal and never requeued.
-  v_reserved := public.automation_reserve('crashed');
+  v_reserved := public.automation_reserve('crashed', pg_temp.enqueue('crashed'));
   v_ok := public.automation_advance('crashed', (v_reserved->>'lease_token')::uuid, 'rejected',
                                     p_error_code => 'content_refused');
   perform pg_temp.expect(v_ok and pg_temp.state('crashed') = 'rejected:1:content_refused:paused:free',
     'rejection not recorded');
   v_count := public.automation_reconcile();
-  v_reserved := public.automation_reserve('crashed');
+  v_reserved := public.automation_reserve('crashed', pg_temp.enqueue('crashed'));
   perform pg_temp.expect(v_count = 0 and v_reserved is null, 'rejected response was requeued');
 end;
 $$;
@@ -150,12 +162,12 @@ declare
   v_ok boolean;
 begin
   update public.responses set attempt_count = private.automation_max_attempts() - 1 where id = 'flaky';
-  v_reserved := public.automation_reserve('flaky');
+  v_reserved := public.automation_reserve('flaky', pg_temp.enqueue('flaky'));
   v_ok := public.automation_advance('flaky', (v_reserved->>'lease_token')::uuid, 'temporary_failure',
                                     p_error_code => 'quota');
   perform pg_temp.expect(v_ok and pg_temp.state('flaky') = 'temporary_failure:6:quota:paused:free',
     'exhausted response was not paused: ' || pg_temp.state('flaky'));
-  v_reserved := public.automation_reserve('flaky');
+  v_reserved := public.automation_reserve('flaky', pg_temp.enqueue('flaky'));
   v_count := public.automation_reconcile();
   perform pg_temp.expect(v_reserved is null and v_count = 0, 'paused response was retried');
 

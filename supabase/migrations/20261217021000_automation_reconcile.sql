@@ -5,21 +5,23 @@
 create function public.automation_reconcile(p_limit integer default 100)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
-  v_id text;
+  v_row record;
   v_count integer := 0;
 begin
   -- Consumer lost during or after the send: the channel may have the reply, look it up first.
-  update public.responses set status = 'uncertain_result', lease_token = null,
+  update public.responses set status = 'uncertain_result', lease_token = null, queue_token = null,
          last_error_code = 'consumer_lost', updated_at = now()
    where origin = 'ai' and status = 'publishing' and next_attempt_at <= now();
 
-  update public.responses set status = 'temporary_failure', lease_token = null, next_attempt_at = null,
+  update public.responses set status = 'temporary_failure', lease_token = null, queue_token = null,
+         next_attempt_at = null,
          last_error_code = coalesce(last_error_code, 'attempts_exhausted'), updated_at = now()
    where origin = 'ai' and next_attempt_at <= now()
      and status in ('pending', 'generating', 'validating', 'ready', 'temporary_failure')
      and attempt_count >= private.automation_max_attempts();
 
-  for v_id in
+  -- Each enqueue issues a new ticket (queue_token); only a message carrying it can reserve the row.
+  for v_row in
     with due as (
       select id from public.responses
        where origin = 'ai' and next_attempt_at <= now()
@@ -29,12 +31,13 @@ begin
        limit p_limit
        for update skip locked
     )
-    update public.responses r set lease_token = null,
+    update public.responses r set lease_token = null, queue_token = gen_random_uuid(),
            next_attempt_at = now() + interval '10 minutes', updated_at = now()
       from due where r.id = due.id
-    returning r.id
+    returning r.id, r.queue_token
   loop
-    perform pgmq.send('automation', jsonb_build_object('response_id', v_id));
+    perform pgmq.send('automation',
+      jsonb_build_object('response_id', v_row.id, 'queue_token', v_row.queue_token));
     v_count := v_count + 1;
   end loop;
   return v_count;
