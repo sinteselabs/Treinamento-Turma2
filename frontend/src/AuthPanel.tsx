@@ -25,6 +25,7 @@ export function watchSession(
   show: (session: Session | null, notice: string, recovery: boolean) => void,
 ) {
   let active = true
+  let signedOut = false
   let revision = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   let currentUser: string | undefined
@@ -72,6 +73,10 @@ export function watchSession(
   }
 
   const { data: { subscription } } = auth.onAuthStateChange((event, session) => {
+    // Uma renovação atrasada não inicia uma nova sessão após a saída.
+    if (event === 'SIGNED_OUT') signedOut = true
+    else if (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') signedOut = false
+    else if (signedOut) return
     apply(event === 'SIGNED_OUT' ? null : session, '', event === 'PASSWORD_RECOVERY')
   })
   if (!revision) void read(revision, '')
@@ -81,8 +86,13 @@ export function watchSession(
     },
     async signOut() {
       const user = currentUser
-      const result = await auth.signOut()
-      if (!result.error && currentUser === user) apply(null)
+      const result = recoveryUser
+        ? await auth.signOut({ scope: 'local' })
+        : await auth.signOut()
+      if (!result.error && (currentUser === user || (!currentUser && !signedOut))) {
+        signedOut = true
+        apply(null)
+      }
       return result
     },
     stop() {
@@ -228,7 +238,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
           </form>
           {mode === 'login' && <button type="button" onClick={googleSignIn} disabled={busy}>Entrar com Google</button>}
           <nav aria-label="Outras opções de acesso">
-            {mode !== 'login' && <button type="button" disabled={busy} onClick={() => switchMode('login')}>Voltar para entrar</button>}
+            {mode !== 'login' && <button type="button" disabled={busy} onClick={mode === 'update' ? signOut : () => switchMode('login')}>Voltar para entrar</button>}
             {mode === 'login' && <>
               <button type="button" disabled={busy} onClick={() => switchMode('register')}>Criar conta</button>
               <button type="button" disabled={busy} onClick={() => switchMode('recover')}>Esqueci minha senha</button>

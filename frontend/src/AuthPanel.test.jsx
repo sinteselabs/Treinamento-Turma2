@@ -75,11 +75,13 @@ test('T-019 · oculta no vencimento e aceita renovação silenciosa', async () =
 
 test('T-019 · logout impede restauração por consulta de renovação atrasada', async () => {
   const { auth, emit, show } = setup()
-  const pending = Promise.withResolvers()
-  auth.getSession.mockReturnValue(pending.promise)
+  let resolveSession
+  auth.getSession.mockReturnValue(new Promise(resolve => {
+    resolveSession = resolve
+  }))
   await vi.advanceTimersByTimeAsync(10000)
   emit('SIGNED_OUT', null)
-  pending.resolve(response(b))
+  resolveSession(response(b))
   await vi.advanceTimersByTimeAsync(0)
   expect(show).toHaveBeenLastCalledWith(null, '', false)
   expect(vi.getTimerCount()).toBe(0)
@@ -124,4 +126,32 @@ test('T-019 · refresh após alteração de senha não reabre recuperação', ()
   watcher.finishRecovery()
   emit('TOKEN_REFRESHED', a)
   expect(show).toHaveBeenLastCalledWith(a, '', false)
+})
+
+test('T-019 · cancelar recuperação volta ao login mesmo com refresh atrasado', async () => {
+  const { auth, emit, watcher, show } = setup()
+  emit('PASSWORD_RECOVERY', a)
+  const logout = watcher.signOut()
+  expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+  emit('TOKEN_REFRESHED', a)
+  await logout
+  emit('TOKEN_REFRESHED', a)
+  expect(show.mock.calls).toEqual([[a, '', true], [a, '', true], [null, '', false]])
+  expect(vi.getTimerCount()).toBe(0)
+  emit('SIGNED_IN', a)
+  expect(show).toHaveBeenLastCalledWith(a, '', false)
+})
+
+test.each([true, false])('T-019 · falha ao cancelar mantém recuperação restrita (rejeição %s)', async reject => {
+  const { auth, emit, watcher, show } = setup()
+  emit('PASSWORD_RECOVERY', a)
+  const error = new Error()
+  if (reject) auth.signOut.mockRejectedValueOnce(error)
+  else auth.signOut.mockResolvedValueOnce({ error })
+  if (reject) await expect(watcher.signOut()).rejects.toBe(error)
+  else await expect(watcher.signOut()).resolves.toEqual({ error })
+  emit('TOKEN_REFRESHED', a)
+  expect(show.mock.calls).toEqual([[a, '', true], [a, '', true]])
+  await watcher.signOut()
+  expect(show).toHaveBeenLastCalledWith(null, '', false)
 })
