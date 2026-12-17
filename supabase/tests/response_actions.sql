@@ -17,7 +17,8 @@ insert into public.channel_connections (id,commerce_id,channel,mode,status,exter
 insert into public.reviews (id,commerce_id,channel_connection_id,channel,external_review_id,received_at)
   values ('r81','c81','cc81','google','google-sim-001','2026-01-10'),
          ('r82','c82','cc82','facebook','meta-fb-positive-001','2026-05-10'),
-         ('r83','c81','cc81','google','google-sim-002','2026-02-11');
+         ('r83','c81','cc81','google','google-sim-002','2026-02-11'),
+         ('r84','c81','cc81','google','google-sim-003','2026-03-12');
 
 create function private.expect_response_error(p_sql text, p_state text) returns void
 language plpgsql as $$
@@ -43,6 +44,7 @@ select set_config('test.resp81', (public.create_response('c81','r81',' Initial '
 select private.expect_response_error(format('select public.edit_response(''c81'',%L,1,''Edit'')',current_setting('test.resp81')),'42501');
 select private.expect_response_error(format('select public.delete_response(''c81'',%L,1)',current_setting('test.resp81')),'42501');
 select private.expect_response_error(format('select public.reserve_response_publish(''c81'',%L,1)',current_setting('test.resp81')),'42501');
+select private.expect_response_error(format('select public.reconcile_response_publish(''c81'',%L)',current_setting('test.resp81')),'42501');
 set local role postgres;
 update public.member_permissions set can_edit_responses = true where member_id = 'm83';
 set local role authenticated;
@@ -98,6 +100,28 @@ do $$ begin
   if (select status <> 'published' or published_at is null from public.responses
       where id = current_setting('test.ready81')) is not false then
     raise exception 'confirmed channel result was not published';
+  end if;
+end $$;
+
+-- Human publication with a lost confirmation can be inspected after its lease
+-- expires, but cannot be sent again while the simulator result is unknown.
+set local role authenticated;
+select set_config('test.recover81',(public.create_response('c81','r84','Recover')).id,true);
+select public.reserve_response_publish('c81',current_setting('test.recover81'),1);
+select private.expect_response_error(format('select public.reconcile_response_publish(''c81'',%L)',current_setting('test.recover81')),'55000');
+set local role postgres;
+update public.responses set updated_at = now() - interval '3 minutes'
+  where id = current_setting('test.recover81');
+set local role authenticated;
+select public.reconcile_response_publish('c81',current_setting('test.recover81'));
+select private.expect_response_error(format('select public.reserve_response_publish(''c81'',%L,3)',current_setting('test.recover81')),'55000');
+set local role service_role;
+select public.finish_response_publish(current_setting('test.recover81'),3,'confirmed');
+set local role postgres;
+do $$ begin
+  if (select status <> 'published' or version <> 4 from public.responses
+      where id = current_setting('test.recover81')) is not false then
+    raise exception 'human reconciliation did not record confirmation';
   end if;
 end $$;
 rollback;

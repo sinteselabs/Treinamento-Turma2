@@ -131,6 +131,49 @@ begin
   return v_result;
 end $$;
 
+-- A later authorized request can recover a human response whose Edge invocation
+-- ended after reservation. An absent reply in the volatile simulator is not
+-- proof that no write happened, so the unique index keeps the review blocked.
+create function public.reconcile_response_publish(p_commerce_id text,
+    p_response_id text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_row public.responses; v_result jsonb;
+begin
+  perform private.response_actor(p_commerce_id, 'publish_responses');
+  select * into v_row from public.responses where id = p_response_id
+    and commerce_id = p_commerce_id for update;
+  if not found then raise exception 'Response not found' using errcode = 'P0002'; end if;
+  if v_row.origin not in ('human', 'ai_edited') or
+      v_row.status not in ('publishing', 'uncertain_result') then
+    raise exception 'Response is not reconcilable' using errcode = '55000';
+  end if;
+  if v_row.status = 'publishing' then
+    if v_row.updated_at > now() - interval '2 minutes' then
+      raise exception 'Publication is still in progress' using errcode = '55000';
+    end if;
+    update public.responses set status = 'uncertain_result',
+      last_error_code = 'confirmation_lost', version = version + 1,
+      updated_at = now() where id = v_row.id returning * into v_row;
+  end if;
+  select jsonb_build_object('response_id', v_row.id, 'version', v_row.version,
+      'body', v_row.body, 'channel', v_row.channel,
+      'external_review_id', r.external_review_id,
+      'external_account_id', c.external_account_id,
+      'connected_at', c.connected_at, 'mode', c.mode,
+      'review_text', r.review_text, 'rating', r.rating,
+      'recommendation_type', r.recommendation_type,
+      'published_at', r.published_at, 'received_at', r.received_at)
+    into v_result from public.reviews r
+    join public.channel_connections c on c.id = r.channel_connection_id
+      and c.commerce_id = r.commerce_id and c.channel = r.channel
+    where r.id = v_row.review_id and r.commerce_id = v_row.commerce_id
+      and c.mode = 'simulated';
+  if v_result is null then
+    raise exception 'Simulated channel unavailable' using errcode = '0A000';
+  end if;
+  return v_result;
+end $$;
+
 -- Only the server's service role may acknowledge a channel result.
 create function public.finish_response_publish(p_response_id text,
     p_reserved_version integer, p_outcome text, p_external_reply_id text default null)
@@ -144,7 +187,9 @@ begin
   end if;
   select * into v_row from public.responses where id = p_response_id for update;
   if not found then raise exception 'Response not found' using errcode = 'P0002'; end if;
-  if v_row.status <> 'publishing' or v_row.version <> p_reserved_version then
+  if v_row.status not in ('publishing', 'uncertain_result')
+      or (v_row.status = 'uncertain_result' and p_outcome <> 'confirmed')
+      or v_row.version <> p_reserved_version then
     raise exception 'Response version conflict' using errcode = '40001';
   end if;
   update public.responses set
@@ -161,8 +206,10 @@ end $$;
 revoke all on function public.create_response(text,text,text),
   public.edit_response(text,text,integer,text), public.delete_response(text,text,integer),
   public.reserve_response_publish(text,text,integer),
+  public.reconcile_response_publish(text,text),
   public.finish_response_publish(text,integer,text,text) from public, anon, authenticated, service_role;
 grant execute on function public.create_response(text,text,text),
   public.edit_response(text,text,integer,text), public.delete_response(text,text,integer),
-  public.reserve_response_publish(text,text,integer) to authenticated;
+  public.reserve_response_publish(text,text,integer),
+  public.reconcile_response_publish(text,text) to authenticated;
 grant execute on function public.finish_response_publish(text,integer,text,text) to service_role;
