@@ -38,7 +38,7 @@ export function BrandLogo() {
   )
 }
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+export function useTheme(): Theme {
   const [theme, setTheme] = useState<Theme>(readCurrentTheme)
 
   useEffect(() => {
@@ -46,6 +46,12 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     window.addEventListener(THEME_EVENT, sync)
     return () => window.removeEventListener(THEME_EVENT, sync)
   }, [])
+
+  return theme
+}
+
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+  const theme = useTheme()
 
   const isLight = theme === 'light'
   const label = isLight ? 'Ativar tema escuro' : 'Ativar tema claro'

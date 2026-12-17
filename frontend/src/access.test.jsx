@@ -5,6 +5,7 @@ import {
   resolveScreen, stillAnswered, withoutAnswered,
 } from './access'
 import { AccountFooter, Workspace } from './AppShell'
+import { validatePasswordUpdate } from './AccountScreen'
 import { InvitationList } from './Invitations'
 
 const row = (role, flags = {}) => ({
@@ -159,4 +160,18 @@ test('UI/UX · avaliações em preparação oferece atalhos claros conforme perm
   expect(staffViewer).toContain('Nenhuma avaliação recebida ainda')
   expect(staffViewer).not.toContain('href="#/conexoes"')
   expect(staffViewer).not.toContain('href="#/automacao"')
+})
+
+test('UI/UX · empresa e dados e validação de senha em Minha conta', () => {
+  const companyPage = renderToStaticMarkup(
+    <Workspace access={buildAccess(row('owner', {}))} hash="#/empresa"
+      account={<AccountFooter email="dona@exemplo.test" role="Dono" onSignOut={() => {}} />} />)
+  expect(companyPage).toContain('<h1 id="pagina-titulo">Empresa e dados</h1>')
+  expect(companyPage).toContain('Cadastro do estabelecimento')
+  expect(companyPage).toContain('Dados pessoais, IA e retenção')
+  expect(companyPage).toContain('href="#/conta"')
+
+  expect(validatePasswordUpdate('12345', '12345')).toContain('6 caracteres')
+  expect(validatePasswordUpdate('123456', '654321')).toContain('não conferem')
+  expect(validatePasswordUpdate('123456', '123456')).toBeNull()
 })

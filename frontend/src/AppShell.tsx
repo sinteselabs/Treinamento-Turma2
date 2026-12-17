@@ -5,14 +5,24 @@ import {
   resolveScreen, stillAnswered, withoutAnswered,
   type Access, type Invitation, type Screen,
 } from './access'
+import { AccountScreen } from './AccountScreen'
 import { AutomationScreen } from './AutomationScreen'
 import { CommercePanel } from './CommercePanel'
+import { CommerceSettingsScreen } from './CommerceSettingsScreen'
 import { CHANNEL_LABEL, connectionState, type ChannelConnection } from './connections'
 import { ConnectionsScreen, OnboardingSteps, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
 import { ReviewsScreen } from './ReviewsScreen'
 import { TeamScreen } from './TeamScreen'
 import { BrandLogo, ThemeToggle } from './ThemeToggle'
+
+type UtilityScreen = 'conta' | 'empresa'
+
+function resolveUtilityScreen(hash: string): UtilityScreen | null {
+  const route = hash.replace(/^#\/?/, '')
+  if (route === 'conta' || route === 'empresa') return route
+  return null
+}
 
 // Page header from the wireframes (03-00): eyebrow, title and one line of context.
 const PAGE: Record<Screen, { eyebrow: string; title: string; description: string }> = {
@@ -108,23 +118,29 @@ export function PageHeader({ eyebrow, title, description }: { eyebrow: string; t
   )
 }
 
-export function AccountFooter({ email, role, onSignOut, busy }: {
+export function AccountFooter({ email, role, onSignOut, busy, accountActive }: {
   email: string
   role?: string
   onSignOut?: () => void
   busy?: boolean
+  accountActive?: boolean
 }) {
   return (
     <div className="app-account">
       <span className="avatar" aria-hidden="true">{email.slice(0, 2).toUpperCase()}</span>
       <span><span className="account-email">{email}</span>{role && <span className="eyebrow">{role}</span>}</span>
-      {onSignOut && <button type="button" onClick={onSignOut} disabled={busy}>Sair</button>}
+      <div className="app-account-actions">
+        <a href="#/conta" className="account-link" aria-current={accountActive ? 'page' : undefined}>
+          Minha conta
+        </a>
+        {onSignOut && <button type="button" onClick={onSignOut} disabled={busy}>Sair</button>}
+      </div>
     </div>
   )
 }
 
 // FR-04: only the screens this person may use appear in the menu.
-export function MainNav({ access, current }: { access: Access; current: Screen }) {
+export function MainNav({ access, current }: { access: Access; current: Screen | null }) {
   const allowed = allowedScreens(access)
   return (
     <nav aria-label="Seções do comércio">
@@ -142,14 +158,18 @@ export function MainNav({ access, current }: { access: Access; current: Screen }
   )
 }
 
-export function Workspace({ access, hash, client, commerce, account, notices }: {
+export function Workspace({ access, hash, client, session, accesses, onSelectCommerce, commerce, account, notices }: {
   access: Access
   hash: string
   client?: SupabaseClient
+  session?: Session
+  accesses?: Access[]
+  onSelectCommerce?: (memberId: string) => void
   commerce?: ReactNode
   account?: ReactNode
   notices?: ReactNode
 }) {
+  const utility = resolveUtilityScreen(hash)
   const screen = resolveScreen(hash, access)
   // Connections are owner-only (list_channel_connections answers 42501 to others).
   const connections = useConnections(client, access.commerceId, access.role === 'owner')
@@ -159,11 +179,40 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
         <span className="eyebrow">Comércio</span>
         {commerce ?? <strong>{access.commerceName}</strong>}
         <span>Seu papel: {ROLE_LABEL[access.role]}</span>
+        <a href="#/empresa" className="commerce-settings-link" aria-current={utility === 'empresa' ? 'page' : undefined}>
+          Empresa e dados
+        </a>
       </div>
-      {screen !== null && <MainNav access={access} current={screen} />}
+      {screen !== null && <MainNav access={access} current={utility ? null : screen} />}
       {account}
     </>}>
-      {screen === null ? <>
+      {utility === 'conta' && client && session ? (
+        <>
+          <PageHeader
+            eyebrow="Conta pessoal"
+            title="Minha conta"
+            description="Gerencie seus dados de acesso, segurança e preferências de exibição."
+          />
+          {notices}
+          <AccountScreen
+            client={client}
+            session={session}
+            accesses={accesses ?? [access]}
+            activeMemberId={access.memberId}
+            onSelectCommerce={onSelectCommerce ?? (() => {})}
+          />
+        </>
+      ) : utility === 'empresa' ? (
+        <>
+          <PageHeader
+            eyebrow="Estabelecimento"
+            title="Empresa e dados"
+            description="Dados cadastrais do comércio, canais conectados e regras de privacidade e retenção."
+          />
+          {notices}
+          <CommerceSettingsScreen client={client} access={access} connections={connections.connections} />
+        </>
+      ) : screen === null ? <>
         <PageHeader eyebrow="Acesso" title={access.commerceName} description="Seu acesso ainda não tem permissões." />
         {notices}
         <p>Peça ao dono do comércio para liberar o que você precisa.</p>
@@ -288,8 +337,9 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
   const access = accesses.find(item => item.memberId === selected) ?? accesses[0]
   const pendingInvitations = withoutAnswered(invitations, answered.current)
   const email = session.user.email ?? ''
+  const utility = resolveUtilityScreen(hash)
   const account = <AccountFooter email={email} role={access && ROLE_LABEL[access.role]}
-    onSignOut={onSignOut} busy={signingOut} />
+    onSignOut={onSignOut} busy={signingOut} accountActive={utility === 'conta'} />
   const notices = <>
     {pendingInvitations.length > 0 && (
       <InvitationList invitations={pendingInvitations} busy={busy}
@@ -360,5 +410,6 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
     </select>
   ) : undefined
   return <Workspace key={access.commerceId} access={access} hash={hash} client={client}
+    session={session} accesses={accesses} onSelectCommerce={setSelected}
     commerce={commerce} account={account} notices={notices} />
 }
