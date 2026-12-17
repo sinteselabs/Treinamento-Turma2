@@ -1,6 +1,6 @@
 # Preparar a prévia Supabase (D-010)
 
-**Estado em 2026-12-16:** projeto Free isolado `mesa10-preview` criado na organização `pedro`, região São Paulo, ref `luopzvbadrgtnpbgtgdu`. A função pública `health` foi publicada e testada remotamente; o frontend local alcançou a API com a chave publicável. O acesso anônimo a comércios, membros e avaliações foi recusado. Conferir o histórico de migrações e validar Auth com duas contas ainda são etapas pendentes. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações e observabilidade. A revisão da função ocorreu no PR #57.
+**Estado em 2026-12-16:** projeto Free isolado `mesa10-preview` criado na organização `pedro`, região São Paulo, ref `luopzvbadrgtnpbgtgdu`. A função pública `health` foi publicada e testada remotamente; o frontend local alcançou a API com a chave publicável. O acesso anônimo a comércios, membros e avaliações foi recusado. As seis versões de migração constam no histórico remoto. Falta validar Auth com duas contas. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações e observabilidade. A revisão da função ocorreu no PR #57.
 
 ## 1. Criar o ambiente isolado
 
