@@ -35,7 +35,7 @@ Comércio
 | Identificador | Distingue um comércio de outro. | Sim | Deduzido para isolamento. |
 | Nome | Identifica o estabelecimento no site. | Sim | Consta na descoberta. |
 
-**Ao excluir:** efeito sobre equipe, avaliações e respostas ainda não definido. **Dados pessoais:** nenhum campo acima necessariamente, mas os dados de dono e equipe são pessoais.
+**Ao excluir (04-03):** o encerramento pelo dono (`close_commerce_account`) marca o comércio como `closed`, apaga avaliações, respostas e configuração, desativa a equipe e grava só contagens; o nome vira "Comércio encerrado". **Dados pessoais:** nenhum campo acima necessariamente, mas os dados de dono e equipe são pessoais.
 
 ## Integrante e permissões
 
@@ -46,7 +46,7 @@ Comércio
 | Papel | Dono, gerente ou funcionário. | Sim | Somente dono administra acessos. |
 | Permissões | Ver, escrever, publicar, editar, apagar e configurar automação. | Sim | Gerente e funcionário só executam ações concedidas. |
 
-**Ao excluir:** revogação de acesso e retenção do histórico ainda não definidas. **Dados pessoais:** nome e e-mail. Número de carteirinha não entra.
+**Ao excluir (04-03):** no encerramento do comércio o vínculo é desativado, sem nome, e-mail nem conta de login; a linha fica para a trilha de acesso. **Dados pessoais:** nome e e-mail. Número de carteirinha não entra.
 
 **Leitura da equipe (03-02):** só o dono ativo lê nomes, e-mails e permissões da equipe; cada integrante ativo lê apenas a própria linha.
 
@@ -79,7 +79,7 @@ O estado `expired` tem prioridade e resulta em `token_expired`. Em erro de conex
 
 Antes de aplicar a migração de modo em uma base com conexões antigas, inventarie as linhas e prepare uma migração específica para classificá-las. O bloco inicial interrompe a aplicação sobre uma tabela populada. Nesse cenário, antes da implantação, adapte o bloco sob revisão para criar a coluna anulável, preencher cada vínculo conforme o inventário, conferir que nenhum modo ficou nulo e só então exigir `NOT NULL` e definir o padrão para novas linhas.
 
-**Ao excluir:** desconexão e efeito sobre avaliações guardadas ainda não definidos. **Dados pessoais:** a credencial pode representar uma conta pessoal; classificação e retenção pendentes.
+**Ao excluir (04-03):** no encerramento a conexão fica `disconnected`, sem credencial, conta externa nem expiração; as avaliações são apagadas junto. **Dados pessoais:** a credencial pode representar uma conta pessoal; classificação e retenção pendentes.
 
 ## Avaliação
 
