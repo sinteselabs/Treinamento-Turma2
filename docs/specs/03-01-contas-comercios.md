@@ -37,6 +37,10 @@ FR-01, FR-02, NFR-06.
 
 Parcial: o site recebeu cliente Supabase com chave publicável e fluxos de e-mail/senha, Google, recuperação e logout. A migração `create_commerce` prepara o cadastro atômico de comércio, dono, permissões iniciais e configuração desativada; exige conta Auth com e-mail confirmado, valida nomes e limita a uma criação como dono por conta. A tela autenticada lista somente comércios que o RLS permite ler e chama a função quando não há vínculo. Convite, funções de produto e prova com Supabase hospedado seguem pendentes; esta spec não está concluída.
 
+### Conexão local à prévia em 16/12/2026
+
+O cliente Vite usa as duas variáveis públicas de `frontend/.env.local`, ignorado pelo Git. Com a CLI nas dependências de desenvolvimento, seguir o [roteiro de prévia](../playbooks/supabase-preview.md). Em `frontend/`, executar `npm run dev` e conferir a tela de entrada. Sem sessão, consultas por ID a `commerces`, `members` e `reviews` retornaram HTTP 401 e código 42501, sem expor linhas. A função de saúde retornou 200. T-019 e T-029 ainda exigem validação autenticada entre duas contas.
+
 Hardening complementar (PR #59):
 - `AuthPanel` limpa a senha em memória após login/cadastro, ao alternar modo e no encerramento da sessão (`signOut`), e trata falhas/rate-limit de recuperação sem enumerar contas.
 - `CommercePanel` valida campos com apenas espaços antes da RPC, diferencia erros SQLSTATE (`23505` e `28000`) da mensagem de e-mail não confirmado e isola estado por usuário (`key={session.user.id}`).
