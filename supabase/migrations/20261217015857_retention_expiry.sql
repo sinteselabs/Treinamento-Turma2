@@ -112,12 +112,14 @@ begin
     update public.reviews
        -- The channel id could locate the review and its author at the source (#89 review):
        -- replaced by an irreversible value that keeps the unique key and the response link.
+       -- A random UUID, not the row id: the channel may send any text, even 'expired:<id>'.
        set author_name = null, author_external_id = null, review_text = null,
-           external_review_id = 'expired:' || id,
+           external_review_id = 'expired:' || gen_random_uuid(),
            updated_at = p_now
      where retention_expires_at <= p_now
        and (author_name is not null or author_external_id is not null
-            or review_text is not null or external_review_id <> 'expired:' || id)
+            or review_text is not null
+            or external_review_id !~ '^expired:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
     returning 1
   ) select count(*) into run.anonymized_reviews from cleared;
 

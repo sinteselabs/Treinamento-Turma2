@@ -37,7 +37,8 @@ insert into public.reviews
 values
   ('old', 'c1', 'g', 'google', 'e1', 'Ana', 'a1', 'Texto', '2023-12-31 23:59:59Z'),
   ('kept', 'c1', 'g', 'google', 'e2', 'Bia', 'b1', 'Texto', '2023-12-31 23:59:59Z'),
-  ('new', 'c1', 'g', 'google', 'e3', 'Caio', 'c1', 'Texto', '2024-12-01Z');
+  -- #89 review: a channel id equal to the old 'expired:<id>' replacement must not break the job.
+  ('new', 'c1', 'g', 'google', 'expired:kept', 'Caio', 'c1', 'Texto', '2024-12-01Z');
 insert into public.responses (id, commerce_id, review_id, channel, body, origin, created_at)
 values
   ('r_old', 'c1', 'old', 'google', 'Obrigado', 'human', '2023-12-31 23:59:59Z'),
@@ -87,8 +88,9 @@ begin
      or not exists (select from public.responses where id = 'r_kept')
      or not exists (select from public.reviews where id = 'kept' and author_name is null
                       and author_external_id is null and review_text is null
-                      and external_review_id = 'expired:kept')
-     or not exists (select from public.reviews where id = 'new' and author_name = 'Caio') then
+                      and external_review_id ~ '^expired:[0-9a-f-]{36}$')
+     or not exists (select from public.reviews where id = 'new' and author_name = 'Caio'
+                      and external_review_id = 'expired:kept') then
     raise exception 'job did not remove only expired data';
   end if;
 
