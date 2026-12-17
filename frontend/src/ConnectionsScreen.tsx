@@ -86,7 +86,7 @@ export function OnboardingSteps({ connections }: { connections: ChannelConnectio
   if (pending.length === 0) return null
   return (
     <aside aria-labelledby="primeiros-passos" className="onboarding">
-      <h3 id="primeiros-passos">Primeiros passos</h3>
+      <h2 id="primeiros-passos">Primeiros passos</h2>
       <ol>
         <li>Dados do comércio: concluído.</li>
         {connections.map(connection => (
@@ -101,28 +101,51 @@ export function OnboardingSteps({ connections }: { connections: ChannelConnectio
   )
 }
 
+const TONE: Record<ChannelConnection['status'], string> = {
+  connected: 'ok', pending: 'neutral', disconnected: 'neutral', expired: 'alert', error: 'alert',
+}
+
+// Wireframe card per channel: name and state badge, account, dates, problem and action.
 export function ConnectionList({ connections, busy, onConnect }: {
   connections: ChannelConnection[]
   busy: boolean
   onConnect: (connection: ChannelConnection) => void
 }) {
   return <>
+    <p className="notice">Somente avaliações novas, recebidas depois da conexão, entram no site.
+      No modo simulado, as avaliações são de demonstração e nenhuma resposta é publicada no Google ou no Facebook.</p>
     <ul className="connection-list">
       {connections.map(connection => {
         const action = connectionAction(connection)
         const problem = connectionProblem(connection)
+        const label = CHANNEL_LABEL[connection.channel]
         return (
           <li key={connection.channel}>
-            <p><strong>{CHANNEL_LABEL[connection.channel]}</strong> · {connectionState(connection)}
-              {connection.external_account_name && <> · {connection.external_account_name}</>}</p>
-            {connection.connected_at && connection.status === 'connected' && (
-              <p>Conectado desde {DATE.format(new Date(connection.connected_at))}.</p>
-            )}
-            {problem && <p>{problem}</p>}
+            <div className="card-head">
+              <h2>{label}</h2>
+              <span className={`badge badge-${TONE[connection.status]}`}>{connectionState(connection)}</span>
+            </div>
+            {connection.status === 'disconnected'
+              ? <p>Este canal ainda não está conectado.</p>
+              : <dl>
+                {connection.external_account_name && <>
+                  <dt>{connection.channel === 'google' ? 'Perfil da empresa' : 'Página'}</dt>
+                  <dd>{connection.external_account_name}</dd>
+                </>}
+                {connection.last_sync_at && <>
+                  <dt>Última leitura</dt>
+                  <dd>{DATE.format(new Date(connection.last_sync_at))}{connection.last_sync_status === 'error' && ' · falhou'}</dd>
+                </>}
+                {connection.connected_at && <>
+                  <dt>Conectado em</dt>
+                  <dd>{DATE.format(new Date(connection.connected_at))}</dd>
+                </>}
+              </dl>}
+            {problem && <p className="alert">{problem}</p>}
             {action && (
               <button type="button" aria-disabled={busy}
                 onClick={() => { if (!busy) onConnect(connection) }}>
-                {action} {CHANNEL_LABEL[connection.channel]} em modo simulado
+                {action} {label} em modo simulado
               </button>
             )}
             {connection.mode === 'real' && connection.status !== 'connected' && (
@@ -132,8 +155,6 @@ export function ConnectionList({ connections, busy, onConnect }: {
         )
       })}
     </ul>
-    <p>Somente avaliações novas depois da conexão entram no site.</p>
-    <p>No modo simulado, as avaliações são de demonstração e nenhuma resposta é publicada no Google ou no Facebook.</p>
   </>
 }
 

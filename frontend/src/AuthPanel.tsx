@@ -210,10 +210,8 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
     <section aria-label="Acesso à conta">
       {session && mode !== 'update' ? (
         <>
-          <h2>Conta conectada</h2>
-          <p>Você entrou como {session.user.email}.</p>
-          <AppShell key={session.user.id} client={client} session={session} />
-          <button type="button" onClick={signOut} disabled={busy}>Sair</button>
+          <AppShell key={session.user.id} client={client} session={session}
+            onSignOut={() => void signOut()} signingOut={busy} />
         </>
       ) : (
         <>
