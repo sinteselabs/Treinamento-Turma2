@@ -28,7 +28,8 @@ try {
         (Join-Path $PSScriptRoot 'team_permissions.sql'),
         (Join-Path $PSScriptRoot 'channel_connections.sql'),
         (Join-Path $PSScriptRoot 'automation_config.sql'),
-        (Join-Path $PSScriptRoot 'response_actions.sql')
+        (Join-Path $PSScriptRoot 'response_actions.sql'),
+        (Join-Path $PSScriptRoot 'retention_expiry.sql')
     )
     foreach ($sqlFile in $sqlFiles) {
         & psql -X -w -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $port -U postgres -d postgres -f $sqlFile

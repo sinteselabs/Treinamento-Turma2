@@ -35,7 +35,7 @@ D-004, D-011, Q-09, FR-02.
 
 ## Resultado da entrega
 
-- **Mudanças:** migração `supabase/migrations/20261217120500_retention_expiry.sql`:
+- **Mudanças:** migração `supabase/migrations/20261217015857_retention_expiry.sql`:
   - `private.retention_policies` guarda o prazo por categoria (`review`, `response`), inicialmente `3 years` (D-004); trocar o prazo é um `update`, sem nova versão do código.
   - `private.retention_expires_at(categoria, início)` calcula em UTC, independente do fuso da sessão. Gatilhos em `reviews` (a partir de `received_at`) e `responses` (a partir de `created_at`) preenchem `retention_expires_at` quando vem nulo; linhas existentes recebem o valor na migração.
   - `private.expire_retained_data(p_now)` apaga respostas vencidas, apaga avaliações vencidas sem resposta e anonimiza (autor e texto nulos) as vencidas que ainda têm resposta, que são apagadas quando a última resposta vencer. Cada execução grava só contagens em `private.retention_runs`, sem IDs, texto ou dados de autor.
