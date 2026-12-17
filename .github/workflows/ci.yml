@@ -112,15 +112,11 @@ jobs:
           for migration in supabase/migrations/*.sql; do
             psql -X -v ON_ERROR_STOP=1 -f "$migration"
           done
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/onboarding.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/team_permissions.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/channel_connections.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/automation_config.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/response_actions.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/retention_expiry.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/automation_queue.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/automation_reconcile.sql
+          # Todo teste em supabase/tests/*.sql roda, em ordem alfabética; cada um termina em rollback.
+          # Um teste novo só precisa do arquivo: não há lista para editar (evita conflito entre PRs).
+          for test in $(LC_ALL=C ls supabase/tests/*.sql | grep -v '/bootstrap\.sql$'); do
+            psql -X -v ON_ERROR_STOP=1 -f "$test"
+          done
 
   edge-functions:
     name: Supabase Edge Functions · Deno check (01-09)
