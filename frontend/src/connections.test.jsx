@@ -4,7 +4,7 @@ import {
   connectArgs, connectionAction, connectionErrorMessage, connectionProblem, connectionState,
   loadConnections,
 } from './connections'
-import { ConnectionList, ConnectionsScreen, OnboardingSteps, connectChannel } from './ConnectionsScreen'
+import { ConnectionList, ConnectionsScreen, OnboardingSteps, connectChannel, connectionIO } from './ConnectionsScreen'
 import { runTeamAction } from './team'
 
 const conn = over => ({
@@ -125,4 +125,22 @@ test('03-03 · revisão #79 · trava compartilhada: sair e voltar da tela não g
   reload.resolve([conn({ status: 'connected' })])
   expect(await first).toBe(true)
   expect(calls).toBe(1)
+})
+
+test('03-03 · revisão #79 · falha na escrita e na releitura não diz que salvou; leitura boa limpa o erro', async () => {
+  const state = { list: [conn()], stale: false, loadError: false, message: '' }
+  const set = {
+    setConnections: v => { state.list = typeof v === 'function' ? v(state.list) : v },
+    setStale: v => { state.stale = v }, setLoadError: v => { state.loadError = v },
+    setBusy: () => {}, setMessage: m => { state.message = m },
+  }
+  const failingRead = () => Promise.reject(new Error('rede'))
+  expect(await connectChannel({ current: false }, connectionIO(set, failingRead),
+    () => Promise.reject(new Error('rede')), 'google')).toBe(false)
+  expect([state.stale, state.loadError, state.list[0].status]).toEqual([false, true, 'disconnected'])
+  expect(state.message).toContain('Não foi possível conectar')
+  // Depois, uma conexão com releitura boa tira o aviso de erro de leitura.
+  expect(await connectChannel({ current: false }, connectionIO(set, async () => [conn({ status: 'connected' })]),
+    async () => ({ error: null }), 'google')).toBe(true)
+  expect([state.stale, state.loadError, state.list[0].status]).toEqual([false, false, 'connected'])
 })
