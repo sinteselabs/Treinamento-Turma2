@@ -15,3 +15,4 @@ Um marco por linha, do mais antigo ao mais recente.
 | 2026-11-20 | Plano de trabalho concluído | Cinco fases, 18 specs e T-001 a T-023 vinculados a tarefas; Pedro/Sofia cuidam do app e Calderón/Lucas da IA e Cloudflare. |
 | 2026-11-20 | Repositório preparado para desenvolvimento | `AGENTS.md`, mapa do código e dois playbooks orientam as frentes; a próxima tarefa é 01-01. |
 | 2026-11-26 | Tarefas no GitHub Issues | Issues #1 a #18 com milestones por fase, labels de frente e dependências; specs e plano apontam para elas. |
+| 2026-12-17 | Tarefas restantes desmembradas (D-011) | 03-07, 03-08, 03-09, 04-04, 04-05 e 05-03 podem começar em paralelo, sem esperar a tela de 03-04. |

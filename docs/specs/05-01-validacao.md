@@ -1,6 +1,6 @@
 # Validação da primeira versão
 
-**Fase:** 5 · Entrega · **Situação:** não iniciada · **Precisa de:** 03-03, 04-03 · **Issue:** [#17](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/17)
+**Fase:** 5 · Entrega · **Situação:** não iniciada · **Precisa de:** 03-03, 04-03, 05-03 · **Issue:** [#17](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/17)
 
 ## O que faz
 
