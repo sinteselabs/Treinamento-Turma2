@@ -4,6 +4,7 @@ import './reviews.css'
 import type { Permission } from './access'
 import { CHANNEL_LABEL, connectionProblem, connectionState, type ChannelConnection } from './connections'
 import { ReviewResponsePanel } from './ReviewResponsePanel'
+import { DemoReviews } from './DemoReviews'
 import {
   RESPONSE_STATUS_LABEL, loadResponsesForReviews, syncPageResponses, type ReviewResponse,
 } from './responses'
@@ -401,6 +402,12 @@ export function ReviewsScreen({
       return next
     })
     return latest
+  }
+
+  // D-008: the demo remains usable before synthetic collection is configured.
+  // Never hide an RPC error or substitute demo content for a filtered result.
+  if (reviews?.length === 0 && !loadError && !filters.channel && !filters.origin && !filters.authorExternalId) {
+    return <DemoReviews />
   }
 
   return (
