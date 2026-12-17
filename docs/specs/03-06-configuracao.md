@@ -47,3 +47,7 @@ Tela **Automação** (`AutomationScreen.tsx`, `automation.ts`, `automation.css`)
 Em `frontend/`: `npm run test`, `npm run typecheck`, `npm run lint` e `npm run build`. Resultado observado: passaram os 6 arquivos de teste (59 testes, sendo 7 em `src/automation.test.jsx` cobrindo normalização inicial vs inválida, validação de tom com acentos e NFD->NFC, marcação/desmarcação, contratos de leitura/RPC com `p_expected_version`, mapeamento de erros, marcação do formulário com `aria-invalid`/`aria-describedby`, trava na gravação e recarga e falha na releitura), além de `tsc --noEmit`, `eslint` e `vite build`.
 
 **Não verificado nesta entrega:** execução dos hooks com DOM (`jsdom`), teste ponta a ponta (05-03/05-01) e chamada real contra o Supabase de prévia.
+
+## Complemento de UX · 17/12/2026
+
+save_reply_preferences salva o modo manual, assistido ou automático com controle de versão. A prévia de tom usa uma avaliação fictícia. [Testes, resultados e riscos da entrega](../../.blueprint/journal/sessions/2026-12-17-ux-mesa10.md).

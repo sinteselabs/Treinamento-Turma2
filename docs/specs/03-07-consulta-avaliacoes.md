@@ -72,3 +72,7 @@ Em uma execução com 20 mil registros adicionais, o plano interno usou `idx_rev
 Execute `powershell -File supabase/tests/run-local.ps1` com PostgreSQL 17+ no Windows. No Linux, a verificação usou `psql -X -v ON_ERROR_STOP=1` em banco descartável, aplicando `supabase/tests/bootstrap.sql`, todas as migrações em ordem e os arquivos de teste do job PostgreSQL. O script PowerShell não foi executado localmente.
 
 Para repetir a medição em banco descartável já preparado, com permissão para carregar `auto_explain`, use `psql -X -v ON_ERROR_STOP=1 -v measure=1 -f supabase/tests/list_reviews.sql`. A opção imprime os planos internos da RPC. O teste termina com rollback.
+
+## Complemento de UX · 17/12/2026
+
+review_inbox preserva list_reviews para clientes anteriores e calcula os totais antes da paginação sob RLS. [Testes, resultados e riscos da entrega](../../.blueprint/journal/sessions/2026-12-17-ux-mesa10.md).

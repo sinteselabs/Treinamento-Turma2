@@ -53,3 +53,7 @@ FR-03, FR-04, FR-12, UC-01.
 Em 2026-12-16, após o rebase sobre a main com o #59 e as mudanças da revisão: passou em PostgreSQL 17 e 18; 11 mutações das partes novas (aceite, recusa, listagem e leitura da equipe) foram detectadas, exceto uma equivalente, porque o índice único do banco já recusa o vínculo duplicado.
 
 **Decidido em 2026-12-16 (Pedro, a partir da revisão da Sofia no PR #60):** aceite e recusa por convite, em vez de aceite em lote; e equipe visível só ao dono até a equipe criar uma regra ou permissão própria para ver a equipe, porque nome e e-mail são dados pessoais e nenhuma das seis permissões cobre esse acesso.
+
+## Complemento de UX · 17/12/2026
+
+invite_with_permissions agrupa o convite e as concessões explícitas na mesma transação. Sem seleção, o convite mantém todas as permissões desligadas. [Testes, resultados e riscos da entrega](../../.blueprint/journal/sessions/2026-12-17-ux-mesa10.md).

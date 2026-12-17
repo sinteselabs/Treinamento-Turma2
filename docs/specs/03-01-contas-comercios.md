@@ -68,3 +68,7 @@ O gestor confirmou migrações, rls.sql, onboarding, team_permissions e channel_
 **Prévia vinculada.** Após integrar o #75, `npx --prefix frontend supabase migration list --remote` mostrou as seis versões locais no histórico remoto. Uma consulta com `db query --remote --read-only` encontrou RLS nas sete tabelas públicas e nenhuma concessão direta de INSERT, UPDATE ou DELETE a anon ou authenticated. Na verificação inicial havia zero usuários confirmados e zero comércios. As verificações locais passaram com 42 testes do frontend, tipos, lint, build e 51 testes Deno.
 
 **Prova pendente.** Em HTTPS, usar dois perfis de navegador com contas confirmadas A e B, cada uma dona de um comércio distinto com uma avaliação sintética. Com o cliente autenticado de cada conta, consultar `commerces` e `reviews` por cada ID conhecido. Esperar uma linha própria e zero linhas alheias em ambos os sentidos. Conferir renovação automática, impedir a renovação até o vencimento e verificar retorno ao login. Entrar novamente, sair, recarregar e trocar de conta sem reaparecerem dados anteriores.
+
+## Complemento de UX · 17/12/2026
+
+O dono pode alterar o nome de um comércio ativo por rename_commerce. [Testes, resultados e riscos da entrega](../../.blueprint/journal/sessions/2026-12-17-ux-mesa10.md).
