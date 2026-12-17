@@ -120,9 +120,16 @@ export function OnboardingSteps({ connections, client, commerceId }: {
     }).catch(() => { /* Mantém o atalho se a configuração estiver indisponível. */ })
     return () => { active = false }
   }, [client, commerceId, connected])
-  const [skipped, setSkipped] = useState(false)
+  const skipKey = 'mesa10:skip:' + commerceId
+  const [skipped, setSkipped] = useState(() => {
+    try { return sessionStorage.getItem(skipKey) === 'yes' } catch { return false }
+  })
+  function skip(value: boolean) {
+    setSkipped(value)
+    try { sessionStorage.setItem(skipKey, value ? 'yes' : 'no') } catch { /* Estado em memória. */ }
+  }
   if (configured || !connections.length) return null
-  if (skipped) return <button type="button" onClick={() => setSkipped(false)}>Retomar primeiros passos</button>
+  if (skipped) return <button type="button" onClick={() => skip(false)}>Retomar primeiros passos</button>
   return <aside aria-labelledby="primeiros-passos" className="onboarding">
     <div className="onboarding-head">
       <h2 id="primeiros-passos">Primeiros passos</h2>
@@ -134,7 +141,7 @@ export function OnboardingSteps({ connections, client, commerceId }: {
     <div className="inline-actions">
       {connected ? <a href="#/automacao" className="action-link primary">Configurar automação</a>
         : <a href="#/conexoes" className="action-link primary">Conectar canal</a>}
-      <button type="button" onClick={() => setSkipped(true)}>Pular por agora</button>
+      <button type="button" onClick={() => skip(true)}>Pular por agora</button>
     </div>
   </aside>
 }

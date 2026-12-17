@@ -86,7 +86,7 @@
   align-items: start;
 }
 
-@media (max-width: 56rem) {
+@media (max-width: 64rem) {
   .reviews-grid {
     grid-template-columns: 1fr;
   }
@@ -176,7 +176,7 @@
   top: 1.25rem;
 }
 
-@media (max-width: 56rem) {
+@media (max-width: 64rem) {
   .review-detail {
     position: static;
   }

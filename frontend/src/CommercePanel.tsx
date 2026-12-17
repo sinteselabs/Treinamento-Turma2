@@ -92,7 +92,7 @@ export function CommercePanel({ client, session, onCreated }: {
         <ul>{commerces.map(commerce => <li key={commerce.id}>{commerce.name}</li>)}</ul>
       )}
       {commerces?.length === 0 && <>
-        <p>Em seguida você conecta Google e Facebook (ou ativa o modo simulado) e define as regras da IA.</p>
+        <p>Etapa 1 de 4 · Cadastre seu comércio. Depois, escolha Google ou Facebook para experimentar o modo simulado.</p>
         <form onSubmit={createCommerce}>
           <label>Nome do comércio
             <input required maxLength={120} placeholder="Ex.: Padaria Central" value={commerceName}

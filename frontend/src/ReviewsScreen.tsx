@@ -193,7 +193,7 @@ export function ReviewDetail({
   }
   const timestamp = review.published_at ?? review.received_at
   return (
-    <article className="review-detail" aria-label="Detalhe da avaliação selecionada">
+    <article tabIndex={-1} className="review-detail" aria-label="Detalhe da avaliação selecionada">
       <div className="card-head">
         <div className="review-author-head">
           <ChannelIcon channel={review.channel} className="channel-icon" />
@@ -326,7 +326,12 @@ export function ReviewsView({
                       type="button"
                       className="review-card"
                       aria-pressed={isSelected}
-                      onClick={() => onSelect(review)}
+                      onClick={() => {
+                        onSelect(review)
+                        if (window.matchMedia('(max-width: 64rem)').matches) {
+                          requestAnimationFrame(() => document.querySelector<HTMLElement>('article.review-detail')?.focus())
+                        }
+                      }}
                     >
                       <span className="card-head">
                         <span className="review-author-head">
@@ -382,12 +387,14 @@ export function ReviewsView({
 export function ReviewsScreen({
   client,
   commerceId,
+  onPending,
   permissions = NO_PERMISSIONS,
   connections = null,
   renderDetailFooter,
 }: {
   client: SupabaseClient
   commerceId: string
+  onPending?: (count: number) => void
   permissions?: Record<Permission, boolean>
   connections?: ChannelConnection[] | null
   renderDetailFooter?: (review: ReviewItem) => ReactNode
@@ -415,6 +422,11 @@ export function ReviewsScreen({
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  useEffect(() => {
+    if (counts && !filters.channel && !filters.days && !filters.origin && !filters.authorExternalId && !busy && !loadError) {
+      onPending?.(counts.pending)
+    }
+  }, [counts, filters, onPending, busy, loadError])
   const requestId = useRef(0)
 
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
@@ -486,7 +498,7 @@ export function ReviewsScreen({
   const empty = !busy && !loadError && reviews?.length === 0 && !filters.channel && !filters.origin &&
     !filters.authorExternalId && !filters.days && !filters.state
   if (empty && demo) return <section className="reviews-empty">
-    <p className="eyebrow">Etapa 4 de 4 · Experimentar uma avaliação</p>
+    <p className="eyebrow">Experimentar uma avaliação</p>
     <h2>Tudo pronto para receber avaliações!</h2>
     <p>{CHANNEL_LABEL[demo.channel]} está em modo simulado. Experimente responder sem publicar fora do Mesa10.</p>
     <button className="primary" disabled={creating} onClick={async () => {

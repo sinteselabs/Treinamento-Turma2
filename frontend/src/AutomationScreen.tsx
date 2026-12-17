@@ -80,7 +80,7 @@ export function AutomationForm({
           {configStatus === 'ok' && updatedAt && ` · Atualizada em ${DATE.format(new Date(updatedAt))}`}
         </p>
         <span className={`badge ${configStatus === 'invalid' ? 'badge-alert' : draft.enabled ? 'badge-ok' : 'badge-neutral'}`}>
-          {configStatus === 'unconfigured' ? 'Não configurada' : draft.enabled ? 'Automação ativa' : 'Automação desativada'}
+          {configStatus === 'unconfigured' ? 'Não configurada' : draft.enabled ? 'Automação ativa' : draft.assisted ? 'Sugestões da IA' : 'Resposta manual'}
         </span>
       </div>
 
@@ -347,6 +347,7 @@ export function AutomationScreen({
       onReload={() => void runReloadAutomation(lock, io)}
     />
     <section className="settings-card">
+      {config.config_status === 'ok' && <p className="eyebrow">Etapa 4 de 4 · Teste opcional</p>}
       <h2>Experimentar com uma avaliação fictícia</h2>
       <p>Google · 5 estrelas · “Adorei o atendimento! Vou voltar!”</p>
       <button type="button" disabled={testing || busy} onClick={async () => {

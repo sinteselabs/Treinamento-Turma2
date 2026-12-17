@@ -140,13 +140,15 @@ export function AccountFooter({ email, role, onSignOut, busy, accountActive }: {
 }
 
 // FR-04: only the screens this person may use appear in the menu.
-export function MainNav({ access, current }: { access: Access; current: Screen | null }) {
+export function MainNav({ access, current, pending }: { pending?: number; access: Access; current: Screen | null }) {
   const allowed = allowedScreens(access)
   const link = (id: Screen, short: string) => allowed.includes(id) && (
     <li>
       <a href={`#/${id}`} aria-current={id === current ? 'page' : undefined}>
         <NavIcon screen={id} />
-        <span className="long-label">{SCREENS.find(screen => screen.id === id)?.label}</span>
+        <span className="long-label">{SCREENS.find(screen => screen.id === id)?.label}
+          {id === 'avaliacoes' && Boolean(pending) && <span className="badge badge-neutral"> {pending} pendentes</span>}
+        </span>
         <span className="short-label">{short}</span>
       </a>
     </li>
@@ -177,9 +179,13 @@ export function Workspace({ access, hash, client, session, onRenamed, accesses, 
   account?: ReactNode
   notices?: ReactNode
 }) {
+  const [pending, setPending] = useState<number>()
   const utility = resolveUtilityScreen(hash)
   const screen = resolveScreen(hash, access)
   // Connections are owner-only (list_channel_connections answers 42501 to others).
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [hash])
   const connections = useConnections(client, access.commerceId, access.role === 'owner')
   return (
     <AppLayout titleId="pagina-titulo" sidebar={<>
@@ -189,7 +195,7 @@ export function Workspace({ access, hash, client, session, onRenamed, accesses, 
         <span>Seu papel: {ROLE_LABEL[access.role]}</span>
       </div>
       <div className="nav-dock">
-        {screen !== null && <MainNav access={access} current={utility ? null : screen} />}
+        {screen !== null && <MainNav pending={pending} access={access} current={utility ? null : screen} />}
         <div className="nav-extra" key={hash}>
           <details>
             <summary>Mais</summary>
@@ -251,6 +257,7 @@ export function Workspace({ access, hash, client, session, onRenamed, accesses, 
                 key={access.commerceId}
                 client={client}
                 commerceId={access.commerceId}
+                onPending={setPending}
                 permissions={access.permissions}
                 connections={connections.connections}
               />

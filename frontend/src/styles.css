@@ -937,3 +937,9 @@ summary { cursor: pointer; font-weight: 600; padding-block: .55rem; }
   }
   html { scroll-padding-bottom: 6rem; }
 }
+.app-content { grid-template-columns: minmax(0, 1fr); }
+.app-content > *, .reviews-grid > *, .review-author-head { min-width: 0; overflow-wrap: anywhere; }
+.app-sidebar .main-nav a { white-space: normal; }
+@media (min-width: 49rem) {
+  .onboarding .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
