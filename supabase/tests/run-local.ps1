@@ -22,17 +22,12 @@ try {
     $migrationFiles = Get-ChildItem -Path (Join-Path $workRoot 'supabase/migrations/*.sql') |
         Sort-Object Name |
         ForEach-Object { $_.FullName }
-    $sqlFiles = @((Join-Path $PSScriptRoot 'bootstrap.sql')) + $migrationFiles + @(
-        (Join-Path $PSScriptRoot 'rls.sql'),
-        (Join-Path $PSScriptRoot 'onboarding.sql'),
-        (Join-Path $PSScriptRoot 'team_permissions.sql'),
-        (Join-Path $PSScriptRoot 'channel_connections.sql'),
-        (Join-Path $PSScriptRoot 'automation_config.sql'),
-        (Join-Path $PSScriptRoot 'response_actions.sql'),
-        (Join-Path $PSScriptRoot 'retention_expiry.sql'),
-        (Join-Path $PSScriptRoot 'automation_queue.sql'),
-        (Join-Path $PSScriptRoot 'automation_reconcile.sql')
-    )
+    # Todo teste em supabase/tests/*.sql roda, em ordem alfabética (igual ao CI), exceto o bootstrap.
+    $testFiles = Get-ChildItem -Path (Join-Path $PSScriptRoot '*.sql') |
+        Where-Object { $_.Name -ne 'bootstrap.sql' } |
+        Sort-Object Name |
+        ForEach-Object { $_.FullName }
+    $sqlFiles = @((Join-Path $PSScriptRoot 'bootstrap.sql')) + $migrationFiles + $testFiles
     foreach ($sqlFile in $sqlFiles) {
         & psql -X -w -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $port -U postgres -d postgres -f $sqlFile
         if ($LASTEXITCODE -ne 0) { throw "SQL verification failed: $sqlFile" }
