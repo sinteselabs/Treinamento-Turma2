@@ -146,9 +146,10 @@ export type ReviewsLoadIO = {
 export async function runFirstPageLoad(
   requestId: { current: number },
   io: ReviewsLoadIO,
-  call: () => Promise<ReviewsPage>,
+  call: (isCurrent: () => boolean) => Promise<ReviewsPage>,
 ): Promise<boolean> {
   const id = ++requestId.current
+  const isCurrent = () => requestId.current === id
   io.setReviews(null)
   io.setNextCursor(null)
   io.setSelectedId(null)
@@ -156,42 +157,43 @@ export async function runFirstPageLoad(
   io.setLoadingMore(false)
   io.setLoadError('')
   try {
-    const page = await call()
-    if (requestId.current !== id) return false
+    const page = await call(isCurrent)
+    if (!isCurrent()) return false
     io.setReviews(page.reviews)
     io.setNextCursor(page.next_cursor)
     io.setSelectedId(page.reviews[0]?.id ?? null)
     return true
   } catch (error) {
-    if (requestId.current !== id) return false
+    if (!isCurrent()) return false
     const err = (typeof error === 'object' && error !== null ? error : {}) as { code?: string }
     io.setLoadError(reviewsErrorMessage(err))
     return false
   } finally {
-    if (requestId.current === id) io.setBusy(false)
+    if (isCurrent()) io.setBusy(false)
   }
 }
 
 export async function runLoadMorePage(
   requestId: { current: number },
   io: Pick<ReviewsLoadIO, 'setReviews' | 'setNextCursor' | 'setLoadingMore' | 'setLoadError'>,
-  call: () => Promise<ReviewsPage>,
+  call: (isCurrent: () => boolean) => Promise<ReviewsPage>,
 ): Promise<boolean> {
   const id = requestId.current
+  const isCurrent = () => requestId.current === id
   io.setLoadingMore(true)
   io.setLoadError('')
   try {
-    const page = await call()
-    if (requestId.current !== id) return false
+    const page = await call(isCurrent)
+    if (!isCurrent()) return false
     io.setReviews(current => mergeReviewPages(current ?? [], page.reviews))
     io.setNextCursor(page.next_cursor)
     return true
   } catch (error) {
-    if (requestId.current !== id) return false
+    if (!isCurrent()) return false
     const err = (typeof error === 'object' && error !== null ? error : {}) as { code?: string }
     io.setLoadError(reviewsErrorMessage(err))
     return false
   } finally {
-    if (requestId.current === id) io.setLoadingMore(false)
+    if (isCurrent()) io.setLoadingMore(false)
   }
 }

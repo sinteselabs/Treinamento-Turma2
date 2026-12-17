@@ -1,13 +1,27 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './reviews.css'
+import type { Permission } from './access'
 import { CHANNEL_LABEL, connectionProblem, connectionState, type ChannelConnection } from './connections'
+import { ReviewResponsePanel } from './ReviewResponsePanel'
+import {
+  RESPONSE_STATUS_LABEL, loadResponsesForReviews, syncPageResponses, type ReviewResponse,
+} from './responses'
 import {
   DEFAULT_FILTERS, REVIEW_CHANNEL_LABEL, REVIEW_ORIGIN_LABEL, canShowAuthorHistory,
   clearAuthorFilter, filterByAuthor, loadReviews, reviewRatingLabel,
   runFirstPageLoad, runLoadMorePage,
   type ReviewChannel, type ReviewCursor, type ReviewFilters, type ReviewItem, type ReviewOrigin,
 } from './reviews'
+
+const NO_PERMISSIONS: Record<Permission, boolean> = {
+  view_reviews: false,
+  write_responses: false,
+  publish_responses: false,
+  edit_responses: false,
+  delete_responses: false,
+  configure_automation: false,
+}
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -168,6 +182,7 @@ export function ReviewDetail({
 
 export function ReviewsView({
   reviews,
+  responsesByReview = {},
   selectedId,
   filters,
   nextCursor,
@@ -184,6 +199,7 @@ export function ReviewsView({
   renderDetailFooter,
 }: {
   reviews: ReviewItem[] | null
+  responsesByReview?: Record<string, ReviewResponse>
   selectedId: string | null
   filters: ReviewFilters
   nextCursor: ReviewCursor | null
@@ -239,6 +255,7 @@ export function ReviewsView({
               {visibleReviews.map(review => {
                 const isSelected = selected?.id === review.id
                 const timestamp = review.published_at ?? review.received_at
+                const reply = responsesByReview[review.id]
                 return (
                   <li key={review.id}>
                     <button
@@ -257,6 +274,12 @@ export function ReviewsView({
                         <span>{reviewRatingLabel(review)}</span>
                         <span>·</span>
                         <span>{DATE.format(new Date(timestamp))}</span>
+                        {reply && reply.status !== 'deleted' && (
+                          <>
+                            <span>·</span>
+                            <span>{RESPONSE_STATUS_LABEL[reply.status]}</span>
+                          </>
+                        )}
                       </span>
                       <span>{review.review_text?.trim() || 'Avaliação sem comentário.'}</span>
                     </button>
@@ -293,16 +316,21 @@ export function ReviewsView({
 export function ReviewsScreen({
   client,
   commerceId,
+  permissions = NO_PERMISSIONS,
   connections = null,
   renderDetailFooter,
 }: {
   client: SupabaseClient
   commerceId: string
+  permissions?: Record<Permission, boolean>
   connections?: ChannelConnection[] | null
   renderDetailFooter?: (review: ReviewItem) => ReactNode
 }) {
   const [filters, setFilters] = useState<ReviewFilters>(DEFAULT_FILTERS)
   const [reviews, setReviews] = useState<ReviewItem[] | null>(null)
+  const [responsesByReview, setResponsesByReview] = useState<Record<string, ReviewResponse>>({})
+  const [knownResponseIds, setKnownResponseIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [responsesError, setResponsesError] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [nextCursor, setNextCursor] = useState<ReviewCursor | null>(null)
   const [busy, setBusy] = useState(true)
@@ -314,10 +342,28 @@ export function ReviewsScreen({
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
 
   useEffect(() => {
+    setResponsesByReview({})
+    setKnownResponseIds(new Set())
+    setResponsesError('')
     void runFirstPageLoad(
       requestId,
       { setReviews, setNextCursor, setSelectedId, setBusy, setLoadingMore, setLoadError },
-      () => loadReviews(client, commerceId, filters, null),
+      async isCurrent => {
+        const page = await loadReviews(client, commerceId, filters, null)
+        if (!isCurrent()) return page
+        const result = await syncPageResponses(client, commerceId, page.reviews.map(item => item.id))
+        if (!isCurrent()) return page
+        if (result.ok) {
+          setResponsesByReview(result.byReview)
+          setKnownResponseIds(result.knownIds)
+          setResponsesError('')
+        } else {
+          setResponsesByReview({})
+          setKnownResponseIds(new Set())
+          setResponsesError(result.error)
+        }
+        return page
+      },
     )
   }, [client, commerceId, filters, refreshKey])
 
@@ -326,13 +372,41 @@ export function ReviewsScreen({
     void runLoadMorePage(
       requestId,
       { setReviews, setNextCursor, setLoadingMore, setLoadError },
-      () => loadReviews(client, commerceId, filters, nextCursor),
+      async isCurrent => {
+        const page = await loadReviews(client, commerceId, filters, nextCursor)
+        if (!isCurrent()) return page
+        const result = await syncPageResponses(client, commerceId, page.reviews.map(item => item.id))
+        if (!isCurrent()) return page
+        if (result.ok) {
+          setResponsesByReview(current => ({ ...current, ...result.byReview }))
+          setKnownResponseIds(current => new Set([...current, ...result.knownIds]))
+          setResponsesError('')
+        } else {
+          setResponsesError(result.error)
+        }
+        return page
+      },
     )
+  }
+
+  const reloadReviewResponse = async (reviewId: string): Promise<ReviewResponse | null> => {
+    const map = await loadResponsesForReviews(client, commerceId, [reviewId])
+    const latest = map[reviewId] ?? null
+    setKnownResponseIds(current => new Set([...current, reviewId]))
+    setResponsesError('')
+    setResponsesByReview(current => {
+      if (latest) return { ...current, [reviewId]: latest }
+      const next = { ...current }
+      delete next[reviewId]
+      return next
+    })
+    return latest
   }
 
   return (
     <ReviewsView
       reviews={reviews}
+      responsesByReview={responsesByReview}
       selectedId={selectedId}
       filters={filters}
       nextCursor={nextCursor}
@@ -346,7 +420,26 @@ export function ReviewsScreen({
       onSelect={review => setSelectedId(review.id)}
       onAuthorHistory={review => setFilters(current => filterByAuthor(current, review))}
       onLoadMore={loadMore}
-      renderDetailFooter={renderDetailFooter}
+      renderDetailFooter={review => (
+        <>
+          <ReviewResponsePanel
+            key={review.id}
+            client={client}
+            commerceId={commerceId}
+            reviewId={review.id}
+            initialResponse={responsesByReview[review.id] ?? null}
+            responseKnown={knownResponseIds.has(review.id)}
+            responseLoadError={knownResponseIds.has(review.id) ? '' : responsesError}
+            permissions={permissions}
+            onResponseUpdated={updated => {
+              setKnownResponseIds(current => new Set([...current, review.id]))
+              setResponsesByReview(current => ({ ...current, [review.id]: updated }))
+            }}
+            onReloadReview={() => reloadReviewResponse(review.id)}
+          />
+          {renderDetailFooter?.(review)}
+        </>
+      )}
     />
   )
 }
