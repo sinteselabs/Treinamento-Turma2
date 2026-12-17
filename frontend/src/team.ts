@@ -89,19 +89,24 @@ export const afterInvite = (current: InviteForm, sent: InviteForm): InviteForm =
     ? { ...current, name: '', email: '' } : current
 
 type Result = { error: { code?: string } | null }
-export type TeamIO = {
+export type TeamIO<T = TeamMember> = {
   setBusy: (busy: boolean) => void
   setMessage: (message: string) => void
-  update: (change: (members: TeamMember[]) => TeamMember[]) => void
-  reload: () => Promise<TeamMember[]>
-  setMembers: (members: TeamMember[]) => void
+  update: (change: (items: T[]) => T[]) => void
+  reload: () => Promise<T[]>
+  setMembers: (items: T[]) => void
+  // Called when the list could not be read back; saved says whether the call itself
+  // was confirmed, so the screen never claims a write that failed (review of PR #79).
+  onReloadFailed?: (saved: boolean) => void
 }
 
 // One action at a time: the lock holds through the call AND the reload, so no
 // click lands on a list that does not show the confirmed state yet.
-export async function runTeamAction(lock: { current: boolean }, io: TeamIO, action: {
+// Also used by the Connections screen (03-03, delivery 3) with its own messages.
+export async function runTeamAction<T = TeamMember>(lock: { current: boolean }, io: TeamIO<T>, action: {
   call: () => PromiseLike<Result>
-  apply?: (members: TeamMember[]) => TeamMember[]
+  apply?: (items: T[]) => T[]
+  errorMessage?: (error: { code?: string }) => string
   done: string
   kind?: 'invite' | 'change'
   // Runs only after the server confirmed, e.g. to clear the invite form.
@@ -116,17 +121,17 @@ export async function runTeamAction(lock: { current: boolean }, io: TeamIO, acti
     try {
       const { error } = await action.call()
       ok = !error
-      if (error) io.setMessage(teamErrorMessage(error, action.kind))
+      if (error) io.setMessage((action.errorMessage ?? (e => teamErrorMessage(e, action.kind)))(error))
       else {
         if (action.apply) io.update(action.apply)
         action.onSuccess?.()
         io.setMessage(action.done)
       }
     } catch {
-      io.setMessage(teamErrorMessage({}))
+      io.setMessage((action.errorMessage ?? teamErrorMessage)({}))
     }
     // Read again even after an error: the server is the source of truth.
-    try { io.setMembers(await io.reload()) } catch { /* keep the last list shown */ }
+    try { io.setMembers(await io.reload()) } catch { io.onReloadFailed?.(ok) }
     return ok
   } finally {
     lock.current = false

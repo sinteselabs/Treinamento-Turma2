@@ -6,12 +6,12 @@ import {
   type Access, type Invitation, type Screen,
 } from './access'
 import { CommercePanel } from './CommercePanel'
+import { ConnectionsScreen, OnboardingSteps, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
 import { TeamScreen } from './TeamScreen'
 
-const PLACEHOLDER: Record<Exclude<Screen, 'equipe'>, string> = {
+const PLACEHOLDER: Record<Exclude<Screen, 'equipe' | 'conexoes'>, string> = {
   avaliacoes: 'A lista de avaliações e respostas chega com a tarefa 03-04.',
-  conexoes: 'O estado das conexões com Google e Facebook chega na próxima etapa da 03-03.',
   automacao: 'A configuração da automação chega com a tarefa 03-06.',
 }
 
@@ -40,6 +40,8 @@ export function Workspace({ access, hash, client }: {
 }) {
   const screen = resolveScreen(hash, access)
   const label = SCREENS.find(item => item.id === screen)?.label
+  // Connections are owner-only (list_channel_connections answers 42501 to others).
+  const connections = useConnections(client, access.commerceId, access.role === 'owner')
   return (
     <section aria-labelledby="comercio-titulo">
       <h2 id="comercio-titulo">{access.commerceName}</h2>
@@ -48,10 +50,15 @@ export function Workspace({ access, hash, client }: {
         <p>Seu acesso ainda não tem permissões. Peça ao dono do comércio para liberar o que você precisa.</p>
       ) : <>
         <MainNav access={access} current={screen} />
+        {screen !== 'conexoes' && connections.connections && (
+          <OnboardingSteps connections={connections.connections} />
+        )}
         <h3>{label}</h3>
         {screen === 'equipe'
           ? client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />
-          : <p>{PLACEHOLDER[screen]}</p>}
+          : screen === 'conexoes'
+            ? <ConnectionsScreen state={connections} />
+            : <p>{PLACEHOLDER[screen]}</p>}
       </>}
     </section>
   )
@@ -156,7 +163,7 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
         </select>
       </label>
     )}
-    {access ? <Workspace access={access} hash={hash} client={client} />
+    {access ? <Workspace key={access.commerceId} access={access} hash={hash} client={client} />
       : <CommercePanel client={client} session={session} onCreated={refresh} />}
     <p role="status" aria-live="polite" tabIndex={-1} ref={statusRef}>{message}</p>
   </>

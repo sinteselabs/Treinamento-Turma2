@@ -1,0 +1,161 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  CHANNEL_LABEL, connectArgs, connectionAction, connectionErrorMessage, connectionProblem,
+  connectionState, loadConnections, withConnected, type Channel, type ChannelConnection,
+} from './connections'
+import { runTeamAction, type TeamIO } from './team'
+
+const DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+
+// One read and one action state shared by the onboarding steps and the Connections
+// screen (owner only). It lives in Workspace, keyed by commerce, so leaving and coming
+// back to the screen keeps the lock of a pending action (review of PR #79).
+export function useConnections(client: SupabaseClient | undefined, commerceId: string, enabled: boolean) {
+  const [connections, setConnections] = useState<ChannelConnection[] | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [stale, setStale] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const lock = useRef(false)
+  // Each connect bumps the version, so a "Consultar de novo" read that started earlier
+  // can never overwrite the list read after the write (review of PR #79).
+  const version = useRef(0)
+  const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
+  useEffect(() => {
+    if (!client || !enabled) return
+    let active = true
+    const started = version.current
+    setLoadError(false)
+    setRefreshing(true)
+    loadConnections(client, commerceId)
+      .then(list => { if (active && version.current === started) { setConnections(list); setStale(false) } })
+      .catch(() => { if (active && version.current === started) setLoadError(true) })
+      .finally(() => { if (active) setRefreshing(false) })
+    return () => { active = false }
+  }, [client, commerceId, enabled, refreshKey])
+
+  const connect = (connection: ChannelConnection): Promise<boolean> => {
+    if (!client || refreshing) return Promise.resolve(false)
+    version.current += 1
+    return connectChannel(lock, connectionIO(
+      { setConnections, setStale, setLoadError, setBusy, setMessage },
+      () => loadConnections(client, commerceId),
+    ), () => client.rpc('connect_simulated_channel', connectArgs(commerceId, connection.channel)),
+    connection.channel)
+  }
+  return { connections, loadError, stale, busy: busy || refreshing, message, refresh, connect }
+}
+
+type Setters = {
+  setConnections: (change: ChannelConnection[] | ((list: ChannelConnection[] | null) => ChannelConnection[] | null)) => void
+  setStale: (stale: boolean) => void
+  setLoadError: (failed: boolean) => void
+  setBusy: (busy: boolean) => void
+  setMessage: (message: string) => void
+}
+
+// Exported for tests: how the action result lands in the shared connection state.
+export function connectionIO(set: Setters, reload: () => Promise<ChannelConnection[]>): TeamIO<ChannelConnection> {
+  return {
+    setBusy: set.setBusy, setMessage: set.setMessage, reload,
+    update: change => set.setConnections(list => list && change(list)),
+    setMembers: list => { set.setConnections(list); set.setStale(false); set.setLoadError(false) },
+    // Saved but not read back: ask for a new read. Not saved: only the read failed.
+    onReloadFailed: saved => { if (saved) set.setStale(true); else set.setLoadError(true) },
+  }
+}
+
+// Exported for tests: one write per lock; a failed reload keeps the confirmed state and
+// asks for a new read instead of offering the write again.
+export function connectChannel(lock: { current: boolean }, io: TeamIO<ChannelConnection>,
+  call: () => PromiseLike<{ error: { code?: string } | null }>, channel: Channel) {
+  return runTeamAction<ChannelConnection>(lock, io, {
+    call,
+    apply: list => withConnected(list, channel),
+    done: `${CHANNEL_LABEL[channel]} conectado em modo simulado.`,
+    errorMessage: connectionErrorMessage,
+  })
+}
+
+// UC-02 / D-008: onboarding ends with the commerce; channels and automation resume from here.
+export function OnboardingSteps({ connections }: { connections: ChannelConnection[] }) {
+  const pending = connections.filter(connection => connection.status !== 'connected')
+  if (pending.length === 0) return null
+  return (
+    <aside aria-labelledby="primeiros-passos" className="onboarding">
+      <h3 id="primeiros-passos">Primeiros passos</h3>
+      <ol>
+        <li>Dados do comércio: concluído.</li>
+        {connections.map(connection => (
+          <li key={connection.channel}>
+            Conectar {CHANNEL_LABEL[connection.channel]}: {connectionState(connection).toLowerCase()}.
+          </li>
+        ))}
+        <li>Escolher quais avaliações entram na automação: chega com a tarefa 03-06.</li>
+      </ol>
+      <p><a href="#/conexoes">Continuar pelas conexões</a></p>
+    </aside>
+  )
+}
+
+export function ConnectionList({ connections, busy, onConnect }: {
+  connections: ChannelConnection[]
+  busy: boolean
+  onConnect: (connection: ChannelConnection) => void
+}) {
+  return <>
+    <ul className="connection-list">
+      {connections.map(connection => {
+        const action = connectionAction(connection)
+        const problem = connectionProblem(connection)
+        return (
+          <li key={connection.channel}>
+            <p><strong>{CHANNEL_LABEL[connection.channel]}</strong> · {connectionState(connection)}
+              {connection.external_account_name && <> · {connection.external_account_name}</>}</p>
+            {connection.connected_at && connection.status === 'connected' && (
+              <p>Conectado desde {DATE.format(new Date(connection.connected_at))}.</p>
+            )}
+            {problem && <p>{problem}</p>}
+            {action && (
+              <button type="button" aria-disabled={busy}
+                onClick={() => { if (!busy) onConnect(connection) }}>
+                {action} {CHANNEL_LABEL[connection.channel]} em modo simulado
+              </button>
+            )}
+            {connection.mode === 'real' && connection.status !== 'connected' && (
+              <p>Reconectar a conta real depende da integração com o canal.</p>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+    <p>Somente avaliações novas depois da conexão entram no site.</p>
+    <p>No modo simulado, as avaliações são de demonstração e nenhuma resposta é publicada no Google ou no Facebook.</p>
+  </>
+}
+
+export function ConnectionsScreen({ state }: { state: ReturnType<typeof useConnections> }) {
+  const { connections, loadError, stale, busy, message, refresh, connect } = state
+  // The connect button leaves the page once the channel connects; keep focus on the result.
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  if (loadError && connections === null) {
+    return <>
+      <p>Não foi possível carregar as conexões.</p>
+      <button type="button" onClick={refresh}>Tentar novamente</button>
+    </>
+  }
+  if (connections === null) return <p>Carregando conexões…</p>
+  return <>
+    <ConnectionList connections={connections} busy={busy}
+      onConnect={connection => void connect(connection).then(() => statusRef.current?.focus())} />
+    {(stale || loadError) && !busy && <p>
+      {stale ? 'A conexão foi salva, mas não foi possível atualizar a lista.'
+        : 'Não foi possível atualizar as conexões.'}{' '}
+      <button type="button" onClick={refresh}>Consultar de novo</button>
+    </p>}
+    <p role="status" aria-live="polite" tabIndex={-1} ref={statusRef}>{message}</p>
+  </>
+}
