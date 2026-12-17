@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PERMISSIONS, ROLE_LABEL, type Permission } from './access'
 import {
@@ -14,10 +14,11 @@ type Actions = {
 
 // UC-01 / wireframe 03-00: people on the left, the chosen person's six permissions on the
 // right. Each permission is still saved on its own, at once (03-02 has no batch save).
-export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnable }: {
+export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnable, headingRef }: {
   members: TeamMember[]
   selectedId?: string | null
   onSelect?: (id: string) => void
+  headingRef?: RefObject<HTMLHeadingElement>
 } & Actions) {
   const team = members.filter(member => member.role !== 'owner')
   const people = [...members.filter(member => member.role === 'owner'), ...team]
@@ -32,10 +33,12 @@ export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnab
     {selected && <div className="team-layout">
       <div>
         <h2>Pessoas ({people.length})</h2>
-        <ul className="team-people">
+        {/* role="list": Safari drops list semantics when list-style is none. */}
+        <ul className="team-people" role="list">
           {people.map(member => (
             <li key={member.id}>
-              <button type="button" aria-pressed={member.id === selected.id} onClick={() => onSelect?.(member.id)}>
+              <button type="button" aria-current={member.id === selected.id ? 'true' : undefined}
+                onClick={() => onSelect?.(member.id)}>
                 <span className="avatar" aria-hidden="true">{initials(member.name)}</span>
                 <span><strong>{member.name}</strong><span className="muted">{member.email}</span></span>
                 <span className="muted">{ROLE_LABEL[member.role]} · {STATUS_LABEL[member.status]} · {grantedCount(member)}</span>
@@ -45,7 +48,8 @@ export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnab
         </ul>
       </div>
       <section className="team-detail" aria-labelledby="pessoa-titulo">
-        <h2 id="pessoa-titulo">{selected.name}</h2>
+        {/* Focus moves here when another person is chosen, so the change is announced. */}
+        <h2 id="pessoa-titulo" tabIndex={-1} ref={headingRef}>{selected.name}</h2>
         <p className="muted">{selected.email} · {ROLE_LABEL[selected.role]} · {STATUS_LABEL[selected.status]}</p>
         {selected.role === 'owner'
           ? <p className="notice">O dono sempre tem todas as permissões, e elas não podem ser retiradas.</p>
@@ -53,12 +57,16 @@ export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnab
             <fieldset aria-busy={busy}>
               <legend>Permissões de {selected.name}</legend>
               {PERMISSIONS.map(permission => (
-                <label key={permission} className="permission">
+                <div key={permission} className="permission">
                   {/* aria-disabled keeps keyboard focus where it was; the click is ignored while saving. */}
-                  <input type="checkbox" checked={selected.permissions[permission]} aria-disabled={busy}
+                  <input type="checkbox" id={`perm-${permission}`} aria-describedby={`perm-${permission}-hint`}
+                    checked={selected.permissions[permission]} aria-disabled={busy}
                     onChange={event => { if (!busy) onToggle(selected, permission, event.target.checked) }} />
-                  <span><strong>{PERMISSION_LABEL[permission]}</strong><span className="muted">{PERMISSION_HINT[permission]}</span></span>
-                </label>
+                  <span>
+                    <label htmlFor={`perm-${permission}`}><strong>{PERMISSION_LABEL[permission]}</strong></label>
+                    <span className="muted" id={`perm-${permission}-hint`}>{PERMISSION_HINT[permission]}</span>
+                  </span>
+                </div>
               ))}
             </fieldset>
             <p className="notice">As permissões valem também no servidor: quem não tem a permissão não consegue fazer a ação por outro caminho. Cada mudança é salva na hora.</p>
@@ -79,6 +87,7 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   const [message, setMessage] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const [form, setForm] = useState<InviteForm>({ name: '', email: '', role: 'staff' })
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
@@ -126,7 +135,8 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
 
   return <>
     <p className="page-action"><button type="button" className="primary" onClick={() => nameRef.current?.focus()}>Cadastrar pessoa</button></p>
-    <TeamList members={members} busy={busy} selectedId={selectedId} onSelect={setSelectedId}
+    <TeamList members={members} busy={busy} selectedId={selectedId} headingRef={headingRef}
+      onSelect={id => { setSelectedId(id); requestAnimationFrame(() => headingRef.current?.focus()) }}
       onToggle={(member, permission, granted) => void runTeamAction(pending, io, {
         call: () => client.rpc('set_member_permission', permissionArgs(member.id, permission, granted)),
         apply: list => withPermission(list, member.id, permission, granted),
@@ -138,7 +148,7 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
         done: `${member.name} ${enabled ? 'reativado' : 'desativado'}.`,
       })} />
     <form onSubmit={invite} aria-labelledby="convidar-titulo">
-      <h2 id="convidar-titulo">Convidar pessoa</h2>
+      <h2 id="convidar-titulo">Cadastrar pessoa</h2>
       <label>Nome
         <input ref={nameRef} required maxLength={100} value={form.name}
           onChange={event => setForm({ ...form, name: event.target.value })} />

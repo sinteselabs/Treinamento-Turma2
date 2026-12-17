@@ -4,7 +4,7 @@ import {
   connectArgs, connectionAction, connectionErrorMessage, connectionProblem, connectionState,
   loadConnections,
 } from './connections'
-import { ConnectionList, ConnectionsScreen, OnboardingProgress, OnboardingSteps, connectChannel, connectionIO } from './ConnectionsScreen'
+import { ConnectionList, ConnectionsScreen, OnboardingProgress, OnboardingSteps, connectChannel, connectionIO, stepOf } from './ConnectionsScreen'
 import { runTeamAction } from './team'
 
 const conn = over => ({
@@ -160,4 +160,11 @@ test('layout dos wireframes · primeiro acesso começa na etapa 1 de 4', () => {
   const page = renderToStaticMarkup(<OnboardingProgress done={[false, false, false, false]} />)
   expect(page.match(/aria-current="step"/g)).toHaveLength(1)
   expect(page).toContain('<li class="current" aria-current="step"><span class="step-mark" aria-hidden="true">1</span>Dados básicos</li>')
+})
+
+test('layout dos wireframes · etapa atual com Facebook conectado e Google não; tudo concluído', () => {
+  const steps = renderToStaticMarkup(<OnboardingSteps connections={[conn(), conn({ channel: 'facebook', status: 'connected' })]} />)
+  expect(steps).toContain('Etapa 2 de 4')
+  expect(steps).toContain('aria-current="step"><span class="step-mark" aria-hidden="true">2</span>Conectar Google')
+  expect(stepOf([true, true, true, true])).toBe('Etapa 4 de 4')
 })

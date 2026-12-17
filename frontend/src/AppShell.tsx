@@ -230,7 +230,7 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
   </>
   if (!access) {
     return <AppLayout titleId="pagina-titulo" sidebar={account}>
-      <PageHeader eyebrow={stepOf([false])} title="Vamos configurar o seu comércio"
+      <PageHeader eyebrow={stepOf([false, false, false, false])} title="Vamos configurar o seu comércio"
         description="Dados básicos, os dois canais de avaliação e quais avaliações entram nas respostas automáticas." />
       {notices}
       <div className="onboarding-body">

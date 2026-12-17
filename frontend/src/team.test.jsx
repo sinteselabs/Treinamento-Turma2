@@ -188,12 +188,15 @@ test('layout dos wireframes · Equipe mostra a pessoa escolhida no painel; o don
     member(), member({ id: 'm3', name: 'Bruno', role: 'manager', permissions: all(true) })]
   const page = renderToStaticMarkup(<TeamList members={people} busy={false} selectedId="m3"
     onSelect={() => {}} onToggle={() => {}} onEnable={() => {}} />)
-  expect(page).toContain('<h2 id="pessoa-titulo">Bruno</h2>')
+  expect(page).toContain('<h2 id="pessoa-titulo" tabindex="-1">Bruno</h2>')
   expect(page.match(/checked=""/g)).toHaveLength(6)
   expect(page.indexOf('Dona')).toBeLessThan(page.indexOf('Ana'))
-  expect(page.match(/aria-pressed="true"/g)).toHaveLength(1)
+  expect(page.match(/aria-current="true"/g)).toHaveLength(1)
+  // A descrição fica ligada à caixa, sem alongar o nome dela.
+  expect(page).toContain('aria-describedby="perm-view_reviews-hint"')
+  expect(page).toContain('<label for="perm-view_reviews"><strong>Ver avaliações</strong></label>')
   // Sem escolha, abre a primeira pessoa da equipe, não o dono.
-  expect(list(people)).toContain('<h2 id="pessoa-titulo">Ana</h2>')
+  expect(list(people)).toContain('<h2 id="pessoa-titulo" tabindex="-1">Ana</h2>')
 })
 
 test('layout dos wireframes · iniciais só com letras', () => {

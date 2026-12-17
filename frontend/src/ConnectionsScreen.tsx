@@ -86,7 +86,7 @@ const STEPS = ['Dados básicos', 'Conectar Google', 'Conectar Facebook', 'Avalia
 export function OnboardingProgress({ done }: { done: boolean[] }) {
   const current = done.findIndex(step => !step)
   return (
-    <ol className="steps">
+    <ol className="steps" role="list">
       {STEPS.map((step, index) => (
         <li key={step} className={done[index] ? 'done' : index === current ? 'current' : undefined}
           aria-current={index === current ? 'step' : undefined}>
@@ -98,7 +98,10 @@ export function OnboardingProgress({ done }: { done: boolean[] }) {
   )
 }
 
-export const stepOf = (done: boolean[]) => `Etapa ${Math.max(done.findIndex(step => !step), 0) + 1} de ${STEPS.length}`
+export const stepOf = (done: boolean[]) => {
+  const current = done.findIndex(step => !step)
+  return `Etapa ${current === -1 ? STEPS.length : current + 1} de ${STEPS.length}`
+}
 
 // UC-02 / D-008: onboarding ends with the commerce; channels and automation resume from here.
 export function OnboardingSteps({ connections, commerceName }: { connections: ChannelConnection[]; commerceName?: string }) {
@@ -114,13 +117,13 @@ export function OnboardingSteps({ connections, commerceName }: { connections: Ch
         <div className="summary-card">
         <p className="eyebrow">Resumo das escolhas</p>
         <dl className="summary">
-          {commerceName && <><dt>Comércio</dt><dd>{commerceName}</dd></>}
+          {commerceName && <div className="summary-row"><dt>Comércio</dt><dd>{commerceName}</dd></div>}
           {connections.map(connection => (
             <div key={connection.channel} className="summary-row">
               <dt>{CHANNEL_LABEL[connection.channel]}</dt><dd>{connectionState(connection)}</dd>
             </div>
           ))}
-          <dt>Avaliações nas respostas automáticas</dt><dd>Ainda não escolhido (tarefa 03-06)</dd>
+          <div className="summary-row"><dt>Avaliações nas respostas automáticas</dt><dd>Ainda não escolhido (tarefa 03-06)</dd></div>
         </dl>
         </div>
       </div>

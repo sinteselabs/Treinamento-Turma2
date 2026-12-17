@@ -200,7 +200,7 @@ button.primary { background: var(--primary); border-color: transparent; font-wei
   align-items: center; text-align: left; background: var(--card);
 }
 .team-people button > span:last-child { grid-column: 2; }
-.team-people button[aria-pressed="true"] { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+.team-people button[aria-current="true"] { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); background: var(--accent); font-weight: 700; }
 .team-detail { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.6); background: var(--card); }
 .team-detail fieldset { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
 .team-detail legend { margin-bottom: 0.5rem; font-weight: 700; }
@@ -221,7 +221,7 @@ button.primary { background: var(--primary); border-color: transparent; font-wei
 .summary-card { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
 .summary { margin: 0; display: grid; gap: 0.1rem; }
 .summary dt { font-size: 0.8rem; }
-.summary > dt:not(:first-child), .summary > .summary-row > dt { margin-top: 0.5rem; }
+.summary > .summary-row:not(:first-child) > dt { margin-top: 0.5rem; }
 .summary-row { display: contents; }
 .summary dt { color: var(--muted-foreground); }
 .summary dd { margin: 0; }
