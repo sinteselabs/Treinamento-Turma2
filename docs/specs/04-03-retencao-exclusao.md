@@ -1,10 +1,10 @@
 # Retenção e exclusão local
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-05, 04-02 · **Issue:** [#16](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/16)
+**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 04-05, 03-08 · **Issue:** [#16](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/16)
 
 ## O que faz
 
-Expiração por categoria e encerramento de conta removem dados locais conforme política aprovada.
+Encerramento de conta remove dados locais conforme política aprovada, sobre a expiração agendada de 04-05 (D-011).
 
 ## O que não faz
 
@@ -32,7 +32,7 @@ backend/app/domain/, backend/app/adapters/, backend/migrations/, frontend/, test
 
 ## Origem
 
-D-004, Q-09, FR-02.
+D-004, D-011, Q-09, FR-02.
 
 ## Resultado da entrega
 
