@@ -49,3 +49,10 @@ D-004, D-011, Q-09, FR-02.
 - `supabase/tests/retention_expiry.sql` cobre: virada de ano, 29 de fevereiro e sessão fora de UTC; prazo lido do parâmetro; cálculo no insert; job um microssegundo antes do vencimento (nada sai), no vencimento (só o vencido sai, a avaliação com resposta viva é anonimizada, inclusive o ID do canal), recálculo das linhas gravadas ao mudar o prazo, nova execução sem recontagem, remoção da avaliação anonimizada quando a resposta vence, e contagens gravadas. Também confere que `authenticated` não executa o job nem lê o registro.
 - **Não verificado:** o teste SQL não foi executado (sem PostgreSQL nesta máquina); roda no job PostgreSQL do CI depois de acrescentado a `run-local.ps1` e `.github/workflows/ci.yml`. O agendamento real no Supabase também não foi verificado: após o merge, conferir `select jobname, schedule from cron.job` na prévia.
 - `deno check supabase/functions` e `deno test supabase/functions` (51 passaram) seguem verdes; a tarefa não muda funções.
+
+### Correção após o PR #89
+
+- **Mudança:** `20261217030400_retention_anonymized_marker.sql` acrescenta `reviews.retention_anonymized_at`. A rotina passa a usar esse marcador para evitar nova anonimização. O formato de `external_review_id` deixa de ser usado como prova de que o ID foi substituído.
+- **Migração de linhas anteriores:** avaliações já anonimizadas pelo job antigo não têm marcador. Se ainda possuírem uma resposta, receberão um novo ID aleatório e o marcador na próxima execução. Isso pode acrescentar uma contagem de anonimização por linha antiga nessa execução, sem restaurar dados pessoais.
+- **Teste observado:** `powershell -NoProfile -File supabase/tests/run-local.ps1` passou em PostgreSQL 18 descartável, incluindo uma avaliação vencida cujo ID real já tinha o formato `expired:<UUID>` e não tinha autor nem texto. A primeira execução trocou o ID e gravou o marcador; a segunda preservou ambos.
+- **Limite:** o Cron hospedado na prévia continua sem comprovação nesta correção.
