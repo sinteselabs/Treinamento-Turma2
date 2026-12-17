@@ -7,7 +7,7 @@
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20Workers%20AI-f38020)
 ![React](https://img.shields.io/badge/React-TypeScript-61dafb)
 
-Site para pequenos e médios comércios receberem as avaliações novas do Google e do Facebook e responderem com apoio de IA, com o dono no controle da equipe e das permissões.
+Plataforma para pequenos e médios comércios receberem as avaliações novas do Google e do Facebook e responderem com apoio de IA, com o dono no controle da equipe e das permissões.
 
 > **Primeira entrega:** as avaliações são sintéticas e as respostas são publicadas num simulador, sempre identificadas como simuladas (D-008). A integração real com Google e Meta fica atrás de um adaptador substituível (D-009).
 
