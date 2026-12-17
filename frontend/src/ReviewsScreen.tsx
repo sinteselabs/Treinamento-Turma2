@@ -5,6 +5,7 @@ import type { Permission } from './access'
 import { CHANNEL_LABEL, connectionProblem, connectionState, type ChannelConnection } from './connections'
 import { ChannelIcon } from './ConnectionsScreen'
 import { ReviewResponsePanel } from './ReviewResponsePanel'
+import { DemoReviews } from './DemoReviews'
 import {
   RESPONSE_STATUS_LABEL, loadResponsesForReviews, syncPageResponses, type ReviewResponse,
 } from './responses'
@@ -497,7 +498,9 @@ export function ReviewsScreen({
   const demo = connections?.find(c => c.mode === 'simulated' && c.status === 'connected')
   const empty = !busy && !loadError && reviews?.length === 0 && !filters.channel && !filters.origin &&
     !filters.authorExternalId && !filters.days && !filters.state
-  if (empty && demo) return <section className="reviews-empty">
+  if (empty) return <>
+    <SyncSummary connections={connections} />
+    {demo && <section className="reviews-empty">
     <p className="eyebrow">Experimentar uma avaliação</p>
     <h2>Tudo pronto para receber avaliações!</h2>
     <p>{CHANNEL_LABEL[demo.channel]} está em modo simulado. Experimente responder sem publicar fora do Mesa10.</p>
@@ -514,12 +517,12 @@ export function ReviewsScreen({
         setCreating(false)
       }
     }}>Gerar avaliação de demonstração</button>
-    <button onClick={refresh}>Atualizar</button>
     <p role="status">{demoError}</p>
-  </section>
-  if (empty && connections?.length && connections.every(c => c.status === 'pending' || c.status === 'disconnected')) {
-    return <p>As avaliações novas aparecerão aqui depois da conexão. <a href="#/conexoes">Ver canais</a></p>
-  }
+    </section>}
+    <ReviewsToolbar filters={filters} busy={busy} onFilterChange={setFilters}
+      onRefresh={refresh} onClearAuthor={() => setFilters(clearAuthorFilter)} />
+    <DemoReviews />
+  </>
   return <>
     {counts && !loadError && <div className="inbox-counts" role="group" aria-label="Filtrar avaliações">
       {([['total', 'Todas'], ['pending', 'Pendentes'], ['answered', 'Respondidas'], ['negative', 'Negativas']] as const)

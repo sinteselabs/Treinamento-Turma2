@@ -1,6 +1,6 @@
 # Telas de login, equipe e onboarding
 
-**Fase:** 3 · Produto web · **Situação:** em revisão (entrega 3 de 3: onboarding e conexões) · **Precisa de:** 03-00, 03-02, 02-01, 02-03 · **Issue:** [#10](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/10)
+**Fase:** 3 · Produto web · **Situação:** integrada (PRs #63, #68, #78 e #79; issue #10 fechada) · **Precisa de:** 03-00, 03-02, 02-01, 02-03 · **Issue:** [#10](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/10)
 
 ## O que faz
 

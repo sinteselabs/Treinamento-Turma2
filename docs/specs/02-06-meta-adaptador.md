@@ -1,6 +1,6 @@
 # 02-06 · Simulador Meta e contrato para adaptador real
 
-**Fase:** 2 · Prova dos canais · **Situação:** em revisão · **Precisa de:** 01-03 · **Issue:** [#42](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/42)
+**Fase:** 2 · Prova dos canais · **Situação:** integrada (issue #42 fechada) · **Precisa de:** 01-03 · **Issue:** [#42](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/42)
 
 ## O que faz
 

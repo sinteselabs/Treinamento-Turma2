@@ -13,6 +13,7 @@ import { CHANNEL_LABEL, connectionState, type ChannelConnection } from './connec
 import { ConnectionsScreen, OnboardingSteps, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
 import { ReviewsScreen } from './ReviewsScreen'
+import { DemoReviews } from './DemoReviews'
 import { TeamScreen } from './TeamScreen'
 import { BrandLogo, ThemeToggle } from './ThemeToggle'
 
@@ -244,6 +245,7 @@ export function Workspace({ access, hash, client, session, onRenamed, accesses, 
         <PageHeader eyebrow="Acesso" title={access.commerceName} description="Seu acesso ainda não tem permissões." />
         {notices}
         <p>Peça ao dono do comércio para liberar o que você precisa.</p>
+        <DemoReviews />
       </> : <>
         <PageHeader {...PAGE[screen]} />
         {notices}
@@ -427,6 +429,7 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
               </div>
             </aside>
           </div>
+          <DemoReviews />
         </section>
       </div>
     )

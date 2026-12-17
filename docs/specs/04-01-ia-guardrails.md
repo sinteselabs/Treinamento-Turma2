@@ -1,6 +1,6 @@
 # IA, mascaramento e guardrails
 
-**Fase:** 4 · IA e operação · **Situação:** em revisão · **Precisa de:** pesquisa 04-01 (`docs/research.md`) · **Issue:** [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14)
+**Fase:** 4 · IA e operação · **Situação:** integrada (issue #14 fechada); modelos de IA ainda a escolher · **Precisa de:** pesquisa 04-01 (`docs/research.md`) · **Issue:** [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14)
 
 ## O que faz
 

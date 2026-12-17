@@ -1,6 +1,6 @@
 # Convites e permissões independentes
 
-**Fase:** 3 · Produto web · **Situação:** em revisão · **Precisa de:** 03-01 · **Issue:** [#9](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/9)
+**Fase:** 3 · Produto web · **Situação:** integrada (issue #9 fechada) · **Precisa de:** 03-01 · **Issue:** [#9](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/9)
 
 ## O que faz
 

@@ -1,6 +1,7 @@
 // 04-04 · FR-09 / FR-14 / FR-15: called every minute by the automation-consumer Cron job.
 import { configFromEnv, generateReply, type ReplyResult } from '../_shared/ai/reply.ts'
-import { type Channel, consume, type Deps, type Store } from './consume.ts'
+import { simulatedChannel, type ChannelContext } from '../_shared/automation/simulated_channel.ts'
+import { consume, type Deps, type Store } from './consume.ts'
 import { authorized, rpc, unauthorized } from './rpc.ts'
 
 const store: Store = {
@@ -20,12 +21,9 @@ const store: Store = {
     }),
 }
 
-// D-011: 04-02 plugs in the channel functions of 03-08. Until then nothing is sent and
-// nothing is claimed as published (D-008/D-009).
-const noChannel: Channel = {
-  publish: () => Promise.resolve({ kind: 'not_sent', reason: 'channel_unavailable' }),
-  lookup: () => Promise.resolve({ kind: 'inconclusive' }),
-}
+// 04-02 · D-008/D-009: the channel is the simulated one of 03-08; nothing reaches Google or Facebook.
+const channel = simulatedChannel((target) =>
+  rpc<ChannelContext | null>('automation_channel_context', { p_response_id: target.responseId, p_lease_token: target.leaseToken }))
 
 function generator(): Deps['generate'] {
   try {
@@ -41,7 +39,7 @@ export default {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
     if (!authorized(request)) return unauthorized()
     try {
-      return Response.json(await consume({ store, channel: noChannel, generate: generator() }))
+      return Response.json(await consume({ store, channel, generate: generator() }))
     } catch {
       // Database or quota unavailable: say so, never claim the automation ran.
       return Response.json({ error: 'automation_unavailable' }, { status: 503 })

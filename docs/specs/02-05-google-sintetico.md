@@ -1,6 +1,6 @@
 # 02-05 · Dados sintéticos e simulador Google
 
-**Fase:** 2 · Prova dos canais · **Situação:** em revisão · **Precisa de:** 01-03 · **Issue:** [#41](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/41)
+**Fase:** 2 · Prova dos canais · **Situação:** integrada (issue #41 fechada) · **Precisa de:** 01-03 · **Issue:** [#41](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/41)
 
 ## O que faz
 

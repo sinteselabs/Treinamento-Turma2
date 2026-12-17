@@ -1,6 +1,6 @@
 # Base de testes ponta a ponta e acessibilidade
 
-**Fase:** 5 · Entrega · **Situação:** em revisão · **Precisa de:** 01-02 · **Issue:** [#86](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/86)
+**Fase:** 5 · Entrega · **Situação:** integrada (PR #107); issue #86 aguardando conferência para fechar · **Precisa de:** 01-02 · **Issue:** [#86](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/86)
 
 ## O que faz
 

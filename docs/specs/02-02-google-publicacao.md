@@ -1,6 +1,6 @@
 # Confirmação de resposta Google no modo simulado
 
-**Fase:** 2 · Prova dos canais · **Situação:** em revisão · **Precisa de:** 02-01 · **Issue:** [#5](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/5)
+**Fase:** 2 · Prova dos canais · **Situação:** integrada no modo simulado (D-008) · **Precisa de:** 02-01 · **Issue:** [#5](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/5)
 
 ## O que faz
 
