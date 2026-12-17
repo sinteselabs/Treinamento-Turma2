@@ -123,7 +123,7 @@ export function OnboardingSteps({ connections, commerceName }: { connections: Ch
               <dt>{CHANNEL_LABEL[connection.channel]}</dt><dd>{connectionState(connection)}</dd>
             </div>
           ))}
-          <div className="summary-row"><dt>Avaliações nas respostas automáticas</dt><dd>Ainda não escolhido (tarefa 03-06)</dd></div>
+          <div className="summary-row"><dt>Avaliações nas respostas automáticas</dt><dd><a href="#/automacao">Configurar automação</a></dd></div>
         </dl>
         </div>
       </div>
