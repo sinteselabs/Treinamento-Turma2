@@ -2,6 +2,9 @@
 -- Queue base for the reply automation. The state lives in responses; pgmq only carries the ID.
 -- next_attempt_at: when reconciliation may act on the row (lease end or retry time);
 -- null means no automatic action (terminal or paused). lease_token: the consumer holding it.
+-- queue_token: the ticket a queue message must carry to reserve the row (#90 review). Set
+-- when the row is enqueued; reserving clears it, so a duplicate or stale message, a row
+-- waiting out a retry and a paused row cannot be reserved.
 
 alter table public.responses drop constraint responses_status_check;
 alter table public.responses add constraint responses_status_check check (status in (
@@ -13,7 +16,8 @@ alter table public.responses add constraint responses_status_check check (status
 alter table public.responses
   add column attempt_count integer not null default 0 check (attempt_count >= 0),
   add column next_attempt_at timestamptz,
-  add column lease_token uuid;
+  add column lease_token uuid,
+  add column queue_token uuid;
 alter table public.responses alter column next_attempt_at set default now();
 
 create index idx_responses_automation_due on public.responses (next_attempt_at)
@@ -26,7 +30,7 @@ language sql immutable as $$ select 6 $$;
 -- Conditional reservation: only one consumer advances a response (T-010).
 -- ready -> publishing; publishing with expired lease or uncertain_result -> lookup (uncertain_result),
 -- never a blind resend; any other unfinished state -> generating.
-create function public.automation_reserve(p_response_id text)
+create function public.automation_reserve(p_response_id text, p_queue_token uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_response public.responses;
@@ -40,18 +44,19 @@ begin
       attempt_count = attempt_count
         + case when status in ('publishing', 'uncertain_result') then 0 else 1 end,
       lease_token = gen_random_uuid(),
+      queue_token = null,
       next_attempt_at = now() + interval '5 minutes',
       updated_at = now()
     where id = p_response_id and origin = 'ai'
       and status in ('pending', 'generating', 'validating', 'ready', 'temporary_failure',
                      'publishing', 'uncertain_result')
-      and (lease_token is null or next_attempt_at <= now())
+      and p_queue_token is not null and queue_token = p_queue_token
       and (status in ('publishing', 'uncertain_result')
            or attempt_count < private.automation_max_attempts())
     returning * into v_response;
   exception when unique_violation then
     -- idx_responses_one_published_per_review: the review already has a reply in flight or published.
-    update public.responses set status = 'temporary_failure', lease_token = null,
+    update public.responses set status = 'temporary_failure', lease_token = null, queue_token = null,
            next_attempt_at = null, last_error_code = 'review_already_answered', updated_at = now()
      where id = p_response_id;
     return null;
@@ -82,8 +87,10 @@ begin
 end;
 $$;
 
--- Records the result of a reserved step and releases the lease. A stale consumer
--- (lease taken over after expiry) no longer holds the token and writes nothing.
+-- Records the result of a reserved step and releases the lease. A consumer whose lease
+-- expired (5 min) writes nothing, even before reconciliation clears its token (#90 review).
+-- After 'ready', the lease token becomes the queue ticket so the same consumer can go on
+-- to publish; anything else waits for reconciliation.
 create function public.automation_advance(
   p_response_id text,
   p_lease_token uuid,
@@ -106,6 +113,7 @@ begin
     external_reply_id = coalesce(p_external_reply_id, external_reply_id),
     published_at = case when p_status = 'published' then now() else published_at end,
     lease_token = null,
+    queue_token = case when p_status = 'ready' then p_lease_token end,
     next_attempt_at = case
       when p_status in ('ready', 'uncertain_result') then now() + interval '5 minutes'
       -- Exhausted: paused with the reason visible, resumable by automation_resume.
@@ -113,7 +121,7 @@ begin
         then now() + least(power(2, attempt_count), 60) * interval '1 minute'
     end,
     updated_at = now()
-  where id = p_response_id and lease_token = p_lease_token;
+  where id = p_response_id and lease_token = p_lease_token and next_attempt_at > now();
   return found;
 end;
 $$;
@@ -130,11 +138,11 @@ end;
 $$;
 
 create function public.automation_read(p_quantity integer, p_visibility_seconds integer)
-returns table (msg_id bigint, read_count integer, response_id text)
+returns table (msg_id bigint, read_count integer, response_id text, queue_token uuid)
 language plpgsql security definer set search_path = '' as $$
 begin
   return query
-    select m.msg_id, m.read_ct, m.message->>'response_id'
+    select m.msg_id, m.read_ct, m.message->>'response_id', (m.message->>'queue_token')::uuid
       from pgmq.read('automation', p_visibility_seconds, p_quantity) m;
 end;
 $$;
@@ -146,12 +154,12 @@ begin
 end;
 $$;
 
-revoke all on function public.automation_reserve(text),
+revoke all on function public.automation_reserve(text, uuid),
   public.automation_advance(text, uuid, text, text, text, text, text),
   public.automation_resume(text), public.automation_read(integer, integer),
   public.automation_delete(bigint)
   from public, anon, authenticated;
-grant execute on function public.automation_reserve(text),
+grant execute on function public.automation_reserve(text, uuid),
   public.automation_advance(text, uuid, text, text, text, text, text),
   public.automation_resume(text), public.automation_read(integer, integer),
   public.automation_delete(bigint)

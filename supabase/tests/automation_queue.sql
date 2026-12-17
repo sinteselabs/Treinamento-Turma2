@@ -68,7 +68,7 @@ do $$
 declare
   v_fn text;
 begin
-  foreach v_fn in array array['public.automation_reserve(text)',
+  foreach v_fn in array array['public.automation_reserve(text,uuid)',
     'public.automation_advance(text,uuid,text,text,text,text,text)', 'public.automation_resume(text)',
     'public.automation_read(integer,integer)', 'public.automation_delete(bigint)'] loop
     perform pg_temp.expect(not has_function_privilege('anon', v_fn, 'execute')
@@ -87,16 +87,20 @@ $$;
 -- T-010: duplicate delivery and concurrent consumers advance the response only once.
 do $$
 declare
+  v_queue uuid := gen_random_uuid();
   v_first jsonb;
   v_second jsonb;
   v_token uuid;
   v_ok boolean;
   v_msg record;
 begin
-  perform pgmq.send('automation', jsonb_build_object('response_id', 'happy'));
+  -- As reconciliation does: the row gets a ticket and the message carries it.
+  update public.responses set queue_token = v_queue where id = 'happy';
+  perform pgmq.send('automation', jsonb_build_object('response_id', 'happy', 'queue_token', v_queue));
   select * into v_msg from public.automation_read(10, 300) where response_id = 'happy';
-  v_first := public.automation_reserve('happy');
-  v_second := public.automation_reserve('happy');
+  perform pg_temp.expect(v_msg.queue_token = v_queue, 'queue ticket not read from the message');
+  v_first := public.automation_reserve('happy', v_queue);
+  v_second := public.automation_reserve('happy', v_queue);
   perform pg_temp.expect(v_first->>'status' = 'generating' and v_first->>'tone' = 'cordial'
     and v_first->'review'->>'external_review_id' = 'ext-1' and v_second is null,
     'generation reservation is not exclusive');
@@ -106,14 +110,15 @@ begin
   v_ok := public.automation_advance('happy', v_token, 'ready', 'Obrigado!', 'model-a');
   perform pg_temp.expect(v_ok and pg_temp.state('happy') = 'ready:1:later:free', 'owner could not record ready');
 
-  v_first := public.automation_reserve('happy');
-  v_second := public.automation_reserve('happy');
+  -- The same consumer goes on to publish with its lease token as the ticket.
+  v_first := public.automation_reserve('happy', v_token);
+  v_second := public.automation_reserve('happy', v_token);
   v_ok := public.automation_advance('happy', v_token, 'published');
   perform pg_temp.expect(v_first->>'status' = 'publishing' and v_first->>'body' = 'Obrigado!'
     and v_second is null and not v_ok, 'publishing reservation is not exclusive');
   v_ok := public.automation_advance('happy', (v_first->>'lease_token')::uuid, 'published',
                                     p_external_reply_id => 'reply-1');
-  v_second := public.automation_reserve('happy');
+  v_second := public.automation_reserve('happy', (v_first->>'lease_token')::uuid);
   perform pg_temp.expect(v_ok and v_second is null and pg_temp.state('happy') = 'published:2:paused:free'
     and exists (select from public.responses where id = 'happy' and published_at is not null
                 and ai_model = 'model-a' and external_reply_id = 'reply-1'),
@@ -126,4 +131,36 @@ begin
 end;
 $$;
 
+-- #90 review: a duplicate or stale message cannot skip the retry wait or resume a paused
+-- row, and a consumer past its lease writes nothing even before reconciliation runs.
+do $$
+declare
+  v_queue uuid := gen_random_uuid();
+  v_reserved jsonb;
+  v_lease uuid;
+  v_ok boolean;
+begin
+  update public.responses set queue_token = v_queue where id = 'flaky';
+  v_reserved := public.automation_reserve('flaky', v_queue);
+  v_lease := (v_reserved->>'lease_token')::uuid;
+  v_ok := public.automation_advance('flaky', v_lease, 'temporary_failure', p_error_code => 'quota');
+  perform pg_temp.expect(v_ok and pg_temp.state('flaky') = 'temporary_failure:1:quota:later:free',
+    'failure not recorded: ' || pg_temp.state('flaky'));
+  perform pg_temp.expect(public.automation_reserve('flaky', v_queue) is null
+    and public.automation_reserve('flaky', v_lease) is null,
+    'duplicate message skipped the retry wait');
+
+  update public.responses set next_attempt_at = null where id = 'flaky';
+  perform pg_temp.expect(public.automation_reserve('flaky', v_queue) is null,
+    'stale message resumed a paused row');
+
+  v_queue := gen_random_uuid();
+  update public.responses set queue_token = v_queue where id = 'flaky';
+  v_reserved := public.automation_reserve('flaky', v_queue);
+  update public.responses set next_attempt_at = now() - interval '1 second' where id = 'flaky';
+  v_ok := public.automation_advance('flaky', (v_reserved->>'lease_token')::uuid, 'ready', 'Oi');
+  perform pg_temp.expect(not v_ok and pg_temp.state('flaky') = 'generating:2:quota:due:leased',
+    'consumer wrote after its lease expired: ' || pg_temp.state('flaky'));
+end;
+$$;
 rollback;
