@@ -124,6 +124,7 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
                 key={access.commerceId}
                 client={client}
                 commerceId={access.commerceId}
+                permissions={access.permissions}
                 connections={connections.connections}
               />
             ),
