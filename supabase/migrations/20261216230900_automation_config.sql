@@ -39,16 +39,16 @@ begin
     raise exception 'Unknown selection criterion' using errcode = '22023';
   end if;
   -- CASE keeps jsonb_array_elements away from non-arrays.
-  if case when jsonb_typeof(v_criteria->'ratings') = 'array'
+  if (case when jsonb_typeof(v_criteria->'ratings') = 'array'
           then exists (select from jsonb_array_elements(v_criteria->'ratings') e
                        where e not in ('1', '2', '3', '4', '5'))
-          else true end then
+          else true end) then
     raise exception 'Invalid ratings' using errcode = '22023';
   end if;
-  if case when jsonb_typeof(v_criteria->'recommendation_types') = 'array'
+  if (case when jsonb_typeof(v_criteria->'recommendation_types') = 'array'
           then exists (select from jsonb_array_elements(v_criteria->'recommendation_types') e
                        where e not in ('"positive"', '"negative"'))
-          else true end then
+          else true end) then
     raise exception 'Invalid recommendation types' using errcode = '22023';
   end if;
   if jsonb_typeof(v_criteria->'include_without_text') is distinct from 'boolean' then
