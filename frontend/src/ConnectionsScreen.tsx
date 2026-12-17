@@ -80,22 +80,50 @@ export function connectChannel(lock: { current: boolean }, io: TeamIO<ChannelCon
   })
 }
 
+// Onboarding steps from the wireframe (03-00): "Etapa N de 4", done and current marked.
+const STEPS = ['Dados básicos', 'Conectar Google', 'Conectar Facebook', 'Avaliações da automação']
+
+export function OnboardingProgress({ done }: { done: boolean[] }) {
+  const current = done.findIndex(step => !step)
+  return (
+    <ol className="steps">
+      {STEPS.map((step, index) => (
+        <li key={step} className={done[index] ? 'done' : index === current ? 'current' : undefined}
+          aria-current={index === current ? 'step' : undefined}>
+          <span className="step-mark" aria-hidden="true">{done[index] ? '✓' : index + 1}</span>
+          {step}{done[index] && <span className="visually-hidden"> (concluída)</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export const stepOf = (done: boolean[]) => `Etapa ${Math.max(done.findIndex(step => !step), 0) + 1} de ${STEPS.length}`
+
 // UC-02 / D-008: onboarding ends with the commerce; channels and automation resume from here.
-export function OnboardingSteps({ connections }: { connections: ChannelConnection[] }) {
-  const pending = connections.filter(connection => connection.status !== 'connected')
-  if (pending.length === 0) return null
+export function OnboardingSteps({ connections, commerceName }: { connections: ChannelConnection[]; commerceName?: string }) {
+  if (connections.every(connection => connection.status === 'connected')) return null
+  const byChannel = (channel: Channel) => connections.find(connection => connection.channel === channel)
+  const done = [true, byChannel('google')?.status === 'connected', byChannel('facebook')?.status === 'connected', false]
   return (
     <aside aria-labelledby="primeiros-passos" className="onboarding">
+      <p className="eyebrow">{stepOf(done)}</p>
       <h2 id="primeiros-passos">Primeiros passos</h2>
-      <ol>
-        <li>Dados do comércio: concluído.</li>
-        {connections.map(connection => (
-          <li key={connection.channel}>
-            Conectar {CHANNEL_LABEL[connection.channel]}: {connectionState(connection).toLowerCase()}.
-          </li>
-        ))}
-        <li>Escolher quais avaliações entram na automação: chega com a tarefa 03-06.</li>
-      </ol>
+      <div className="onboarding-body">
+        <OnboardingProgress done={done} />
+        <div className="summary-card">
+        <p className="eyebrow">Resumo das escolhas</p>
+        <dl className="summary">
+          {commerceName && <><dt>Comércio</dt><dd>{commerceName}</dd></>}
+          {connections.map(connection => (
+            <div key={connection.channel} className="summary-row">
+              <dt>{CHANNEL_LABEL[connection.channel]}</dt><dd>{connectionState(connection)}</dd>
+            </div>
+          ))}
+          <dt>Avaliações nas respostas automáticas</dt><dd>Ainda não escolhido (tarefa 03-06)</dd>
+        </dl>
+        </div>
+      </div>
       <p><a href="#/conexoes">Continuar pelas conexões</a></p>
     </aside>
   )

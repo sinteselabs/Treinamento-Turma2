@@ -208,3 +208,21 @@ button.primary { background: var(--primary); border-color: transparent; font-wei
 .permission input { margin-top: 0.3rem; accent-color: var(--primary); }
 .team-detail fieldset[aria-busy="true"] .permission { opacity: 0.55; cursor: progress; }
 @media (max-width: 48rem) { .team-layout { grid-template-columns: 1fr; } }
+
+/* Onboarding steps as in the wireframe: numbered, done with a check, current highlighted. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onboarding-body { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.steps li { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0.6rem; border-radius: var(--radius); color: var(--muted-foreground); }
+.steps li.current { background: var(--accent); color: var(--foreground); font-weight: 700; }
+.steps li.done { color: var(--foreground); }
+.step-mark { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; flex: none; border: 1px solid var(--border); border-radius: 50%; font-size: 0.8rem; }
+.steps li.current .step-mark, .steps li.done .step-mark { background: var(--primary); border-color: transparent; color: var(--foreground); }
+.summary-card { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.summary { margin: 0; display: grid; gap: 0.1rem; }
+.summary dt { font-size: 0.8rem; }
+.summary > dt:not(:first-child), .summary > .summary-row > dt { margin-top: 0.5rem; }
+.summary-row { display: contents; }
+.summary dt { color: var(--muted-foreground); }
+.summary dd { margin: 0; }
+@media (max-width: 48rem) { .onboarding-body { grid-template-columns: 1fr; } }
