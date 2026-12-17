@@ -1,6 +1,6 @@
 # Respostas manuais, edição e exclusão
 
-**Fase:** 3 · Produto web · **Situação:** em revisão · **Precisa de:** 03-00, 03-04, 03-08 · **Issue:** [#12](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/12)
+**Fase:** 3 · Produto web · **Situação:** integrada (issue #12 fechada) · **Precisa de:** 03-00, 03-04, 03-08 · **Issue:** [#12](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/12)
 
 ## O que faz
 

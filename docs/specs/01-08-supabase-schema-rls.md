@@ -1,6 +1,6 @@
 # Esquema PostgreSQL e isolamento de leitura
 
-**Fase:** 1 · Migração D-010 · **Situação:** em revisão · **Precisa de:** D-010 / PR #48 · **Issue:** [#49](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/49)
+**Fase:** 1 · Migração D-010 · **Situação:** integrada (issue #49 fechada); Auth hospedado pendente em T-029 · **Precisa de:** D-010 / PR #48 · **Issue:** [#49](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/49)
 
 ## O que faz
 

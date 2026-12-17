@@ -1,6 +1,6 @@
 # Leitura de avaliações Google pelo contrato simulado
 
-**Fase:** 2 · Prova dos canais · **Situação:** em revisão · **Precisa de:** 01-03 · **Issue:** [#4](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/4)
+**Fase:** 2 · Prova dos canais · **Situação:** integrada no modo simulado (D-008) · **Precisa de:** 01-03 · **Issue:** [#4](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/4)
 
 ## O que faz
 

@@ -1,6 +1,6 @@
 # 01-07 · Proteger segredos locais e callbacks OAuth antes da implantação
 
-**Fase:** 1 · Base · **Situação:** implementada em branch; revisão pendente · **Precisa de:** 01-06 · **Issue:** [#28](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/28)
+**Fase:** 1 · Base · **Situação:** integrada (issue #28 fechada) · **Precisa de:** 01-06 · **Issue:** [#28](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/28)
 
 ## O que faz
 

@@ -44,7 +44,7 @@ Comércio
 | Comércio | Comércio a que a conta pertence. | Sim | Não concede acesso a outro comércio. |
 | Nome e e-mail | Identificação e contato da pessoa. | Sim | Citados na descoberta. |
 | Papel | Dono, gerente ou funcionário. | Sim | Somente dono administra acessos. |
-| Permissões | Ver, escrever, publicar, editar, apagar e configurar automação. | Sim | Gerente e funcionário só executam ações concedidas. |
+| Permissões | Ver, escrever, publicar, editar, apagar e configurar respostas automáticas. | Sim | Gerente e funcionário só executam ações concedidas. |
 
 **Ao excluir:** revogação de acesso e retenção do histórico ainda não definidas. **Dados pessoais:** nome e e-mail. Número de carteirinha não entra.
 

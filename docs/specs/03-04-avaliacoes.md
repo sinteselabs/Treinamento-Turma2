@@ -1,6 +1,6 @@
 # Consulta de avaliações e autores
 
-**Fase:** 3 · Produto web · **Situação:** em revisão · **Precisa de:** 03-00, 03-01, 03-07 · **Issue:** [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11)
+**Fase:** 3 · Produto web · **Situação:** integrada (issue #11 fechada) · **Precisa de:** 03-00, 03-01, 03-07 · **Issue:** [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11)
 
 ## O que faz
 

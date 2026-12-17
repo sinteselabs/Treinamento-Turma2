@@ -1,6 +1,6 @@
 # Configuração da automação
 
-**Fase:** 3 · Produto web · **Situação:** em revisão · **Precisa de:** 03-00, 03-09 · **Issue:** [#13](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/13)
+**Fase:** 3 · Produto web · **Situação:** integrada (issue #13 fechada) · **Precisa de:** 03-00, 03-09 · **Issue:** [#13](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/13)
 
 ## O que faz
 

@@ -1,6 +1,6 @@
 # Expiração agendada dos dados locais
 
-**Fase:** 4 · IA e operação · **Situação:** em revisão · **Precisa de:** 01-08 · **Issue:** [#85](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/85)
+**Fase:** 4 · IA e operação · **Situação:** integrada (issue #85 fechada) · **Precisa de:** 01-08 · **Issue:** [#85](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/85)
 
 ## O que faz
 

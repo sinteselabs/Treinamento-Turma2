@@ -74,7 +74,7 @@ Título: Equipe
 Lista de gerentes e funcionários cadastrados
 Botão Convidar/Cadastrar
 Dados da pessoa: nome, e-mail, papel
-Permissões independentes: ver, escrever, publicar, editar, apagar, configurar automação
+Permissões independentes: ver, escrever, publicar, editar, apagar, configurar respostas automáticas
 Botão Salvar
 ```
 

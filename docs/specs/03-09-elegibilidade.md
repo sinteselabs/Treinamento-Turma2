@@ -1,6 +1,6 @@
 # Configuração da automação e elegibilidade
 
-**Fase:** 3 · Produto web · **Situação:** em revisão · **Precisa de:** 01-08, 03-02 · **Issue:** [#83](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/83)
+**Fase:** 3 · Produto web · **Situação:** integrada (issue #83 fechada) · **Precisa de:** 01-08, 03-02 · **Issue:** [#83](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/83)
 
 ## O que faz
 

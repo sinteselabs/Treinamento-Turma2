@@ -15,6 +15,7 @@ Não declara integração ou publicação externa como comprovada por simulaçã
 - [ ] T-001 é comprovado nos simuladores Google e Meta com indicação visível de dados sintéticos.
 - [ ] Testes de permissões, falhas, acessibilidade e desempenho passam.
 - [ ] Consumo gratuito é medido e limites impedem afirmar capacidade não demonstrada.
+- [ ] NFR-02 (WCAG 2.2 AA), NFR-03 (360 px e as duas últimas versões de Chrome, Edge, Firefox e Safari), NFR-04 (lista em até 3 s), NFR-05 (sugestão da IA em até 20 s, sem perder o texto) e NFR-06 (HTTPS e bloqueio no servidor) têm evidência registrada.
 
 ## Testes
 

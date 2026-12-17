@@ -1,6 +1,6 @@
 # Contas e isolamento entre comércios
 
-**Fase:** 3 · Produto web · **Situação:** em implementação · **Precisa de:** 01-08 e D-010 · **Issue:** [#8](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/8)
+**Fase:** 3 · Produto web · **Situação:** integrada (issue #8 fechada); prova de Google, recuperação e SMTP na prévia pendente · **Precisa de:** 01-08 e D-010 · **Issue:** [#8](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/8)
 
 ## O que faz
 
