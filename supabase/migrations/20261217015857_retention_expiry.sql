@@ -36,9 +36,13 @@ set search_path = ''
 as $$
 begin
   if new.retention_expires_at is null then
-    new.retention_expires_at := private.retention_expires_at(
-      tg_argv[0],
-      case tg_argv[0] when 'review' then new.received_at else new.created_at end);
+    -- Separate branches: PL/pgSQL resolves new.<column> per row type, and responses
+    -- have no received_at.
+    if tg_argv[0] = 'review' then
+      new.retention_expires_at := private.retention_expires_at('review', new.received_at);
+    else
+      new.retention_expires_at := private.retention_expires_at('response', new.created_at);
+    end if;
   end if;
   return new;
 end;
