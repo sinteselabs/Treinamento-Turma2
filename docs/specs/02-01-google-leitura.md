@@ -35,7 +35,7 @@ FR-05, UC-02, D-008, D-010.
 
 ## Resultado da entrega
 
-O POST lê apenas o catálogo de demonstração. O servidor fixa o comércio `commerce-synthetic-001`, a conta `account-synthetic-google` e o marco `2026-02-11T16:20:00Z`. Há quatro avaliações posteriores, de `google-sim-003` a `google-sim-006`. Exemplo da primeira página:
+O POST lê apenas o catálogo de demonstração. O servidor fixa o comércio `commerce-synthetic-001`, a conta `account-synthetic-google` e o marco `2026-02-11T16:20:00Z`. Há 27 avaliações posteriores, de `google-sim-003` a `google-sim-029`. Exemplo da primeira página:
 
 ```json
 {
@@ -51,7 +51,7 @@ quando a publicação não tem data. O cursor combina recepção UTC e ID extern
 para distinguir empates. Cada avaliação contém `origin: "synthetic"`.
 
 Em falhas, a resposta HTTP traz `synchronized: false` e um `error_code` curto.
-O catálogo é fixo (janeiro a junho de 2026). Marcos posteriores retornam lista vazia.
+O catálogo é fixo (janeiro a julho de 2026). Marcos posteriores retornam lista vazia.
 A leitura local não grava o cursor nem atualiza a conexão. A RPC de consulta
 da tela é uma entrega SQL compartilhada. Persistência, prévia hospedada e
 autorização real do Google não foram verificadas.
