@@ -35,7 +35,7 @@ FR-02, FR-05, UC-02, D-004, D-011, NFR-04.
 
 ## Resultado da entrega
 
-**Complemento da demo (2026-12-17):** a tela mostra um pequeno catálogo fictício, identificado como demonstração, para qualquer conta autenticada sem comércio. Quando a consulta autorizada de um comércio retorna vazia sem filtros, mostra o mesmo catálogo. Nenhum desses itens é salvo no banco ou recebe resposta/publicação; registros reais do comércio continuam vindo de `list_reviews` e sujeitos às permissões existentes.
+**Complemento da demo (2026-12-17):** a tela mostra um pequeno catálogo fictício, identificado como demonstração, para qualquer conta autenticada sem comércio. Quando a consulta autorizada de um comércio retorna vazia sem filtros, mostra o mesmo catálogo mantendo o resumo de sincronização e a barra de filtros/botão `Atualizar` visíveis. Nenhum desses itens é salvo no banco ou recebe resposta/publicação; registros reais do comércio continuam vindo de `list_reviews` e sujeitos às permissões existentes.
 
 **Como testar o complemento:** após login com conta sem comércio, abrir `#/avaliacoes` e conferir os itens Google e Facebook e o aviso de demonstração. Repetir com comércio sem avaliações; depois confirmar que uma consulta com dados do comércio mostra os dados persistidos. `npm run test`, `npm run typecheck`, `npm run lint` e `npm run build` passaram localmente; a prévia hospedada ainda não foi verificada.
 

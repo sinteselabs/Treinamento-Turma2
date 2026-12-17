@@ -405,9 +405,21 @@ export function ReviewsScreen({
   }
 
   // D-008: the demo remains usable before synthetic collection is configured.
-  // Never hide an RPC error or substitute demo content for a filtered result.
-  if (reviews?.length === 0 && !loadError && !filters.channel && !filters.origin && !filters.authorExternalId) {
-    return <DemoReviews />
+  // Keep sync status and toolbar (refresh/filters) visible, and never hide an RPC error or filtered result.
+  if (reviews?.length === 0 && !busy && !loadError && !filters.channel && !filters.origin && !filters.authorExternalId) {
+    return (
+      <>
+        <SyncSummary connections={connections} />
+        <ReviewsToolbar
+          filters={filters}
+          busy={busy}
+          onFilterChange={setFilters}
+          onRefresh={refresh}
+          onClearAuthor={() => setFilters(clearAuthorFilter)}
+        />
+        <DemoReviews />
+      </>
+    )
   }
 
   return (
