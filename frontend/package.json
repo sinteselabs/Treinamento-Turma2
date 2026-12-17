@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
+    "test:preview": "node --env-file=.env.local --env-file=../supabase/.env scripts/run-preview-access.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "build": "vite build",

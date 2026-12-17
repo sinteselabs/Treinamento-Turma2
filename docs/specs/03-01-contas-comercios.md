@@ -12,7 +12,7 @@ Convites e seis permissões entram em 03-02.
 
 ## Concluída quando
 
-- [ ] Dois comércios não acessam dados um do outro por ID.
+- [x] Dois comércios não acessam dados um do outro por ID.
 - [ ] Login/logout e expiração funcionam.
 
 ## Testes
@@ -67,4 +67,18 @@ O gestor confirmou migrações, rls.sql, onboarding, team_permissions e channel_
 
 **Prévia vinculada.** Após integrar o #75, `npx --prefix frontend supabase migration list --remote` mostrou as seis versões locais no histórico remoto. Uma consulta com `db query --remote --read-only` encontrou RLS nas sete tabelas públicas e nenhuma concessão direta de INSERT, UPDATE ou DELETE a anon ou authenticated. Na verificação inicial havia zero usuários confirmados e zero comércios. As verificações locais passaram com 42 testes do frontend, tipos, lint, build e 51 testes Deno.
 
-**Prova pendente.** Em HTTPS, usar dois perfis de navegador com contas confirmadas A e B, cada uma dona de um comércio distinto com uma avaliação sintética. Com o cliente autenticado de cada conta, consultar `commerces` e `reviews` por cada ID conhecido. Esperar uma linha própria e zero linhas alheias em ambos os sentidos. Conferir renovação automática, impedir a renovação até o vencimento e verificar retorno ao login. Entrar novamente, sair, recarregar e trocar de conta sem reaparecerem dados anteriores.
+**Roteiro da prova.** Em HTTPS, usar dois perfis de navegador com contas confirmadas A e B, cada uma dona de um comércio distinto com uma avaliação sintética. Com o cliente autenticado de cada conta, consultar `commerces` e `reviews` por cada ID conhecido. Esperar uma linha própria e zero linhas alheias em ambos os sentidos. Conferir renovação automática, impedir a renovação até o vencimento e verificar retorno ao login. Entrar novamente, sair, recarregar e trocar de conta sem reaparecerem dados anteriores.
+
+### Automação de T-019, T-028 e T-029
+
+O cadastro manual com e-mail real foi relatado pela usuária. A consulta agregada encontrou uma conta confirmada e um comércio. A prova de isolamento usou contas sintéticas distintas da conta manual.
+
+O [roteiro de prévia](../playbooks/supabase-preview.md#6-validar-a-8-com-duas-contas-de-teste) descreve a execução opcional. Em `frontend/`, `npm run test` passou com 53 testes, incluindo onze simulações da automação. Passaram tipos, lint e build. A criação e limpeza das avaliações foram exercitadas em PostgreSQL 16 local descartável, incluindo repetir a limpeza de A e preservar B.
+
+### Evidência na prévia hospedada
+
+A execução autorizada em mesa10-preview criou duas contas sintéticas confirmadas, cada uma com seu comércio, uma conexão simulada e uma avaliação. Login, renovação explícita e cadastro passaram em ambas. Cada sessão consultou seu comércio e sua avaliação por ID. Consultas cruzadas voltaram vazias nos dois sentidos. As tentativas de atualização cruzada não devolveram linhas alteradas. A RPC de conexões aceitou o proprietário e recusou a outra conta com 42501. Após sair de A, a sessão desapareceu, o comércio deixou de ser acessível e o servidor recusou a renovação.
+
+Em Chromium, dois perfis isolados acessaram a build local com a API HTTPS da prévia. Cada perfil exibiu somente o próprio comércio após recarga. Sair de A e recarregar preservou a sessão de B. Entrar como B no primeiro perfil não exibiu dados de A. A verificação da expiração real de B segue em andamento. A prova não cobre Google, envio de e-mail ou todas as permissões da 03-02.
+
+**Revisão do #87.** Para reproduzir a chamada local da CLI sem acessar a prévia, usar `npm run test -- scripts/preview-access.test.js` em `frontend/`. O teste inicia o JavaScript do pacote pelo Node e substitui o binário de banco por um processo local. Os 12 testes do arquivo e a suíte completa de 54 testes passaram em Linux. A chamada real de leitura também passou. Execução nativa em Windows não verificada.
