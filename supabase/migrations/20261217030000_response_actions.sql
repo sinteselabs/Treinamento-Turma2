@@ -143,8 +143,16 @@ begin
   select * into v_row from public.responses where id = p_response_id
     and commerce_id = p_commerce_id for update;
   if not found then raise exception 'Response not found' using errcode = 'P0002'; end if;
-  if v_row.origin not in ('human', 'ai_edited') or
-      v_row.status not in ('publishing', 'uncertain_result') then
+  if v_row.origin not in ('human', 'ai_edited') then
+    raise exception 'Response is not reconcilable' using errcode = '55000';
+  end if;
+  -- The confirmation RPC may have committed even when its HTTP response was
+  -- lost. Report the durable result without consulting a volatile adapter.
+  if v_row.status = 'published' then
+    return jsonb_build_object('response_id', v_row.id, 'version', v_row.version,
+      'status', 'published');
+  end if;
+  if v_row.status not in ('publishing', 'uncertain_result') then
     raise exception 'Response is not reconcilable' using errcode = '55000';
   end if;
   if v_row.status = 'publishing' then
