@@ -1,6 +1,6 @@
 # Expiração agendada dos dados locais
 
-**Fase:** 4 · IA e operação · **Situação:** em revisão · **Precisa de:** 01-08 · **Issue:** Issue a criar após o merge do PR de D-011
+**Fase:** 4 · IA e operação · **Situação:** em revisão · **Precisa de:** 01-08 · **Issue:** [#85](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/85)
 
 ## O que faz
 
