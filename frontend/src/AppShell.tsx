@@ -2,17 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import {
   ROLE_LABEL, SCREENS, allowedScreens, invitationErrorMessage, isFinalAnswer, keepSelection, loadAccess,
-  resolveScreen, withoutAnswered,
+  resolveScreen, stillAnswered, withoutAnswered,
   type Access, type Invitation, type Screen,
 } from './access'
 import { CommercePanel } from './CommercePanel'
 import { InvitationList } from './Invitations'
+import { TeamScreen } from './TeamScreen'
 
-const PLACEHOLDER: Record<Screen, string> = {
+const PLACEHOLDER: Record<Exclude<Screen, 'equipe'>, string> = {
   avaliacoes: 'A lista de avaliações e respostas chega com a tarefa 03-04.',
   conexoes: 'O estado das conexões com Google e Facebook chega na próxima etapa da 03-03.',
   automacao: 'A configuração da automação chega com a tarefa 03-06.',
-  equipe: 'A gestão da equipe e das permissões chega na próxima etapa da 03-03.',
 }
 
 // FR-04: only the screens this person may use appear in the menu.
@@ -33,7 +33,11 @@ export function MainNav({ access, current }: { access: Access; current: Screen }
   )
 }
 
-export function Workspace({ access, hash }: { access: Access; hash: string }) {
+export function Workspace({ access, hash, client }: {
+  access: Access
+  hash: string
+  client?: SupabaseClient
+}) {
   const screen = resolveScreen(hash, access)
   const label = SCREENS.find(item => item.id === screen)?.label
   return (
@@ -45,7 +49,9 @@ export function Workspace({ access, hash }: { access: Access; hash: string }) {
       ) : <>
         <MainNav access={access} current={screen} />
         <h3>{label}</h3>
-        <p>{PLACEHOLDER[screen]}</p>
+        {screen === 'equipe'
+          ? client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />
+          : <p>{PLACEHOLDER[screen]}</p>}
       </>}
     </section>
   )
@@ -91,6 +97,7 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
     ]).then(([nextAccesses, nextInvitations]) => {
       if (!active) return
       setAccesses(nextAccesses)
+      answered.current = stillAnswered(answered.current, nextInvitations)
       setInvitations(nextInvitations)
       // The commerce shown first stays selected until the person changes it.
       setSelected(previous => keepSelection(previous, nextAccesses))
@@ -149,7 +156,7 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
         </select>
       </label>
     )}
-    {access ? <Workspace access={access} hash={hash} />
+    {access ? <Workspace access={access} hash={hash} client={client} />
       : <CommercePanel client={client} session={session} onCreated={refresh} />}
     <p role="status" aria-live="polite" tabIndex={-1} ref={statusRef}>{message}</p>
   </>

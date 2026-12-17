@@ -23,6 +23,7 @@ Mesa10 é um site para comércios receberem avaliações novas do Google e Faceb
 | Testar, checar tipos, lint e build do site | `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build` em `frontend/` | 01-02 |
 | Testar migrações PostgreSQL, RLS e onboarding local | `powershell -File supabase/tests/run-local.ps1` | 01-08, 03-01 |
 | Checar tipos das Supabase Edge Functions | `deno check index.ts` em `supabase/functions/health/` | 01-09 |
+| Testar a IA de respostas (sem chave) e avaliar no Workers AI (com chave) | `deno test _shared/ai/reply_test.ts` e `deno run --allow-net --allow-env --env-file=.env _shared/ai/reply_eval.ts` em `supabase/functions/` | 04-01 |
 | Rodar e testar a API legada Cloudflare | `uv run uvicorn app.main:app --reload` e `uv run --locked pytest` em `backend/` | 01-01, 01-03 |
 | Verificar o Blueprint | `blueprint check` ou `npx --yes blueprintlabs@0.4.1 check` | 01-04 no workflow informativo |
 

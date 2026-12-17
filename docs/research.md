@@ -128,7 +128,7 @@
 
 - Categorias de conteúdo proibido e exemplos reais de avaliações e respostas aceitas por Erick (inclusive tratamento esperado para avaliações puramente ofensivas); entram nos testes de AI-01 (`T-023`).
 - Acesso real a um perfil Google verificado e a uma Página Meta com as permissões necessárias; testar os fluxos com essas contas.
-- Publicação, edição e exclusão de respostas especificamente a recomendações do Facebook; nenhuma rota oficial foi confirmada nas fontes consultadas.
+- Publicação, edição e exclusão de respostas especificamente a recomendações do Facebook; nenhuma rota oficial foi confirmada nas fontes consultadas. Em 2026-12-16 (Graph API v27.0): leitura documentada em `GET /{page-id}/ratings` com token de Página e `pages_read_user_content`; resposta não documentada — `POST /{object-id}/comments` (`pages_manage_engagement`) não lista recomendação nem `SingleRecommendationStory` entre os objetos comentáveis; ver spec 02-04.
 - Tabela oficial de Neurons por milhão de tokens do `@cf/mistralai/mistral-small-3.1-24b-instruct` no Workers AI e validação de `T-004`/`T-008`/`T-023` dentro do código TypeScript definitivo da tarefa `04-01` (#14).
 - Limites dinâmicos exatos por conta no Groq Console autenticado e tabela individual de Neurons para Mistral/Gemma no Workers AI.
 - A eficácia das travas sobre avaliações reais ou adversariais; será medida no plano de testes. Nenhuma combinação garante detectar toda resposta inadequada.
