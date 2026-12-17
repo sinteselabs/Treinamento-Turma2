@@ -165,10 +165,17 @@ begin
                     where channel = 'facebook' and status = 'disconnected') then
     raise exception 'simulated connection not created as expected';
   end if;
-  -- A second call is a no-op and keeps the activation mark.
+end $$;
+-- A second call is a no-op and keeps the activation mark (now() is fixed inside the
+-- transaction, so move the mark to the past first to catch a call that resets it).
+reset role;
+update public.channel_connections set connected_at = '2026-11-15Z'
+ where commerce_id = 'k1' and channel = 'google';
+set local role authenticated;
+do $$ begin
   perform public.connect_simulated_channel('k1', 'google');
   if (select connected_at from public.list_channel_connections('k1') where channel = 'google')
-     is distinct from v_first then
+     is distinct from '2026-11-15Z'::timestamptz then
     raise exception 'idempotent call moved connected_at';
   end if;
 end $$;
@@ -197,6 +204,14 @@ do $$ begin
     raise exception 'resume did not follow the activation rules';
   end if;
 end $$;
+reset role;
+do $$ begin
+  if exists (select from public.channel_connections
+             where commerce_id = 'k1' and last_sync_error is not null) then
+    raise exception 'resume kept the stale provider error';
+  end if;
+end $$;
+set local role authenticated;
 
 -- Manager and disabled owner are refused; a real connection is never replaced.
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000043';
