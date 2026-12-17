@@ -1,10 +1,10 @@
 # Configuração da automação
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-02, 03-04 · **Issue:** [#13](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/13)
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-09 · **Issue:** [#13](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/13)
 
 ## O que faz
 
-Dono ou delegado escolhe critérios das avaliações, tom e ativação automática no onboarding e nas configurações.
+Dono ou delegado escolhe critérios das avaliações, tom e ativação automática no onboarding e nas configurações, sobre a gravação e a elegibilidade de 03-09 (D-011). Os critérios concretos são confirmados com Erick aqui.
 
 ## O que não faz
 
@@ -27,11 +27,11 @@ Não executa geração nem publicação; isso é 04-02.
 
 ## Onde no código
 
-backend/app/domain/, backend/app/api/, frontend/, backend/migrations/, tests/ (áreas planejadas).
+`frontend/src/`.
 
 ## Origem
 
-FR-11, FR-13, UC-03.
+FR-11, FR-13, UC-03, D-011.
 
 ## Resultado da entrega
 

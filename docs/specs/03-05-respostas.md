@@ -1,10 +1,10 @@
 # Respostas manuais, edição e exclusão
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-02, 03-04, 02-02, 02-04 · **Issue:** [#12](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/12)
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-04, 03-08 · **Issue:** [#12](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/12)
 
 ## O que faz
 
-Usuário autorizado escreve/publica; dono ou delegado edita/apaga; tela mostra estado confirmado.
+Na tela de avaliações, usuário autorizado escreve/publica e dono ou delegado edita/apaga, sobre as funções de 03-08 (D-011); a tela mostra o estado confirmado.
 
 ## O que não faz
 
@@ -28,11 +28,11 @@ Automação por IA entra em 04-02; operação externa não disponível não ser�
 
 ## Onde no código
 
-backend/app/api/, backend/app/domain/, backend/app/adapters/, frontend/, tests/ (áreas planejadas).
+`frontend/src/`.
 
 ## Origem
 
-FR-07, FR-08, FR-10, UC-04.
+FR-07, FR-08, FR-10, UC-04, D-011.
 
 ## Resultado da entrega
 
