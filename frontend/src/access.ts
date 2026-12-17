@@ -22,7 +22,7 @@ export type Screen = 'avaliacoes' | 'conexoes' | 'automacao' | 'equipe'
 export const SCREENS: { id: Screen; label: string }[] = [
   { id: 'avaliacoes', label: 'Avaliações e respostas' },
   { id: 'conexoes', label: 'Conexões' },
-  { id: 'automacao', label: 'Automação' },
+  { id: 'automacao', label: 'Respostas automáticas' },
   { id: 'equipe', label: 'Equipe' },
 ]
 
