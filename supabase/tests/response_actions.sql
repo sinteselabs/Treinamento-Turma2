@@ -124,4 +124,11 @@ do $$ begin
     raise exception 'human reconciliation did not record confirmation';
   end if;
 end $$;
+set local role authenticated;
+do $$ begin
+  if public.reconcile_response_publish('c81',current_setting('test.recover81'))
+      ->> 'status' <> 'published' then
+    raise exception 'lost HTTP acknowledgement did not return durable published status';
+  end if;
+end $$;
 rollback;

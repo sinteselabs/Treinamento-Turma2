@@ -40,7 +40,7 @@ function key(connection: ReviewConnection, reviewExternalId: string) {
 }
 
 export function publish_reply(
-  options: { connection: ReviewConnection; review_external_id: string; text: string; outcome?: PublishOutcome },
+  options: { connection: ReviewConnection; review_external_id: string; text: string; outcome?: PublishOutcome; catalog?: Record<string, unknown>[] },
   store: GoogleReplyStore,
 ): GoogleReply {
   const { connection, outcome = "confirmed" } = options
@@ -52,7 +52,7 @@ export function publish_reply(
   // Reading validates mode, token and account, and gives the reviews this connection may
   // answer (same commerce, published after connected_at).
   // ponytail: one 100-item page; paginate with next_cursor if the catalog grows.
-  const eligible = fetch_new_reviews(connection, { page_size: 100 }).reviews
+  const eligible = fetch_new_reviews(connection, { page_size: 100 }, null, null, options.catalog).reviews
   if (!eligible.some((review) => review.external_id === options.review_external_id)) {
     throw new ReplyNotFoundError("review not found for this connection")
   }
@@ -84,10 +84,10 @@ export function publish_reply(
 
 /** Reconciliation: reads the review's reply, as GET .../reviews/{id} returns reviewReply. */
 export function get_reply(
-  options: { connection: ReviewConnection; review_external_id: string },
+  options: { connection: ReviewConnection; review_external_id: string; catalog?: Record<string, unknown>[] },
   store: GoogleReplyStore,
 ): GoogleReply {
-  fetch_new_reviews(options.connection, { page_size: 1 }) // validates token and account
+  fetch_new_reviews(options.connection, { page_size: 1 }, null, null, options.catalog) // validates token and account
   const reply = store.get(key(options.connection, options.review_external_id))
   if (!reply) throw new ReplyNotFoundError("no reply for this review")
   return reply
