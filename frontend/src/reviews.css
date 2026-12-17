@@ -190,3 +190,18 @@
   background: var(--surface-inset);
   line-height: 1.6;
 }
+
+.inbox-counts {
+  display: grid; gap: .75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-block: 1rem;
+}
+.inbox-counts button {
+  display: grid; text-align: left; gap: .25rem; padding: .9rem;
+  background: var(--card); color: var(--foreground); border: 1px solid var(--border);
+}
+.inbox-counts strong { font: 600 1.6rem var(--font-heading); }
+.inbox-counts button[aria-pressed=true] { background: var(--accent); border-color: var(--ring); }
+@media (max-width: 48rem) {
+  .inbox-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

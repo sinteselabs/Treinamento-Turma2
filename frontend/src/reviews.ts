@@ -24,12 +24,16 @@ export type ReviewItem = {
   review_text: string | null
 }
 
+export type InboxCounts = { total: number; answered: number; pending: number; negative: number }
 export type ReviewsPage = {
+  counts?: InboxCounts
   reviews: ReviewItem[]
   next_cursor: ReviewCursor | null
 }
 
 export type ReviewFilters = {
+  state?: 'pending' | 'answered' | 'negative'
+  days?: number
   channel: ReviewChannel | null
   origin: ReviewOrigin | null
   authorExternalId: string | null
@@ -81,12 +85,13 @@ export async function loadReviews(
   cursor: ReviewCursor | null = null,
 ): Promise<ReviewsPage> {
   const { data, error } = await client.rpc(
-    'list_reviews',
-    listReviewsArgs(commerceId, filters, cursor),
+    'review_inbox',
+    { ...listReviewsArgs(commerceId, filters, cursor), p_state: filters.state ?? null, p_days: filters.days ?? null },
   )
   if (error) throw error
   const page = (data ?? {}) as Partial<ReviewsPage>
   return {
+    counts: page.counts,
     reviews: Array.isArray(page.reviews) ? page.reviews : [],
     next_cursor: page.next_cursor ?? null,
   }

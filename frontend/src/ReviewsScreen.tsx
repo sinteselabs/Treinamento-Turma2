@@ -12,7 +12,7 @@ import {
   DEFAULT_FILTERS, REVIEW_CHANNEL_LABEL, REVIEW_ORIGIN_LABEL, canShowAuthorHistory,
   clearAuthorFilter, filterByAuthor, loadReviews, reviewRatingLabel,
   runFirstPageLoad, runLoadMorePage,
-  type ReviewChannel, type ReviewCursor, type ReviewFilters, type ReviewItem, type ReviewOrigin,
+  type InboxCounts, type ReviewChannel, type ReviewCursor, type ReviewFilters, type ReviewItem, type ReviewOrigin,
 } from './reviews'
 
 const NO_PERMISSIONS: Record<Permission, boolean> = {
@@ -65,7 +65,7 @@ export function ReviewsToolbar({
   onRefresh: () => void
   onClearAuthor: () => void
 }) {
-  const hasFilters = Boolean(filters.channel || filters.origin || filters.authorExternalId)
+  const hasFilters = Boolean(filters.state || filters.days || filters.channel || filters.origin || filters.authorExternalId)
   return (
     <>
       <div className="reviews-toolbar">
@@ -92,6 +92,15 @@ export function ReviewsToolbar({
             </select>
           </label>
 
+          <label>Período
+            <select value={filters.days ?? ''} disabled={busy}
+              onChange={e => onFilterChange({ ...filters, days: Number(e.target.value) || undefined })}>
+              <option value="">Todo o período</option>
+              {[7, 30, 90].map(days => <option key={days} value={days}>Últimos {days} dias</option>)}
+            </select>
+          </label>
+          <details>
+          <summary>Mais filtros{filters.origin ? ' • ' + REVIEW_ORIGIN_LABEL[filters.origin] : ''}</summary>
           <label>
             Origem
             <select
@@ -122,6 +131,7 @@ export function ReviewsToolbar({
               <option value="100">100</option>
             </select>
           </label>
+          </details>
         </div>
 
         <div className="reviews-toolbar-actions">
@@ -382,6 +392,9 @@ export function ReviewsScreen({
   connections?: ChannelConnection[] | null
   renderDetailFooter?: (review: ReviewItem) => ReactNode
 }) {
+  const [counts, setCounts] = useState<InboxCounts>()
+  const [creating, setCreating] = useState(false)
+  const [demoError, setDemoError] = useState('')
   const [filters, setFilters] = useState<ReviewFilters>(DEFAULT_FILTERS)
   const [reviews, setReviews] = useState<ReviewItem[] | null>(null)
   const [responsesByReview, setResponsesByReview] = useState<Record<string, ReviewResponse>>({})
@@ -406,6 +419,7 @@ export function ReviewsScreen({
       { setReviews, setNextCursor, setSelectedId, setBusy, setLoadingMore, setLoadError },
       async isCurrent => {
         const page = await loadReviews(client, commerceId, filters, null)
+        if (isCurrent()) setCounts(page.counts)
         if (!isCurrent()) return page
         const result = await syncPageResponses(client, commerceId, page.reviews.map(item => item.id))
         if (!isCurrent()) return page
@@ -459,7 +473,40 @@ export function ReviewsScreen({
     return latest
   }
 
-  return (
+  const demo = connections?.find(c => c.mode === 'simulated' && c.status === 'connected')
+  const empty = !busy && !loadError && reviews?.length === 0 && !filters.channel && !filters.origin &&
+    !filters.authorExternalId && !filters.days && !filters.state
+  if (empty && demo) return <section className="reviews-empty">
+    <h2>Tudo pronto para receber avaliações!</h2>
+    <p>{CHANNEL_LABEL[demo.channel]} está em modo simulado. Experimente responder sem publicar fora do Mesa10.</p>
+    <button className="primary" disabled={creating} onClick={async () => {
+      setCreating(true)
+      setDemoError('')
+      try {
+        const { error } = await client.rpc('create_demo_review', { p_commerce_id: commerceId, p_channel: demo.channel })
+        if (error) throw error
+        refresh()
+      } catch {
+        setDemoError('Não foi possível gerar a demonstração. Confira a conexão e tente novamente.')
+      } finally {
+        setCreating(false)
+      }
+    }}>Gerar avaliação de demonstração</button>
+    <button onClick={refresh}>Atualizar</button>
+    <p role="status">{demoError}</p>
+  </section>
+  if (empty && connections?.length && connections.every(c => c.status === 'pending' || c.status === 'disconnected')) {
+    return <p>As avaliações novas aparecerão aqui depois da conexão. <a href="#/conexoes">Ver canais</a></p>
+  }
+  return <>
+    {counts && !loadError && <div className="inbox-counts" role="group" aria-label="Filtrar avaliações">
+      {([['total', 'Todas'], ['pending', 'Pendentes'], ['answered', 'Respondidas'], ['negative', 'Negativas']] as const)
+        .map(([key, label]) => <button key={key} disabled={busy}
+          aria-pressed={(filters.state ?? 'total') === key}
+          onClick={() => setFilters({ ...filters, state: key === 'total' ? undefined : key })}>
+          <strong>{counts[key]}</strong>{label}
+        </button>)}
+    </div>}
     <ReviewsView
       reviews={reviews}
       responsesByReview={responsesByReview}
@@ -488,6 +535,7 @@ export function ReviewsScreen({
             responseLoadError={knownResponseIds.has(review.id) ? '' : responsesError}
             permissions={permissions}
             onResponseUpdated={updated => {
+              if ((updated.status === 'published') !== (responsesByReview[review.id]?.status === 'published')) refresh()
               setKnownResponseIds(current => new Set([...current, review.id]))
               setResponsesByReview(current => ({ ...current, [review.id]: updated }))
             }}
@@ -497,5 +545,5 @@ export function ReviewsScreen({
         </>
       )}
     />
-  )
+  </>
 }

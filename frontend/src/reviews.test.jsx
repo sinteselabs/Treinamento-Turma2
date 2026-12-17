@@ -55,8 +55,9 @@ test('03-04 · 03-07 · parâmetros da RPC respeitam limite até 100, filtros e 
   expect(page.reviews).toHaveLength(1)
   expect(calls).toEqual([
     [
-      'list_reviews',
+      'review_inbox',
       {
+        p_state: null, p_days: null,
         p_commerce_id: 'c1',
         p_limit: 50,
         p_cursor: cursor,
