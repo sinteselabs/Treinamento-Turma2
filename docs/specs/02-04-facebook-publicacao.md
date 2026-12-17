@@ -1,6 +1,6 @@
 # Confirmação de resposta Meta no modo simulado
 
-**Fase:** 2 · Prova dos canais · **Situação:** em revisão · **Precisa de:** 02-03 · **Issue:** [#7](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/7)
+**Fase:** 2 · Prova dos canais · **Situação:** integrada no modo simulado (D-008) · **Precisa de:** 02-03 · **Issue:** [#7](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/7)
 
 ## O que faz
 

@@ -1,6 +1,6 @@
 # CI documental Blueprint informativo
 
-**Fase:** 1 · Base · **Situação:** em revisão (aguardando validação em PR) · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#21](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/21)
+**Fase:** 1 · Base · **Situação:** integrada (issue #21 fechada) · **Precisa de:** nenhuma tarefa de aplicação · **Issue:** [#21](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/21)
 
 ## O que faz
 

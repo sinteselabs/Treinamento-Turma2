@@ -1,6 +1,6 @@
 # Base da fila, tentativas e reconciliação
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 01-08, 01-09, 04-01 · **Issue:** [#84](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/84)
+**Fase:** 4 · IA e operação · **Situação:** integrada (PRs #90, #91, #92, #97 e #104); issue #84 aguardando conferência para fechar · **Precisa de:** 01-08, 01-09, 04-01 · **Issue:** [#84](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/84)
 
 ## O que faz
 

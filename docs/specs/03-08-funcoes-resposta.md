@@ -1,6 +1,6 @@
 # Funções de resposta, edição e exclusão
 
-**Fase:** 3 · Produto web · **Situação:** implementação em revisão · **Precisa de:** 01-08, 03-02, 02-02, 02-04 · **Issue:** [#82](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/82)
+**Fase:** 3 · Produto web · **Situação:** integrada (PRs #93 e #94); issue #82 aguardando conferência para fechar · **Precisa de:** 01-08, 03-02, 02-02, 02-04 · **Issue:** [#82](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/82)
 
 ## O que faz
 

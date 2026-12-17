@@ -38,6 +38,10 @@ As razões e limites estão em `docs/decisions.md`. Uma mudança nelas exige nov
 - D-004 · Retenção aproximada de três anos; dados de autor ficam no app, e PII é reduzida antes da IA; exclusão local no encerramento.
 - D-006 · Identificadores técnicos, tabelas, colunas e enums em inglês (`snake_case`); interface e documentação em português (`pt-BR`).
 - D-007 · Não manter endpoints HTTP públicos de escrita de smoke após comprovação.
+- D-011 · Tarefas restantes desmembradas em contrato (03-07, 03-08, 03-09, 04-04, 04-05) e tela, para paralelizar.
+- D-012 · Responsáveis das tarefas desmembradas: telas com Pedro e Sofia; 03-08 com Calderón; 04-04, 03-09 e 04-05 com Lucas.
+- D-013 · Primeira onda paralela no Playmaker, com merge sempre aprovado por uma pessoa.
+- D-014 · A integração GitHub do Supabase publica a `main` no `mesa10-preview`: todo merge aplica migrações e Edge Functions na prévia.
 
 ### Como trabalhar aqui
 
