@@ -157,9 +157,10 @@ export async function createManualResponse(
   commerceId: string,
   reviewId: string,
   body: string,
+  assisted = false,
 ): Promise<ReviewResponse> {
   const { data, error } = await client.rpc(
-    'create_response',
+    assisted ? 'create_assisted_response' : 'create_response',
     createResponseArgs(commerceId, reviewId, body),
   )
   if (error) throw error

@@ -106,7 +106,7 @@ test('03-06 · lê e salva pelo contrato de automation_configs e save_automation
     config_status: 'ok',
   })
   expect(calls.slice(0, 2)).toEqual([
-    'automation_configs.select=enabled, selection_criteria_json, default_tone, config_version, updated_at',
+    'automation_configs.select=enabled, assisted, selection_criteria_json, default_tone, config_version, updated_at',
     'automation_configs.commerce_id=c1',
   ])
 
@@ -123,7 +123,7 @@ test('03-06 · lê e salva pelo contrato de automation_configs e save_automation
     p_default_tone: 'descontraído',
   })
   expect(await saveAutomationConfig(client, 'c1', 2, sampleDraft({ enabled: true }))).toBe(3)
-  expect(calls[2][0]).toBe('save_automation_config')
+  expect(calls[2][0]).toBe('save_reply_preferences')
 
   await expect(loadAutomationConfig({
     from: () => ({
@@ -170,9 +170,9 @@ test('03-06 · formulário mostra estado inicial, inválido, travas, erro de tom
   expect(unconfigured).toContain('Ainda não configurada')
   expect(unconfigured).toContain('até 30 caracteres')
   expect(unconfigured).toContain('Notas do Google que entram na automação')
-  expect(unconfigured.match(/type="checkbox"/g)).toHaveLength(9)
+  expect(unconfigured.match(/type="checkbox"/g)).toHaveLength(8)
   expect(unconfigured).toContain('nenhuma avaliação entrará na automação')
-  expect(unconfigured).toContain('04-02')
+  expect(unconfigured).toContain('Receber sugestões da IA')
   expect(unconfigured).toContain('modo simulado')
   expect(hasAnySelection({ ratings: [], recommendation_types: [], include_without_text: true })).toBe(false)
 

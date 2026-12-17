@@ -1,3 +1,4 @@
+import { suggestReply } from './suggestion'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './automation.css'
@@ -83,18 +84,22 @@ export function AutomationForm({
         </span>
       </div>
 
-      <label className="automation-toggle automation-toggle-main">
-        <input
-          type="checkbox"
-          checked={draft.enabled}
-          aria-disabled={busy}
-          onChange={event => {
-            if (!busy) onChange({ ...draft, enabled: event.target.checked })
-          }}
-        />
-        Ativar respostas automáticas
-      </label>
+      <fieldset disabled={busy}>
+        <legend>Como deseja responder?</legend>
+        {(['manual', 'assisted', 'auto'] as const).map((mode, index) => (
+          <label className="automation-toggle" key={mode}>
+            <input type="radio" name="mode"
+              checked={(draft.enabled ? 'auto' : draft.assisted ? 'assisted' : 'manual') === mode}
+              onChange={() => onChange({ ...draft, enabled: mode === 'auto', assisted: mode === 'assisted' })} />
+            {['Responder manualmente', 'Receber sugestões da IA', 'Responder automaticamente'][index]}
+          </label>
+        ))}
+        <p>{draft.enabled ? 'Confira os critérios antes de salvar. Recomendamos revisar pessoalmente as avaliações negativas.'
+          : draft.assisted ? 'Peça uma sugestão ao abrir uma avaliação simulada. Você revisa e decide se quer publicar.'
+          : 'Você escreve e publica cada resposta.'}</p>
+      </fieldset>
 
+      {draft.enabled && <>
       <fieldset aria-busy={busy}>
         <legend>Notas do Google que entram na automação</legend>
         <div className="automation-options">
@@ -150,6 +155,7 @@ export function AutomationForm({
         Incluir avaliações sem texto
       </label>
 
+      </>}
       <div className="tone-field">
         <label>
           Tom padrão das respostas (opcional, até 30 caracteres: letras, espaços e hífens)
@@ -201,8 +207,7 @@ export function AutomationForm({
       )}
 
       <p className="notice">
-        Esta tela salva os critérios por comércio. A execução automática chega na tarefa 04-02 e, no
-        modo simulado, nenhuma resposta é publicada no Google ou no Facebook.
+        No modo simulado, nenhuma resposta é publicada no Google ou no Facebook.
       </p>
 
       <div className="automation-actions">
@@ -236,6 +241,8 @@ export function AutomationScreen({
   client: SupabaseClient
   commerceId: string
 }) {
+  const [preview, setPreview] = useState('')
+  const [testing, setTesting] = useState(false)
   const [config, setConfig] = useState<AutomationConfig | null>(null)
   const [draft, setDraft] = useState<AutomationDraft | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -258,8 +265,10 @@ export function AutomationScreen({
         if (!active) return
         setConfig(loaded)
         setDraft({
-          enabled: loaded.enabled,
-          selection_criteria: loaded.selection_criteria,
+          enabled: loaded.enabled, assisted: loaded.assisted,
+          selection_criteria: loaded.config_status === 'unconfigured'
+            ? { ratings: [4, 5], recommendation_types: ['positive'], include_without_text: false }
+            : loaded.selection_criteria,
           default_tone: loaded.default_tone,
         })
       })
@@ -310,7 +319,7 @@ export function AutomationScreen({
     onReloaded: (latest: AutomationConfig) => {
       setConfig(latest)
       setDraft({
-        enabled: latest.enabled,
+        enabled: latest.enabled, assisted: latest.assisted,
         selection_criteria: latest.selection_criteria,
         default_tone: latest.default_tone,
       })
@@ -320,21 +329,39 @@ export function AutomationScreen({
   }
 
   return (
+    <>
     <AutomationForm
       draft={draft}
       version={config.config_version}
       configStatus={config.config_status}
       updatedAt={config.updated_at}
-      busy={busy}
+      busy={busy || testing}
       toneError={toneError}
       conflict={conflict}
       reloadFailed={reloadFailed}
       message={message}
       toneRef={toneRef}
       reloadRef={reloadRef}
-      onChange={setDraft}
+      onChange={next => { setPreview(''); setDraft(next) }}
       onSave={() => void submitAutomationConfig(lock, client, commerceId, config.config_version, draft, io)}
       onReload={() => void runReloadAutomation(lock, io)}
     />
+    <section className="settings-card">
+      <h2>Experimentar com uma avaliação fictícia</h2>
+      <p>Google · 5 estrelas · “Adorei o atendimento! Vou voltar!”</p>
+      <button type="button" disabled={testing || busy} onClick={async () => {
+        setTesting(true)
+        try {
+          setPreview(await suggestReply(client, commerceId, null, draft.default_tone))
+        } catch {
+          setPreview('Não foi possível obter uma sugestão. Confira o tom e tente novamente em alguns segundos.')
+        } finally {
+          setTesting(false)
+        }
+      }}>{testing ? 'Gerando…' : 'Testar resposta da IA'}</button>
+      <p role="status">{preview}</p>
+      <a className="action-link" href="#/avaliacoes">Ir para avaliações</a>
+    </section>
+    </>
   )
 }

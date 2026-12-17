@@ -392,6 +392,15 @@ export function ReviewsScreen({
   connections?: ChannelConnection[] | null
   renderDetailFooter?: (review: ReviewItem) => ReactNode
 }) {
+  const [assisted, setAssisted] = useState(false)
+  useEffect(() => {
+    if (!permissions.write_responses) return
+    let active = true
+    Promise.resolve(client.rpc('assisted_replies', { p_commerce_id: commerceId }))
+      .then(({ data }) => { if (active) setAssisted(data === true) })
+      .catch(() => { /* A escrita manual continua disponível. */ })
+    return () => { active = false }
+  }, [client, commerceId, permissions.write_responses])
   const [counts, setCounts] = useState<InboxCounts>()
   const [creating, setCreating] = useState(false)
   const [demoError, setDemoError] = useState('')
@@ -477,6 +486,7 @@ export function ReviewsScreen({
   const empty = !busy && !loadError && reviews?.length === 0 && !filters.channel && !filters.origin &&
     !filters.authorExternalId && !filters.days && !filters.state
   if (empty && demo) return <section className="reviews-empty">
+    <p className="eyebrow">Etapa 4 de 4 · Experimentar uma avaliação</p>
     <h2>Tudo pronto para receber avaliações!</h2>
     <p>{CHANNEL_LABEL[demo.channel]} está em modo simulado. Experimente responder sem publicar fora do Mesa10.</p>
     <button className="primary" disabled={creating} onClick={async () => {
@@ -530,6 +540,7 @@ export function ReviewsScreen({
             client={client}
             commerceId={commerceId}
             reviewId={review.id}
+            assisted={assisted && review.origin === 'synthetic'}
             initialResponse={responsesByReview[review.id] ?? null}
             responseKnown={knownResponseIds.has(review.id)}
             responseLoadError={knownResponseIds.has(review.id) ? '' : responsesError}

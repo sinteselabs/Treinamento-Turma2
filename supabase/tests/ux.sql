@@ -4,12 +4,14 @@ insert into auth.users(id) values ('00000000-0000-0000-0000-000000000090');
 insert into public.commerces(id,name) values ('ux','Teste'),('other','Outro');
 insert into public.members(id,commerce_id,auth_user_id,name,email,role)
 values ('owner','ux','00000000-0000-0000-0000-000000000090','Teste','owner@example.test','owner');
+insert into public.automation_configs(id,commerce_id) values ('config','ux');
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000090';
 do $$
 declare
   member text;
   inbox jsonb;
+  review text;
 begin
   begin
     perform public.rename_commerce('other','Inválido');
@@ -34,5 +36,26 @@ begin
     or inbox->>'next_cursor' is null then raise exception 'totais ou cursor %',inbox; end if;
   if jsonb_array_length(public.review_inbox('ux',p_state=>'negative')->'reviews') <> 0
     then raise exception 'filtro negativo'; end if;
+  perform public.save_reply_preferences('ux',1,false,true,
+    '{"ratings":[4,5],"recommendation_types":["positive"],"include_without_text":false}', 'cordial');
+  if public.assisted_replies('ux') is not true then raise exception 'modo assistido'; end if;
+  review := inbox#>>'{reviews,0,id}';
+  if public.suggestion_input('ux',review)->>'tone' <> 'cordial' then raise exception 'tom'; end if;
+  begin
+    perform public.suggestion_input('ux',review);
+    raise exception 'limite ignorado';
+  exception when program_limit_exceeded then null; end;
+  perform public.create_assisted_response('ux',review,'Obrigado pela visita!');
+  if not exists(select from public.responses where origin='ai_edited' and status='ready')
+    then raise exception 'rascunho incorreto'; end if;
+end $$;
+reset role;
+update public.responses set status='published', published_at=now() where commerce_id='ux';
+update public.reviews set rating=1 where commerce_id='ux' and channel='google';
+set local role authenticated;
+do $$ begin
+  if jsonb_array_length(public.review_inbox('ux',p_state=>'answered')->'reviews') <> 1
+    or jsonb_array_length(public.review_inbox('ux',p_state=>'negative')->'reviews') <> 1
+    then raise exception 'resposta ou nota'; end if;
 end $$;
 rollback;
