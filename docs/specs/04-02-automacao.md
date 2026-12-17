@@ -1,6 +1,6 @@
 # Fila, tentativas e publicação automática
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 04-04, 03-08, 03-09 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
+**Fase:** 4 · IA e operação · **Situação:** em andamento (parte 1, rascunho local) · **Precisa de:** 04-04, 03-08, 03-09 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
 
 ## O que faz
 
@@ -58,8 +58,29 @@ FR-09, FR-14, FR-15, UC-03, F-01 a F-04, F-07, D-004, D-008, D-009, D-010. D-001
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+Parte 1 de 2 (rascunho para revisão do Calderón; limite de ~400 linhas por PR). Nada é publicado em canal real: o canal é o simulador de 03-08 (D-008/D-009).
+
+**Mudanças**
+
+- Migração `20261217040000_automation_publish.sql` (só funções `service_role`): `automation_candidate_reviews` (avaliações sem resposta, de comércio ativo com a automação ligada, em conexão simulada conectada e não anonimizada), `automation_create_responses` (cria `responses` `origin = 'ai'`, `pending`, com trava na avaliação; a reconciliação de 04-04 a enfileira) e `automation_channel_context` (dados do canal só para quem tem a reserva vigente; nulo se a conexão não for simulada e conectada).
+- `automation-scheduler`: `collect.ts` aplica `isEligible` (03-09) aos candidatos e cria só as elegíveis; depois chama a reconciliação.
+- `_shared/automation/simulated_channel.ts`: canal do consumidor sobre os adaptadores simulados de 03-08 (`publish_reply`/`get_reply` de Google e Meta). Reaproveita `classifyPublishError`: falha anterior ao envio vira `not_sent`; sem prova (inclusive 5xx e timeout) vira `uncertain`; avaliação não encontrada para a conexão vira `rejected` (`review_removed`). `automation-consumer` troca `noChannel` por ele. `Target` ganha `responseId` e `leaseToken`.
+- Resultado: resposta elegível sai de `pending`, é gerada, publicada em modo simulado e termina em `published` ("confirmada, modo simulado"; `externally_published` continua falso).
+
+**Pressupostos e limites (perguntas para o Calderón)**
+
+1. **Ingestão de avaliações:** nada hoje grava avaliações dos adaptadores em `reviews`; a coleta (02-01/02-03 para o banco) fica para a parte 2. A parte 1 só atende avaliações já gravadas.
+2. **Conta simulada:** `connect_simulated_channel` não grava `external_account_id`, mas os simuladores aceitam só contas fixas (`account-synthetic-google`, `page-synthetic-001`). Usei essas contas quando o campo é nulo. Isso também significa que `reserve_response_publish` (03-08, manual) falha com conexão criada pelo site; confirmar.
+3. **Ausência no canal:** o simulador é volátil (memória do isolate). A consulta que não acha a resposta devolve `inconclusive` (como 03-08), nunca `absent`; logo `uncertain_result` não se resolve sozinho depois de reinício. A spec manda permitir nova tentativa com ausência confirmada: precisa de decisão (estado do simulador no banco?).
+4. **Recusa confirmada:** só mapeei "avaliação não encontrada" para `rejected`; conteúdo recusado não existe nos simuladores. 03-08 trata `not_found` de Meta como falha recuperável para humanos.
+5. **Desligar a automação** não cancela respostas `pending` já criadas; a elegibilidade só é aplicada na criação.
+6. **Cota esgotada (IA, banco, função):** o consumidor responde `automation_unavailable` (503) e a IA grava `quota` em `last_error_code`; falta o aviso na tela (03-06/03-05) e o teste T-013 na prévia.
+7. Candidatos: 200 mais recentes por execução; avaliações inelegíveis ficam sem resposta e reaparecem (teto documentado no SQL).
+
+**Parte 2 (pendente):** ingestão de avaliações novas pelos adaptadores, prova ponta a ponta nos dois simuladores na prévia com o Cron, T-013 (cota), aviso de automação indisponível, decisões 2 a 5.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+- `deno check supabase/functions` e `deno test supabase/functions` (2026-12-17): sem erros, 80 testes passaram, incluindo `simulated_channel_test.ts` (5), `automation-scheduler/collect_test.ts` (2) e os 6 de 04-04 sem mudança.
+- `supabase/tests/automation_publish.sql` (candidatas, linha pendente única, contexto do canal e privilégios): **não verificado**, escrito sem PostgreSQL local; roda no job do CI.
+- **Não verificado:** fluxo ponta a ponta na prévia (`mesa10-preview`) e recuperação de falhas reais.
