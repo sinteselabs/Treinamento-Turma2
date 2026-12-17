@@ -8,8 +8,8 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-12-16T18:30:40Z
-updated_by: Codex
+updated: 2026-12-16T21:10:00Z
+updated_by: Claude Code
 ---
 
 # Project state
@@ -274,10 +274,16 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D-010 substitui esse plano para a próxima arquitetura. A prévia Cloudflare existente permanece até migração e validação. Supabase Free pode pausar e seu e-mail integrado é limitado; não há garantia de automação contínua gratuita nem autorização de plano pago.
 - A tarefa 01-08 introduziu migrações PostgreSQL e RLS de leitura, testadas em banco local descartável. Auth real, funções de escrita, dados da prévia e deploy Supabase seguem pendentes.
 - O job PostgreSQL de 01-08 passou no GitHub (PR #53). A função atômica de cadastro inicial de 03-01 passou em PostgreSQL local e sua interface passou nas checagens de frontend; o fluxo ainda não foi ligado a um projeto Supabase.
-- A tarefa 01-09 iniciou Edge Functions TypeScript com rota de saúde; a checagem Deno local passou. Não há projeto Supabase de prévia para validar deploy ou desempenho.
-- O roteiro `docs/playbooks/supabase-preview.md` prepara configuração e validação futura sem criar projeto remoto. O workflow de prévia passa URL e chave publicável do GitHub Environment para o build do Pages quando forem configuradas.
-- A verificação automática `blueprint check` não retornou no ambiente desta sessão; a estrutura foi conferida por leitura e o CLI deve ser executado quando disponível.
+- A tarefa 01-09 concluiu a função de saúde em Edge Functions TypeScript: checagem Deno no CI e publicação na prévia isolada `mesa10-preview` em 2026-12-16 (GET 200, POST 405). Desempenho, Auth hospedado e operação seguem pendentes em T-031.
+- O roteiro `docs/playbooks/supabase-preview.md` registra o projeto de prévia criado em 2026-12-16; migrações, Auth e frontend ainda não foram ligados a ele. O workflow de prévia passa URL e chave publicável do GitHub Environment para o build do Pages quando forem configuradas.
+- `npx --yes blueprintlabs@0.4.1 check` roda localmente (2026-12-16). Problema restante: código legado (`backend/`, `wrangler.jsonc`) ainda cita D-002/D-003/D-005 e fica até a troca da prévia; a T-030 passa a apontar 04-02 no PR #73.
+
+- 2026-12-16: 01-09 integrada (PR #62); leituras sintéticas Google e Meta (02-01, 02-03) integradas (PRs #66 e #67, este com pedido de mudanças de Calderón sem nova revisão); CI do PostgreSQL passou a usar o espelho público da AWS (PR #70).
+- 04-01 em revisão (PR #69): mascaramento, uma tentativa por modelo e travas determinísticas; avaliação real no Workers AI deu 5/5. Na comparação de 7 casos × 5, Mistral Small 3.1 aprovou 34/35 e Llama 3.3 seguiu a injeção de desconto 5/5 (barrada pela trava). Recomendação: Mistral principal e Llama alternativo, a confirmar pela equipe. Os testes usaram a conta Cloudflare pessoal de Lucas; falta decidir a conta da prévia e produção.
+- 02-04 em revisão (PR #72): resposta simulada Meta com idempotência e consulta para reconciliação. A Meta documenta a leitura por `/ratings`, mas não a resposta a recomendações.
+- Spec 04-02 reescrita para Supabase Cron, `pgmq` e Edge Functions (PR #71); propõe entregar a base de fila antes de 03-05/03-06, o que muda o plano e depende da equipe. `docs/architecture.md` atualizado para D-010 (PR #73).
+- 02-02 (publicação simulada Google, #5) está liberada e sem início; é o caminho para 03-05 e, depois, 04-02.
 
 ## Next question
 
-Revisar a pilha de PRs e testar Auth, cadastro e função de saúde em projeto Supabase de prévia quando disponível, sem substituir a prévia Cloudflare antes da validação.
+Revisar os PRs #69, #71, #72 e #73; decidir conta da cota do Workers AI, ordem dos modelos e se a 04-02 sai em duas partes; iniciar a 02-02 e aplicar as migrações na prévia `mesa10-preview` sem substituir a prévia Cloudflare antes da validação.
