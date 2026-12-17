@@ -2,28 +2,57 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   CHANNEL_LABEL, connectArgs, connectionAction, connectionErrorMessage, connectionProblem,
-  connectionState, loadConnections, type ChannelConnection,
+  connectionState, loadConnections, withConnected, type Channel, type ChannelConnection,
 } from './connections'
-import { runTeamAction } from './team'
+import { runTeamAction, type TeamIO } from './team'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-// One read shared by the onboarding steps and the Connections screen (owner only).
+// One read and one action state shared by the onboarding steps and the Connections
+// screen (owner only). It lives in Workspace, keyed by commerce, so leaving and coming
+// back to the screen keeps the lock of a pending action (review of PR #79).
 export function useConnections(client: SupabaseClient | undefined, commerceId: string, enabled: boolean) {
   const [connections, setConnections] = useState<ChannelConnection[] | null>(null)
   const [loadError, setLoadError] = useState(false)
+  const [stale, setStale] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const lock = useRef(false)
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
   useEffect(() => {
     if (!client || !enabled) return
     let active = true
     setLoadError(false)
     loadConnections(client, commerceId)
-      .then(list => { if (active) setConnections(list) })
+      .then(list => { if (active) { setConnections(list); setStale(false) } })
       .catch(() => { if (active) setLoadError(true) })
     return () => { active = false }
   }, [client, commerceId, enabled, refreshKey])
-  return { connections, setConnections, loadError, refresh }
+
+  const connect = (connection: ChannelConnection) => {
+    if (!client) return
+    void connectChannel(lock, {
+      setBusy, setMessage, setMembers: list => { setConnections(list); setStale(false) },
+      update: change => setConnections(list => list && change(list)),
+      reload: () => loadConnections(client, commerceId),
+      onReloadFailed: () => setStale(true),
+    }, () => client.rpc('connect_simulated_channel', connectArgs(commerceId, connection.channel)),
+    connection.channel)
+  }
+  return { connections, loadError, stale, busy, message, refresh, connect }
+}
+
+// Exported for tests: one write per lock; a failed reload keeps the confirmed state and
+// asks for a new read instead of offering the write again.
+export function connectChannel(lock: { current: boolean }, io: TeamIO<ChannelConnection>,
+  call: () => PromiseLike<{ error: { code?: string } | null }>, channel: Channel) {
+  return runTeamAction<ChannelConnection>(lock, io, {
+    call,
+    apply: list => withConnected(list, channel),
+    done: `${CHANNEL_LABEL[channel]} conectado em modo simulado.`,
+    errorMessage: connectionErrorMessage,
+  })
 }
 
 // UC-02 / D-008: onboarding ends with the commerce; channels and automation resume from here.
@@ -83,36 +112,22 @@ export function ConnectionList({ connections, busy, onConnect }: {
   </>
 }
 
-export function ConnectionsScreen({ client, commerceId, state }: {
-  client: SupabaseClient
-  commerceId: string
-  state: ReturnType<typeof useConnections>
-}) {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const pending = useRef(false)
-  const { connections, setConnections, loadError, refresh } = state
-
-  if (loadError) {
+export function ConnectionsScreen({ state }: { state: ReturnType<typeof useConnections> }) {
+  const { connections, loadError, stale, busy, message, refresh, connect } = state
+  if (loadError && connections === null) {
     return <>
       <p>Não foi possível carregar as conexões.</p>
       <button type="button" onClick={refresh}>Tentar novamente</button>
     </>
   }
   if (connections === null) return <p>Carregando conexões…</p>
-
-  const connect = (connection: ChannelConnection) => void runTeamAction<ChannelConnection>(pending, {
-    setBusy, setMessage, setMembers: setConnections,
-    update: change => setConnections(list => list && change(list)),
-    reload: () => loadConnections(client, commerceId),
-  }, {
-    call: () => client.rpc('connect_simulated_channel', connectArgs(commerceId, connection.channel)),
-    done: `${CHANNEL_LABEL[connection.channel]} conectado em modo simulado.`,
-    errorMessage: connectionErrorMessage,
-  })
-
   return <>
     <ConnectionList connections={connections} busy={busy} onConnect={connect} />
+    {(stale || loadError) && !busy && <p>
+      {stale ? 'A conexão foi salva, mas não foi possível atualizar a lista.'
+        : 'Não foi possível atualizar as conexões.'}{' '}
+      <button type="button" onClick={refresh}>Consultar de novo</button>
+    </p>}
     <p role="status" aria-live="polite">{message}</p>
   </>
 }

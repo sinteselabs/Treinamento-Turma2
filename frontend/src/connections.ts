@@ -24,6 +24,12 @@ export async function loadConnections(client: SupabaseClient, commerceId: string
 export const connectArgs = (commerceId: string, channel: Channel) =>
   ({ p_commerce_id: commerceId, p_channel: channel })
 
+// Confirmed by the server: show it before the reload, so no "Conectar" is offered again.
+export const withConnected = (list: ChannelConnection[], channel: Channel) =>
+  list.map(connection => connection.channel === channel
+    ? { ...connection, status: 'connected' as const, mode: 'simulated' as const, error_code: null }
+    : connection)
+
 // 02-05 / 02-06: "simulado", "conectado" and "publicado externamente" never look the same.
 export function connectionState(connection: ChannelConnection): string {
   const simulated = connection.mode === 'simulated'

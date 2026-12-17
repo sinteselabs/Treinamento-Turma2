@@ -4,7 +4,7 @@ import {
   connectArgs, connectionAction, connectionErrorMessage, connectionProblem, connectionState,
   loadConnections,
 } from './connections'
-import { ConnectionList, OnboardingSteps } from './ConnectionsScreen'
+import { ConnectionList, ConnectionsScreen, OnboardingSteps, connectChannel } from './ConnectionsScreen'
 import { runTeamAction } from './team'
 
 const conn = over => ({
@@ -85,4 +85,44 @@ test('03-03 · conectar usa as mensagens das conexões e relê a lista', async (
   })
   expect([failed, state.message]).toEqual([false, connectionErrorMessage({ code: '23505' })])
   expect(state.list[0].status).toBe('connected')
+})
+
+const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r }); return { promise, resolve } }
+
+test('03-03 · revisão #79 · releitura falha depois de conectar: estado confirmado, pede nova consulta', async () => {
+  const state = { list: [conn(), conn({ channel: 'facebook' })], message: '', stale: false, busy: false }
+  const io = {
+    setBusy: b => { state.busy = b }, setMessage: m => { state.message = m },
+    update: change => { state.list = change(state.list) }, setMembers: l => { state.list = l },
+    reload: () => Promise.reject(new Error('timeout')), onReloadFailed: () => { state.stale = true },
+  }
+  const lock = { current: false }
+  expect(await connectChannel(lock, io, async () => ({ error: null }), 'google')).toBe(true)
+  expect(state.list[0]).toMatchObject({ status: 'connected', mode: 'simulated' })
+  expect([state.stale, state.busy, lock.current, state.message])
+    .toEqual([true, false, false, 'Google conectado em modo simulado.'])
+  // A tela mostra o estado salvo, sem botão de conectar de novo, e oferece só a nova leitura.
+  const page = renderToStaticMarkup(<ConnectionsScreen state={{
+    connections: state.list, loadError: false, stale: true, busy: false, message: state.message,
+    refresh: () => {}, connect: () => {} }} />)
+  expect(page).toContain('Consultar de novo')
+  expect(page).not.toContain('Conectar Google')
+  expect(renderToStaticMarkup(<OnboardingSteps connections={state.list} />)).toContain('Conectar Google: conectado em modo simulado')
+})
+
+test('03-03 · revisão #79 · trava compartilhada: sair e voltar da tela não gera segunda escrita', async () => {
+  let calls = 0
+  const rpc = deferred()
+  const reload = deferred()
+  const io = { setBusy: () => {}, setMessage: () => {}, update: () => {}, setMembers: () => {}, reload: () => reload.promise }
+  const lock = { current: false } // vive no Workspace, não na tela remontada
+  const first = connectChannel(lock, io, () => { calls += 1; return rpc.promise }, 'google')
+  expect(await connectChannel(lock, io, () => { calls += 1; return rpc.promise }, 'google')).toBe(false)
+  rpc.resolve({ error: null })
+  await new Promise(r => setTimeout(r, 0))
+  // Ainda relendo: continua travado.
+  expect(await connectChannel(lock, io, () => { calls += 1; return rpc.promise }, 'google')).toBe(false)
+  reload.resolve([conn({ status: 'connected' })])
+  expect(await first).toBe(true)
+  expect(calls).toBe(1)
 })

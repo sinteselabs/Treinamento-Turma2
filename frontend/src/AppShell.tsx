@@ -57,7 +57,7 @@ export function Workspace({ access, hash, client }: {
         {screen === 'equipe'
           ? client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />
           : screen === 'conexoes'
-            ? client && <ConnectionsScreen client={client} commerceId={access.commerceId} state={connections} />
+            ? <ConnectionsScreen state={connections} />
             : <p>{PLACEHOLDER[screen]}</p>}
       </>}
     </section>
