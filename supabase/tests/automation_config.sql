@@ -68,7 +68,11 @@ from (values
   ('true', '{"ratings":[5],"recommendation_types":"positive","include_without_text":false}', null),
   ('true', '{"ratings":[5],"recommendation_types":[],"include_without_text":"false"}', null),
   ('true', '{"ratings":[5],"recommendation_types":[]}', null),
-  ('true', '{"ratings":[5],"recommendation_types":[],"include_without_text":true}', repeat('a', 31))
+  ('true', '{"ratings":[5],"recommendation_types":[],"include_without_text":true}', repeat('a', 31)),
+  -- Tones that generateReply would block (#88 review): punctuation, digits, markup.
+  ('true', '{"ratings":[5],"recommendation_types":[],"include_without_text":true}', 'cordial!'),
+  ('true', '{"ratings":[5],"recommendation_types":[],"include_without_text":true}', 'tom 2'),
+  ('true', '{"ratings":[5],"recommendation_types":[],"include_without_text":true}', '<b>cordial</b>')
 ) as cases(enabled, criteria, tone);
 
 -- Without the permission, from another commerce or disabled: refused on the server (T-012).

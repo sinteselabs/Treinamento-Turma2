@@ -54,7 +54,9 @@ begin
   if jsonb_typeof(v_criteria->'include_without_text') is distinct from 'boolean' then
     raise exception 'Invalid include_without_text' using errcode = '22023';
   end if;
-  if length(v_tone) > 30 then
+  -- Same rule as generateReply in _shared/ai/reply.ts (^[\p{L} -]{1,30}$), restricted to
+  -- Latin letters so it never accepts a tone the AI step would block, whatever the DB locale.
+  if v_tone !~ '^[A-Za-zÀ-ÖØ-öø-ÿ -]{1,30}$' then
     raise exception 'Invalid tone' using errcode = '22023';
   end if;
 
