@@ -1,6 +1,6 @@
 # Preparar a prévia Supabase (D-010)
 
-**Estado em 2026-12-16:** projeto Free isolado `mesa10-preview` criado na organização `pedro`, região São Paulo, ref `luopzvbadrgtnpbgtgdu`. A função pública `health` foi publicada e testada remotamente; o frontend local alcançou a API com a chave publicável. O acesso anônimo a comércios, membros e avaliações foi recusado. As seis versões de migração constam no histórico remoto. Falta validar Auth com duas contas. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações e observabilidade. A revisão da função ocorreu no PR #57.
+**Estado em 2026-12-16:** projeto Free isolado `mesa10-preview` criado na organização `pedro`, região São Paulo, ref `luopzvbadrgtnpbgtgdu`. A função pública `health` foi publicada e testada remotamente; o frontend local alcançou a API com a chave publicável. O acesso anônimo a comércios, membros e avaliações foi recusado. As seis versões de migração constam no histórico remoto. Duas contas sintéticas confirmadas já exercitaram a leitura e a escrita cruzadas na prévia. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações e observabilidade. A revisão da função ocorreu no PR #57.
 
 ## 1. Criar o ambiente isolado
 
@@ -36,7 +36,7 @@
 
 **Fontes oficiais consultadas em 2026-12-14:** [migrações](https://supabase.com/docs/guides/local-development/database-migrations), [deploy de funções](https://supabase.com/docs/guides/functions/deploy), [URLs de retorno](https://supabase.com/docs/guides/auth/redirect-urls), [login Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [testes de Auth](https://supabase.com/docs/guides/auth/testing-auth-flows).
 
-## 6. Validar a #8 com duas contas temporárias
+## 6. Validar a #8 com duas contas de teste
 
 **Sem acesso remoto.** Em `frontend/`, execute `npm run test -- scripts/preview-access.test.js src/AuthPanel.test.jsx`. As respostas HTTP, as operações administrativas e o tempo de espera são simulados.
 
@@ -45,6 +45,15 @@
 1. Confirme o destino `mesa10-preview` e o acesso da CLI ao banco. O script fixa a referência `luopzvbadrgtnpbgtgdu`. Requer Node 20.19 ou 22.12+, dependências instaladas e as variáveis públicas em `frontend/.env.local`.
 2. Para a execução autorizada, o responsável adiciona `SUPABASE_SECRET_KEY` em `supabase/.env` usando o [painel de chaves da prévia](https://supabase.com/dashboard/project/luopzvbadrgtnpbgtgdu/settings/api-keys). Nunca usar prefixo `VITE_` nessa chave. Não compartilhar a chave nem versionar os arquivos de ambiente.
 3. Em `frontend/`, executar `npm run test:preview -- --confirm-preview`. Reservar o prazo de validade de uma sessão mais 65 segundos. A sessão A encerra e tenta renovar novamente. A sessão B aguarda o vencimento sem renovar. O script testa acesso próprio e cruzado a comércios, avaliações e RPC nos dois sentidos.
-4. Conferir a saída de expiração e limpeza e o código de saída zero. Uma falha ou interrupção controlada tenta limpar ambas as contas. Se o processo for encerrado à força, a rede falhar ou houver aviso de limpeza incompleta, conferir os marcadores sintéticos impressos antes da criação. Nunca apagar por prefixo ou por data. Remover a chave de teste do ambiente quando não for mais necessária.
+4. No modo temporário, conferir a saída de expiração e limpeza e o código de saída zero. Uma falha ou interrupção controlada tenta limpar ambas as contas. Se o processo for encerrado à força, a rede falhar ou houver aviso de limpeza incompleta, conferir os marcadores sintéticos impressos antes da criação. Nunca apagar por prefixo ou por data. Remover a chave de teste do ambiente quando não for mais necessária.
 
 Esse teste de API não comprova envio de e-mail, login Google nem troca de perfis na interface. Verificar a interface separadamente conforme a spec 03-01.
+
+
+### Manter as contas para as próximas tarefas
+
+Com autorização para preservar os dados, executar `npm run test:preview -- --confirm-preview --keep-accounts` em vez do comando do passo 3. O teste preserva as contas, os dois comércios, as conexões simuladas e as avaliações, inclusive se a validação falhar. Não há alteração de senha de conta existente.
+
+Antes da primeira criação, o executor reserva `~/.local/state/mesa10/preview-accounts.json` fora do repositório, com acesso apenas para o usuário local no Linux. O arquivo contém e-mail e senha de cada conta em texto simples. Não anexar ao PR nem compartilhar pelo chat. Guardar as credenciais em gerenciador seguro. A existência do arquivo bloqueia uma nova criação na mesma máquina. Em caso de interrupção, conferir os marcadores antes de prosseguir, pois o arquivo pode conter dados de uma conta ainda não criada.
+
+Para testar a interface, iniciar `npm run dev` e entrar com cada conta em um perfil de navegador diferente. Conferir se cada conta vê somente o próprio comércio. O teste de API não substitui essa etapa.

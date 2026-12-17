@@ -5,3 +5,9 @@
 - Passaram 50 testes do frontend, tipos, lint e build. A simulação cobre vazamento na direção inversa, escrita indevida, token aceito após expiração, falha de preparação, interrupção e falha na limpeza. SQL de preparação e remoção conferido em PostgreSQL 16 local descartável com as migrações do projeto.
 - A #8 permanece aberta até confirmar o fluxo hospedado, a interface e os critérios comuns do plano.
 - Blueprint informativo com as duas pendências anteriores sobre decisões substituídas e caminhos do mapa.
+
+## Execução autorizada com dados mantidos
+
+- A equipe autorizou duas contas reutilizáveis. A CLI forneceu a chave administrativa em memória. As credenciais sintéticas ficaram em arquivo local privado fora do Git. Não foram feitas migrações ou alterações de configuração.
+- O modo de preservação passou nos testes locais. Foram 53 testes do frontend, tipos, lint e build. O Blueprint informativo ainda aponta decisões substituídas.
+- A API confirmou login, renovação, cadastro e isolamento bilateral por IDs e RPC. Logout e recusa de renovação passaram. O Chromium confirmou recarga, perfis separados e troca de conta. A prévia passou de um para três comércios, com duas avaliações sintéticas. Expiração real em acompanhamento.

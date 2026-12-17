@@ -13,10 +13,11 @@ function check(ok, label) {
 }
 
 export function requirePreview(args, env) {
-  check(args[0] === '--confirm-preview' && args.length === 1, 'Falta confirmação explícita da prévia')
+  check(args[0] === '--confirm-preview' && (args.length === 1 || (args.length === 2 && args[1] === '--keep-accounts')), 'Falta confirmação explícita da prévia')
   check(env.VITE_SUPABASE_URL === url, 'Destino diferente de mesa10-preview')
   check(env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_'), 'Chave pública ausente')
   check(env.SUPABASE_SECRET_KEY?.startsWith('sb_secret_'), 'Chave administrativa ausente')
+  return args[1] === '--keep-accounts'
 }
 
 // O marcador e o dono devem coincidir inclusive quando a RPC criou o comércio
@@ -64,17 +65,22 @@ async function verifyAccess(own, other) {
   check(rpc.error?.code === '42501', 'RPC cruzada')
 }
 
-export async function run({ publicKey, adminKey, sql, fetch, report = console.log, wait = sleep, signal }) {
+export async function run({ publicKey, adminKey, sql, fetch, report = console.log, wait = sleep, signal, saveAccounts }) {
   check(typeof fetch === 'function', 'Transporte HTTP ausente')
   const options = { global: { fetch }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
   const admin = createClient(url, adminKey, options).auth.admin
+  const accounts = ['A', 'B'].map(side => {
+    const marker = randomUUID()
+    return { side, marker, email: `mesa10-${marker}@example.com`, password: randomUUID() + 'aA1!' }
+  })
+  // Reserve o arquivo antes da primeira escrita remota, inclusive para recuperação de falhas.
+  if (saveAccounts) await saveAccounts(accounts)
   const people = []
   try {
-    for (const side of ['A', 'B']) {
+    for (const { side, marker, email, password } of accounts) {
       signal?.throwIfAborted()
-      const marker = randomUUID()
       report('Marcador sintético ' + side + ' ' + marker)
-      const credentials = { email: `mesa10-${marker}@example.com`, password: randomUUID() + 'aA1!' }
+      const credentials = { email, password }
       const created = await admin.createUser({ ...credentials, email_confirm: true })
       check(!created.error && created.data.user?.email === credentials.email, 'Criação da conta ' + side)
       const person = { id: created.data.user.id, marker }
@@ -100,7 +106,7 @@ export async function run({ publicKey, adminKey, sql, fetch, report = console.lo
     await verifyAccess(a, b)
     await verifyAccess(b, a)
     report('Isolamento nos dois sentidos OK')
-    const logout = await a.client.auth.signOut()
+    const logout = await a.client.auth.signOut({ scope: 'local' })
     const signedOut = await a.client.auth.getSession()
     check(!logout.error && !signedOut.error && signedOut.data.session === null, 'Logout')
     const after = await a.client.from('commerces').select('id').eq('id', a.commerce)
@@ -121,6 +127,13 @@ export async function run({ publicKey, adminKey, sql, fetch, report = console.lo
   } finally {
     let failed = false
     for (const person of people) {
+      if (saveAccounts) {
+        // Encerra somente a sessão deste teste, sem apagar a conta ou outros logins.
+        try {
+          if (person.client) await person.client.auth.signOut({ scope: 'local' })
+        } catch { report('Não foi possível confirmar a saída local') }
+        continue
+      }
       try {
         await sql(fixtureSql(person, true))
         const result = await admin.deleteUser(person.id)
@@ -131,6 +144,6 @@ export async function run({ publicKey, adminKey, sql, fetch, report = console.lo
       }
     }
     check(!failed, 'Limpeza incompleta')
-    if (people.length) report('Limpeza concluída')
+    if (people.length) report(saveAccounts ? 'Contas de teste mantidas' : 'Limpeza concluída')
   }
 }
