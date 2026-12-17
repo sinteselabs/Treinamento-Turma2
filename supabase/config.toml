@@ -18,3 +18,7 @@ verify_jwt = false
 # 03-08: authenticated simulated publishing; verifies the caller JWT via PostgREST RPCs.
 [functions.response-actions]
 verify_jwt = false
+
+
+[functions.suggest-reply]
+verify_jwt = false
