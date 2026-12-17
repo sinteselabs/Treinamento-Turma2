@@ -35,3 +35,16 @@
 - Não transferir dados ou tráfego da prévia anterior antes de inventário, plano de retorno e revisão. Em falha, manter o deploy anterior Cloudflare e corrigir a prévia Supabase; não apagar dados ou projeto automaticamente.
 
 **Fontes oficiais consultadas em 2026-12-14:** [migrações](https://supabase.com/docs/guides/local-development/database-migrations), [deploy de funções](https://supabase.com/docs/guides/functions/deploy), [URLs de retorno](https://supabase.com/docs/guides/auth/redirect-urls), [login Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [testes de Auth](https://supabase.com/docs/guides/auth/testing-auth-flows).
+
+## 6. Validar a #8 com duas contas temporárias
+
+**Sem acesso remoto.** Em `frontend/`, execute `npm run test -- scripts/preview-access.test.js src/AuthPanel.test.jsx`. As respostas HTTP, as operações administrativas e o tempo de espera são simulados.
+
+**Somente após autorização para escrever e limpar a prévia.** A execução a seguir cria duas contas confirmadas sem enviar e-mail. Cada conta cria um comércio pela RPC do produto. A CLI insere uma conexão simulada e uma avaliação por comércio. A chave administrativa é usada pelo processo Node para gerenciar as contas. As consultas de isolamento usam apenas a chave publicável e a sessão de cada usuário.
+
+1. Confirme o destino `mesa10-preview` e o acesso da CLI ao banco. O script fixa a referência `luopzvbadrgtnpbgtgdu`. Requer Node 20.19 ou 22.12+, dependências instaladas e as variáveis públicas em `frontend/.env.local`.
+2. Para a execução autorizada, o responsável adiciona `SUPABASE_SECRET_KEY` em `supabase/.env` usando o [painel de chaves da prévia](https://supabase.com/dashboard/project/luopzvbadrgtnpbgtgdu/settings/api-keys). Nunca usar prefixo `VITE_` nessa chave. Não compartilhar a chave nem versionar os arquivos de ambiente.
+3. Em `frontend/`, executar `npm run test:preview -- --confirm-preview`. Reservar o prazo de validade de uma sessão mais 65 segundos. A sessão A encerra e tenta renovar novamente. A sessão B aguarda o vencimento sem renovar. O script testa acesso próprio e cruzado a comércios, avaliações e RPC nos dois sentidos.
+4. Conferir a saída de expiração e limpeza e o código de saída zero. Uma falha ou interrupção controlada tenta limpar ambas as contas. Se o processo for encerrado à força, a rede falhar ou houver aviso de limpeza incompleta, conferir os marcadores sintéticos impressos antes da criação. Nunca apagar por prefixo ou por data. Remover a chave de teste do ambiente quando não for mais necessária.
+
+Esse teste de API não comprova envio de e-mail, login Google nem troca de perfis na interface. Verificar a interface separadamente conforme a spec 03-01.
