@@ -101,3 +101,43 @@ Cada decisão do projeto fica aqui, da mais antiga para a mais recente. Uma deci
 - **Fontes:** benchmarks fornecidos pela equipe; pesquisa e documentação oficial de OWASP, Cloudflare e Supabase lidas em 2026-12-14 e registradas em `docs/research.md`.
 - **Situação:** decided
 - **A testar:** p95/p99, carga e custo; isolamento entre comércios e seis permissões no RLS e nas funções administrativas; cadastro, Google, recuperação de senha e SMTP; consumo, repetição e reconciliação de filas; operação durante pausa do Supabase Free; migração/rollback dos dados existentes. Plano gratuito não garante automação contínua, e qualquer contratação paga exige decisão específica.
+
+## D-011 · Desmembrar as tarefas restantes em contrato e tela
+
+- **Decisão:** as tarefas 03-04, 03-05, 03-06, 04-02, 04-03 e 05-01 mantêm número, issue e o trecho de tela ou ligação; o contrato, o backend ou a base que dependia só do esquema vira tarefa nova no fim da fase: 03-07 (consulta paginada de avaliações), 03-08 (funções de resposta), 03-09 (configuração e elegibilidade), 04-04 (base da fila), 04-05 (expiração agendada) e 05-03 (base de testes ponta a ponta e acessibilidade). Cada original passa a depender da sua parte nova.
+- **Motivo:** o esquema (`reviews`, `responses`, `automation_configs`) e os adaptadores 02-01 a 02-04 já estão na main; misturar backend e tela deixava tudo atrás de 03-04. Seis tarefas passam a começar em paralelo, cada entrega abaixo de cerca de 400 linhas. Números estáveis seguem o método e o precedente de 02-05/02-06.
+- **Alternativas:** dividir só a 04-02, como sugerido na revisão do PR #71, destravava apenas a frente de IA e infraestrutura; manter o plano deixava a 04-02 atrás de três entregas em série.
+- **Decidido por:** Lucas, ao aceitar as recomendações · **Data:** 2026-12-17
+- **Fontes:** `docs/plan.md`, specs das tarefas e migrações em `supabase/migrations/` na main de 2026-12-17; revisão de Sofia no PR #71.
+- **Situação:** decided
+- **A testar:** as tarefas novas não devem tocar os mesmos arquivos em paralelo; conferir ao integrar cada uma.
+
+## D-012 · Responsáveis pelas tarefas desmembradas
+
+- **Decisão:** Pedro e Sofia ficam com as telas (03-04, 03-05, 03-06) e com 03-07; Calderón assume 03-08 (funções de resposta sobre os adaptadores de canal); Lucas assume 04-04, 03-09 e 04-05; 05-03 fica com quem liberar primeiro. A revisão continua cruzando frentes em contratos compartilhados.
+- **Motivo:** mantém cada frente no que conhece e tira de Pedro e Sofia o backend que não depende de tela, onde estava o gargalo.
+- **Alternativas:** seguir as frentes à risca manteria Pedro e Sofia como gargalo; distribuir livremente pelo Playmaker deixaria as fronteiras de revisão menos claras.
+- **Decidido por:** Lucas, ao aceitar as recomendações; a equipe confirma na revisão do PR · **Data:** 2026-12-17
+- **Fontes:** frentes em `docs/plan.md` e AGENTS.md.
+- **Situação:** decided
+- **A testar:** -
+
+## D-013 · Primeira onda paralela no Playmaker
+
+- **Decisão:** `.playmaker/board.json` passa a listar 03-07, 03-08, 03-09, 04-04 e 04-05, com arquivos próprios por tarefa, até três execuções simultâneas e merge sempre com OK de uma pessoa (`mergePolicy: ask`).
+- **Motivo:** o board anterior listava tarefas já integradas (04-01, 02-05, 02-06); a nova onda só tem tarefas independentes entre si.
+- **Alternativas:** limitar o board às tarefas de Lucas evitaria mexer no que é de outros sem combinar; não usar o Playmaker deixaria cada pessoa puxar a sua.
+- **Decidido por:** Lucas, ao aceitar as recomendações · **Data:** 2026-12-17
+- **Fontes:** `.playmaker/board.json`.
+- **Situação:** decided
+- **A testar:** -
+
+## D-014 · Integração GitHub do Supabase publica a main na prévia
+
+- **Decisão:** a integração GitHub do Supabase liga a `main` ao projeto `mesa10-preview`; cada merge na `main` aplica as migrações novas de `supabase/migrations/` e publica as Edge Functions. Não há branches de prévia por PR.
+- **Motivo:** publicação da prévia sem passo manual, mantendo o repositório como fonte; branches de prévia costumam gerar custo, que D-010 não autoriza.
+- **Alternativas:** aplicar migrações e funções à mão pelo CLI, como em 01-09, que dá mais controle mas depende de quem lembra de rodar.
+- **Decidido por:** Pedro, ao ligar a integração; conferido por Lucas pelo CLI · **Data:** 2026-12-16
+- **Fontes:** `supabase branches list` em 2026-12-17: só a branch padrão `main`, com funções publicadas.
+- **Situação:** decided
+- **A testar:** plano da organização e bloqueio de branches de prévia não foram conferidos no painel; um merge com migração quebrada pode deixar a prévia pela metade, então PR com migração exige o job PostgreSQL verde e revisão antes do merge.

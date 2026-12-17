@@ -1,10 +1,12 @@
 # Fila, tentativas e publicação automática
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-05, 03-06, 04-01 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
+**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 04-04, 03-08, 03-09 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
 
 ## O que faz
 
 Supabase Cron e Supabase Queues (`pgmq`) orquestram, em Edge Functions TypeScript, a coleta de avaliações novas, a criação da resposta, a geração com as travas de 04-01, a publicação pelo adaptador do canal e a recuperação de pendências. O estado de cada resposta fica em `responses` no PostgreSQL; a fila transporta só o ID.
+
+A base (fila, Cron, reserva, tentativas e reconciliação com IA e canal falsos) é entregue em 04-04; esta tarefa liga a elegibilidade de 03-09 e a publicação pelas funções de 03-08 (D-011). As regras abaixo valem para as duas.
 
 ## O que não faz
 
@@ -40,7 +42,7 @@ Supabase Cron e Supabase Queues (`pgmq`) orquestram, em Edge Functions TypeScrip
 - **Reconciliação (Cron):** reenfileira respostas paradas em `pending`, `generating`, `validating`, `ready` (consumidor caiu antes do envio) ou `temporary_failure` além de um prazo e dentro do limite de tentativas; `rejected`, `blocked`, `published` e `deleted` são terminais e não são reenfileirados; esgotado o limite de tentativas, a resposta permanece em `temporary_failure` com o motivo em `last_error_code` e a reconciliação deixa de reenfileirá-la (tentativas automáticas pausadas, motivo visível); após a correção, a retomada zera a contagem e reenfileira, sem que a falha seja apresentada como recusa definitiva; para `uncertain_result` e para `publishing` com reserva vencida (consumidor caiu durante ou depois do envio, antes de gravar o resultado), consulta o canal antes de qualquer reenvio: resposta encontrada grava `published`; ausência confirmada permite nova tentativa; consulta que falha ou é inconclusiva mantém `uncertain_result`, e o índice único continua bloqueando outra publicação para a avaliação. Mensagem perdida ou expirada não perde trabalho, porque o estado está em `responses`.
 - **Contrato a acrescentar:** `responses` ainda não guarda contagem de tentativas nem próximo horário de tentativa, e o `CHECK` de `status` não tem estado terminal para recusa confirmada do canal; a migração desta tarefa precisa adicionar as colunas de tentativa e o valor `rejected` ao `CHECK` (nomes em inglês, D-006).
 - **Segredos e autorização:** `CF_ACCOUNT_ID`, `CF_AI_TOKEN`, `AI_MODEL_PRIMARY` e `AI_MODEL_FALLBACK` nos segredos das funções no Supabase, nunca no repositório nem no GitHub. As funções de agendamento e consumo não são públicas: o Cron as chama com credencial guardada no servidor, e a chave administrativa não sai delas.
-- **Entrega em partes (proposta, depende de OK da equipe):** a base de fila, Cron, reserva, tentativas e reconciliação pode ser feita e testada com IA e canal falsos antes de 03-05 e 03-06; a ligação com elegibilidade real e publicação manual entra quando essas tarefas chegarem. Isso altera o encadeamento de `docs/plan.md` e precisa ser decidido antes; até a equipe registrar no plano o que entra em cada entrega, valem as dependências atuais.
+- **Entrega em partes (D-011):** a base de fila, Cron, reserva, tentativas e reconciliação, testada com IA e canal falsos, é a tarefa 04-04; esta tarefa liga a elegibilidade real (03-09) e a publicação (03-08).
 - **Riscos:** limites do plano Free (tempo e CPU das Edge Functions, 500 MB de banco, pausa do projeto após inatividade) e cota diária de Neurons do Workers AI compartilhada entre os modelos; disponibilidade de `pgmq` e Cron no Free a confirmar na prévia. Medir e reportar em T-030/T-031.
 
 ## Onde no código

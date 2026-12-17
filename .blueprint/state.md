@@ -8,7 +8,7 @@ documents_at: docs/
 tasks_at: docs/plan.md
 memory: journal
 observability: journal
-updated: 2026-12-16T21:10:00Z
+updated: 2026-12-17T01:41:54Z
 updated_by: Claude Code
 ---
 
@@ -257,6 +257,10 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - D-008 · Aceite com avaliações sintéticas nos dois canais; substitui D-001 · decided
 - D-009 · Adaptador Meta substituível e modo sintético · decided
 - D-010 · Pages com Supabase para autenticação, dados e execução · decided
+- D-011 · Desmembrar as tarefas restantes em contrato e tela · decided
+- D-012 · Responsáveis pelas tarefas desmembradas · decided
+- D-013 · Primeira onda paralela no Playmaker · decided
+- D-014 · Integração GitHub do Supabase publica a main na prévia · decided
 
 ## Open points
 
@@ -278,12 +282,11 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 - O roteiro `docs/playbooks/supabase-preview.md` registra o projeto de prévia criado em 2026-12-16; migrações, Auth e frontend ainda não foram ligados a ele. O workflow de prévia passa URL e chave publicável do GitHub Environment para o build do Pages quando forem configuradas.
 - `npx --yes blueprintlabs@0.4.1 check` roda localmente (2026-12-16). Problema restante: código legado (`backend/`, `wrangler.jsonc`) ainda cita D-002/D-003/D-005 e fica até a troca da prévia; a T-030 passa a apontar 04-02 no PR #73.
 
-- 2026-12-16: 01-09 integrada (PR #62); leituras sintéticas Google e Meta (02-01, 02-03) integradas (PRs #66 e #67, este com pedido de mudanças de Calderón sem nova revisão); CI do PostgreSQL passou a usar o espelho público da AWS (PR #70).
-- 04-01 em revisão (PR #69): mascaramento, uma tentativa por modelo e travas determinísticas; avaliação real no Workers AI deu 5/5. Na comparação de 7 casos × 5, Mistral Small 3.1 aprovou 34/35 e Llama 3.3 seguiu a injeção de desconto 5/5 (barrada pela trava). Recomendação: Mistral principal e Llama alternativo, a confirmar pela equipe. Os testes usaram a conta Cloudflare pessoal de Lucas; falta decidir a conta da prévia e produção.
-- 02-04 em revisão (PR #72): resposta simulada Meta com idempotência e consulta para reconciliação. A Meta documenta a leitura por `/ratings`, mas não a resposta a recomendações.
-- Spec 04-02 reescrita para Supabase Cron, `pgmq` e Edge Functions (PR #71); propõe entregar a base de fila antes de 03-05/03-06, o que muda o plano e depende da equipe. `docs/architecture.md` atualizado para D-010 (PR #73).
-- 02-02 (publicação simulada Google, #5) está liberada e sem início; é o caminho para 03-05 e, depois, 04-02.
+- 2026-12-16/17: integrados 01-09 (#62), 02-01 e 02-03 (#66, #67), CI PostgreSQL pelo espelho AWS (#70), 04-01 (#69), 02-04 (#72), 02-02 (#74), arquitetura D-010 (#73), 03-01 parcial (#75, falta a prova na prévia), spec 04-02 (#71) e catálogo Google ampliado (#76).
+- 04-01: Mistral Small 3.1 como principal e Llama 3.3 como alternativo foi a recomendação; falta confirmar a ordem e a conta Cloudflare da cota do Workers AI para prévia e produção.
+- D-011 dividiu as tarefas restantes: 03-07, 03-08, 03-09, 04-04, 04-05 e 05-03 começam em paralelo; as issues das tarefas novas ainda precisam ser criadas.
+- D-014: merge na `main` aplica migrações e publica funções na `mesa10-preview`; plano da organização e bloqueio de branches de prévia não conferidos no painel.
 
 ## Next question
 
-Revisar os PRs #69, #71, #72 e #73; decidir conta da cota do Workers AI, ordem dos modelos e se a 04-02 sai em duas partes; iniciar a 02-02 e aplicar as migrações na prévia `mesa10-preview` sem substituir a prévia Cloudflare antes da validação.
+Criar as issues de 03-07, 03-08, 03-09, 04-04, 04-05 e 05-03 com milestone, labels e dependências, e começar a primeira onda (D-013) pelo Playmaker ou por cada responsável.
