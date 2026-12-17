@@ -58,6 +58,28 @@ create trigger responses_set_retention_expires_at
 update public.reviews
    set retention_expires_at = private.retention_expires_at('review', received_at)
  where retention_expires_at is null;
+
+-- Changing a term recomputes the rows already stored for that category (#89 review).
+create function private.recompute_retention_expires_at()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if new.category = 'review' then
+    update public.reviews
+       set retention_expires_at = private.retention_expires_at('review', received_at);
+  else
+    update public.responses
+       set retention_expires_at = private.retention_expires_at('response', created_at);
+  end if;
+  return new;
+end;
+$$;
+create trigger retention_policies_recompute
+  after update of retention on private.retention_policies
+  for each row when (old.retention is distinct from new.retention)
+  execute function private.recompute_retention_expires_at();
 update public.responses
    set retention_expires_at = private.retention_expires_at('response', created_at)
  where retention_expires_at is null;
@@ -88,11 +110,14 @@ begin
 
   with cleared as (
     update public.reviews
+       -- The channel id could locate the review and its author at the source (#89 review):
+       -- replaced by an irreversible value that keeps the unique key and the response link.
        set author_name = null, author_external_id = null, review_text = null,
+           external_review_id = 'expired:' || id,
            updated_at = p_now
      where retention_expires_at <= p_now
        and (author_name is not null or author_external_id is not null
-            or review_text is not null)
+            or review_text is not null or external_review_id <> 'expired:' || id)
     returning 1
   ) select count(*) into run.anonymized_reviews from cleared;
 
@@ -104,7 +129,7 @@ begin
 end;
 $$;
 revoke all on function private.retention_expires_at(text, timestamptz),
-  private.set_retention_expires_at(), private.expire_retained_data(timestamptz) from public;
+  private.set_retention_expires_at(), private.recompute_retention_expires_at(), private.expire_retained_data(timestamptz) from public;
 
 -- Supabase Cron (pg_cron) is available on the hosted project but not in the plain
 -- PostgreSQL used by CI; schedule only where the extension exists.

@@ -52,6 +52,24 @@ do $$ begin
   end if;
 end $$;
 
+-- Changing a term recomputes rows already stored, and changing it back restores them.
+update private.retention_policies set retention = interval '4 years' where category = 'review';
+do $$ begin
+  if (select retention_expires_at from public.reviews where id = 'new')
+       is distinct from '2028-12-01Z'::timestamptz
+     or (select retention_expires_at from public.responses where id = 'r_kept')
+       is distinct from '2027-06-01Z'::timestamptz then
+    raise exception 'term change did not recompute stored rows of its category only';
+  end if;
+end $$;
+update private.retention_policies set retention = interval '3 years' where category = 'review';
+do $$ begin
+  if (select retention_expires_at from public.reviews where id = 'old')
+       is distinct from '2026-12-31 23:59:59Z'::timestamptz then
+    raise exception 'term change back did not restore stored rows';
+  end if;
+end $$;
+
 -- Clock one microsecond before the new year: nothing has expired yet.
 do $$
 declare run private.retention_runs;
@@ -68,7 +86,8 @@ begin
      or exists (select from public.responses where id = 'r_old')
      or not exists (select from public.responses where id = 'r_kept')
      or not exists (select from public.reviews where id = 'kept' and author_name is null
-                      and author_external_id is null and review_text is null)
+                      and author_external_id is null and review_text is null
+                      and external_review_id = 'expired:kept')
      or not exists (select from public.reviews where id = 'new' and author_name = 'Caio') then
     raise exception 'job did not remove only expired data';
   end if;
