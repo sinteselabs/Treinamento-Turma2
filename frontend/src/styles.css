@@ -226,3 +226,10 @@ button.primary { background: var(--primary); border-color: transparent; font-wei
 .summary dt { color: var(--muted-foreground); }
 .summary dd { margin: 0; }
 @media (max-width: 48rem) { .onboarding-body { grid-template-columns: 1fr; } }
+
+/* Login as in the wireframe: one primary button, the other ways in as quieter actions. */
+section[aria-label="Acesso à conta"] h2 { font: 600 1.4rem/1.3 var(--font-heading); margin: 0 0 0.5rem; }
+input::placeholder { color: var(--muted-foreground); opacity: 1; }
+nav.secondary-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: center; }
+.secondary-actions button { border: 0; background: none; padding: 0.4rem 0.2rem; text-decoration: underline; text-underline-offset: 0.2em; color: var(--foreground); }
+section[aria-label="Acesso à conta"] > p[role="status"]:not(:empty) { padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); }
