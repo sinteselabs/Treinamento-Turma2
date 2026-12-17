@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import {
   allowedScreens, buildAccess, invitationErrorMessage, isFinalAnswer, keepSelection, loadAccess,
-  resolveScreen, withoutAnswered,
+  resolveScreen, stillAnswered, withoutAnswered,
 } from './access'
 import { Workspace } from './AppShell'
 import { InvitationList } from './Invitations'
@@ -114,6 +114,18 @@ test('03-03 · convite respondido sai da lista antes da recarga', () => {
   expect(withoutAnswered(invitations, new Set(['i1'])).map(i => i.invitation_id)).toEqual(['i2'])
   // A recarga atrasada ainda traz i1: continua fora.
   expect(withoutAnswered(invitations, new Set(['i1', 'i2']))).toEqual([])
+})
+
+test('03-03 · convite reativado com o mesmo ID volta depois de uma recarga sem ele', () => {
+  const a = { invitation_id: 'A', commerce_name: 'A', member_role: 'staff' }
+  const c = { invitation_id: 'C', commerce_name: 'C', member_role: 'staff' }
+  // Recarga atrasada ainda traz A: continua travado.
+  expect([...stillAnswered(new Set(['A']), [a, c])]).toEqual(['A'])
+  // Recarga sem A confirma a saída e solta o ID.
+  const released = stillAnswered(new Set(['A', 'C']), [])
+  expect(released.size).toBe(0)
+  // A reativado aparece de novo.
+  expect(withoutAnswered([a], released)).toEqual([a])
 })
 
 test('03-03 · só resposta confirmada ou convite indisponível tira o convite da lista', () => {

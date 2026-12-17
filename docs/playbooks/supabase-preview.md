@@ -1,6 +1,6 @@
 # Preparar a prévia Supabase (D-010)
 
-**Estado em 2026-12-14:** roteiro preparado; nenhum projeto Supabase foi criado ou ligado ao Mesa10. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações, função e observabilidade. Outra pessoa revisa antes de integrar ou publicar.
+**Estado em 2026-12-16:** projeto Free isolado `mesa10-preview` criado na organização `pedro`, região São Paulo, ref `luopzvbadrgtnpbgtgdu`. A função pública `health` foi publicada e testada remotamente; migrações, Auth, frontend e demais provas deste roteiro continuam pendentes. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações e observabilidade. A revisão da função ocorreu no PR #57.
 
 ## 1. Criar o ambiente isolado
 
@@ -25,7 +25,7 @@
 
 1. Copiar `frontend/.env.example` para `frontend/.env.local` e preencher **somente** Project URL e chave publicável (`sb_publishable_...`). Nunca usar secret key ou `service_role` no `VITE_*` ou no navegador.
 2. Para a prévia Cloudflare publicada pelo workflow existente, configurar as variáveis **não secretas** `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no GitHub Environment `preview`. O build Vite ocorre no GitHub Actions; variáveis configuradas só no painel Cloudflare não entram no bundle. Se ambas estiverem vazias, a tela continua no modo anterior, sem Auth.
-3. Após revisão do PR e com o projeto de prévia vinculado, executar `supabase functions deploy health --project-ref <PROJECT_REF>`. Conferir GET da URL `/functions/v1/health` (200 e `{"status":"ok"}`) e um método não permitido (405). `verify_jwt=false` está restrito a essa função pública; funções com dados de usuário devem exigir JWT e autorização.
+3. A função `health` foi publicada em 2026-12-16 pelo editor do painel a partir do código versionado em `supabase/functions/health/index.ts`, pois a CLI local não estava autenticada. A configuração da função no painel foi ajustada para `verify_jwt=false`, conforme `supabase/config.toml`. GET público em `https://luopzvbadrgtnpbgtgdu.supabase.co/functions/v1/health` retornou 200 e `{"status":"ok"}` sem credencial; POST pelo teste do painel retornou 405, com ambos nos logs. Para novos deploys, autenticar a CLI e executar `supabase functions deploy health --remote=<PROJECT_REF>`; conferir novamente código, configuração e respostas. Funções com dados de usuário devem exigir JWT e autorização.
 4. Conferir no bundle publicado que só aparecem URL e chave publicável. Não publicar segredos de banco, Google, SMTP ou integrações de canal.
 
 ## 5. Prova e retorno
