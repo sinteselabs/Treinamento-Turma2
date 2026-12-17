@@ -219,7 +219,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
           <form onSubmit={submit}>
             {mode !== 'update' && (
               <label>E-mail
-                <input type="email" autoComplete="email" required value={email}
+                <input type="email" autoComplete="email" required value={email} placeholder="voce@comercio.com.br"
                   onChange={event => setEmail(event.target.value)} />
               </label>
             )}
@@ -230,12 +230,14 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
                   value={password} onChange={event => setPassword(event.target.value)} />
               </label>
             )}
-            <button type="submit" disabled={busy}>
-              {mode === 'register' ? 'Criar conta' : mode === 'recover' ? 'Enviar instruções' : mode === 'update' ? 'Salvar nova senha' : 'Entrar'}
+            <button type="submit" className="primary" disabled={busy}>
+              {busy && mode === 'login' ? 'Entrando…'
+                : mode === 'register' ? 'Criar conta' : mode === 'recover' ? 'Enviar instruções' : mode === 'update' ? 'Salvar nova senha' : 'Entrar'}
             </button>
           </form>
-          {mode === 'login' && <button type="button" onClick={googleSignIn} disabled={busy}>Entrar com Google</button>}
-          <nav aria-label="Outras opções de acesso">
+          {/* Wireframe 03-00: e-mail and password first; the other ways in stay as secondary actions. */}
+          <nav aria-label="Outras opções de acesso" className="secondary-actions">
+            {mode === 'login' && <button type="button" onClick={googleSignIn} disabled={busy}>Entrar com Google</button>}
             {mode !== 'login' && <button type="button" disabled={busy} onClick={mode === 'update' ? signOut : () => switchMode('login')}>Voltar para entrar</button>}
             {mode === 'login' && <>
               <button type="button" disabled={busy} onClick={() => switchMode('register')}>Criar conta</button>
@@ -245,6 +247,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
         </>
       )}
       <p role="status" aria-live="polite">{message}</p>
+      {!session && <p className="muted">Cada comércio acessa somente os próprios dados e as ações liberadas pelo dono.</p>}
     </section>
   )
 }

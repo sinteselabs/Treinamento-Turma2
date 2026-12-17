@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import {
-  afterInvite, enabledArgs, inviteArgs, loadTeam, permissionArgs, runTeamAction, teamErrorMessage,
+  afterInvite, initials, enabledArgs, inviteArgs, loadTeam, permissionArgs, runTeamAction, teamErrorMessage,
   withPermission,
 } from './team'
 import { TeamList } from './TeamScreen'
@@ -20,16 +20,23 @@ const list = members => renderToStaticMarkup(
 test('03-03 · FR-03 · cada pessoa tem as seis permissões separadas, com nome acessível', () => {
   const page = list([member()])
   expect(page).toContain('<legend>Permissões de Ana</legend>')
+  // Cada permissão com a descrição do wireframe.
+  expect(page).toContain('Pedir sugestão à IA e escrever ou ajustar o texto.')
   expect(page.match(/type="checkbox"/g)).toHaveLength(6)
   expect(page.match(/checked=""/g)).toHaveLength(1)
   expect(page).toContain('Ver avaliações')
-  expect(page).toContain('Configurar automação')
+  expect(page).toContain('Configurar respostas automáticas')
+  expect(page).toContain('Pessoas (1)')
+  expect(page).toContain('1 de 6')
   expect(page).toContain('Desativar Ana')
 })
 
 test('03-03 · UC-01 · o dono não aparece com controles; estados vazio, convite e desativado', () => {
-  expect(list([member({ id: 'm1', name: 'Dona', role: 'owner', permissions: all(true) })]))
-    .toContain('Nenhuma pessoa na equipe ainda')
+  const ownerOnly = list([member({ id: 'm1', name: 'Dona', role: 'owner', permissions: all(true) })])
+  expect(ownerOnly).toContain('Você ainda não cadastrou ninguém')
+  expect(ownerOnly).toContain('O dono sempre tem todas as permissões')
+  expect(ownerOnly).not.toContain('type="checkbox"')
+  expect(ownerOnly).toContain('Dono · Ativo · Todas')
   expect(list([member({ status: 'invited', role: 'manager' })])).toContain('Gerente · Convite pendente')
   expect(list([member({ status: 'disabled' })])).toContain('Reativar Ana')
 })
@@ -174,4 +181,26 @@ test('03-03 · revisão #68 · exceção na RPC ou na releitura libera a trava; 
   })
   // Releitura falhou: fica a lista com a mudança confirmada.
   expect([ok, cleared, h.state.members[0].permissions.write_responses, h.lock.current]).toEqual([true, 1, true, false])
+})
+
+test('layout dos wireframes · Equipe mostra a pessoa escolhida no painel; o dono vem primeiro', () => {
+  const people = [member({ id: 'm1', name: 'Dona', role: 'owner', permissions: all(true) }),
+    member(), member({ id: 'm3', name: 'Bruno', role: 'manager', permissions: all(true) })]
+  const page = renderToStaticMarkup(<TeamList members={people} busy={false} selectedId="m3"
+    onSelect={() => {}} onToggle={() => {}} onEnable={() => {}} />)
+  expect(page).toContain('<h2 id="pessoa-titulo" tabindex="-1">Bruno</h2>')
+  expect(page.match(/checked=""/g)).toHaveLength(6)
+  expect(page.indexOf('Dona')).toBeLessThan(page.indexOf('Ana'))
+  expect(page.match(/aria-current="true"/g)).toHaveLength(1)
+  // A descrição fica ligada à caixa, sem alongar o nome dela.
+  expect(page).toContain('aria-describedby="perm-view_reviews-hint"')
+  expect(page).toContain('<label for="perm-view_reviews"><strong>Ver avaliações</strong></label>')
+  // Sem escolha, abre a primeira pessoa da equipe, não o dono.
+  expect(list(people)).toContain('<h2 id="pessoa-titulo" tabindex="-1">Ana</h2>')
+})
+
+test('layout dos wireframes · iniciais só com letras', () => {
+  expect(initials('Pedro (você)')).toBe('PV')
+  expect(initials('  ana  paula ribeiro')).toBe('AP')
+  expect(initials('')).toBe('')
 })

@@ -4,7 +4,7 @@ import {
   connectArgs, connectionAction, connectionErrorMessage, connectionProblem, connectionState,
   loadConnections,
 } from './connections'
-import { ConnectionList, ConnectionsScreen, OnboardingSteps, connectChannel, connectionIO } from './ConnectionsScreen'
+import { ConnectionList, ConnectionsScreen, OnboardingProgress, OnboardingSteps, connectChannel, connectionIO, stepOf } from './ConnectionsScreen'
 import { runTeamAction } from './team'
 
 const conn = over => ({
@@ -73,8 +73,11 @@ test('03-03 · tela de conexões mostra estado, ação e avisos', () => {
 test('03-03 · primeiros passos retomáveis até os dois canais conectarem', () => {
   const steps = renderToStaticMarkup(<OnboardingSteps connections={[
     conn({ status: 'connected' }), conn({ channel: 'facebook' })]} />)
-  expect(steps).toContain('Dados do comércio: concluído')
-  expect(steps).toContain('Conectar Facebook: não conectado')
+  // Google já conectado: a etapa atual é a 3, Conectar Facebook.
+  expect(steps).toContain('Etapa 3 de 4')
+  expect(steps).toContain('<li class="current" aria-current="step"><span class="step-mark" aria-hidden="true">3</span>Conectar Facebook</li>')
+  expect(steps).toContain('Dados básicos<span class="visually-hidden"> (concluída)</span>')
+  expect(steps).toContain('<dt>Facebook</dt><dd>Não conectado</dd>')
   expect(steps).toContain('href="#/conexoes"')
   expect(steps).toContain('<h2 id="primeiros-passos">')
   expect(renderToStaticMarkup(<OnboardingSteps connections={[
@@ -115,7 +118,7 @@ test('03-03 · revisão #79 · releitura falha depois de conectar: estado confir
     refresh: () => {}, connect: () => {} }} />)
   expect(page).toContain('Consultar de novo')
   expect(page).not.toContain('Conectar Google')
-  expect(renderToStaticMarkup(<OnboardingSteps connections={state.list} />)).toContain('Conectar Google: conectado em modo simulado')
+  expect(renderToStaticMarkup(<OnboardingSteps connections={state.list} />)).toContain('<dt>Google</dt><dd>Conectado em modo simulado</dd>')
 })
 
 test('03-03 · revisão #79 · trava compartilhada: sair e voltar da tela não gera segunda escrita', async () => {
@@ -151,4 +154,17 @@ test('03-03 · revisão #79 · falha na escrita e na releitura não diz que salv
   expect(await connectChannel({ current: false }, connectionIO(set, async () => [conn({ status: 'connected' })]),
     async () => ({ error: null }), 'google')).toBe(true)
   expect([state.stale, state.loadError, state.list[0].status]).toEqual([false, false, 'connected'])
+})
+
+test('layout dos wireframes · primeiro acesso começa na etapa 1 de 4', () => {
+  const page = renderToStaticMarkup(<OnboardingProgress done={[false, false, false, false]} />)
+  expect(page.match(/aria-current="step"/g)).toHaveLength(1)
+  expect(page).toContain('<li class="current" aria-current="step"><span class="step-mark" aria-hidden="true">1</span>Dados básicos</li>')
+})
+
+test('layout dos wireframes · etapa atual com Facebook conectado e Google não; tudo concluído', () => {
+  const steps = renderToStaticMarkup(<OnboardingSteps connections={[conn(), conn({ channel: 'facebook', status: 'connected' })]} />)
+  expect(steps).toContain('Etapa 2 de 4')
+  expect(steps).toContain('aria-current="step"><span class="step-mark" aria-hidden="true">2</span>Conectar Google')
+  expect(stepOf([true, true, true, true])).toBe('Etapa 4 de 4')
 })

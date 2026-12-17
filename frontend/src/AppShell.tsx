@@ -6,7 +6,7 @@ import {
   type Access, type Invitation, type Screen,
 } from './access'
 import { CommercePanel } from './CommercePanel'
-import { ConnectionsScreen, OnboardingSteps, useConnections } from './ConnectionsScreen'
+import { ConnectionsScreen, OnboardingProgress, OnboardingSteps, stepOf, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
 import { TeamScreen } from './TeamScreen'
 
@@ -116,7 +116,7 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
         <PageHeader {...PAGE[screen]} />
         {notices}
         {screen !== 'conexoes' && connections.connections && (
-          <OnboardingSteps connections={connections.connections} />
+          <OnboardingSteps connections={connections.connections} commerceName={access.commerceName} />
         )}
         {screen === 'equipe'
           ? client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />
@@ -230,10 +230,13 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
   </>
   if (!access) {
     return <AppLayout titleId="pagina-titulo" sidebar={account}>
-      <PageHeader eyebrow="Primeiro acesso" title="Vamos configurar o seu comércio"
-        description="Comece pelos dados do comércio; os canais e a equipe vêm em seguida." />
+      <PageHeader eyebrow={stepOf([false, false, false, false])} title="Vamos configurar o seu comércio"
+        description="Dados básicos, os dois canais de avaliação e quais avaliações entram nas respostas automáticas." />
       {notices}
-      <CommercePanel client={client} session={session} onCreated={refresh} />
+      <div className="onboarding-body">
+        <OnboardingProgress done={[false, false, false, false]} />
+        <CommercePanel client={client} session={session} onCreated={refresh} />
+      </div>
     </AppLayout>
   }
   const commerce = accesses.length > 1 ? (

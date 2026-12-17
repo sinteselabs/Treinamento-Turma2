@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PERMISSIONS, ROLE_LABEL, type Permission } from './access'
 import {
-  PERMISSION_LABEL, STATUS_LABEL, afterInvite, enabledArgs, inviteArgs, loadTeam, permissionArgs,
+  PERMISSION_HINT, PERMISSION_LABEL, STATUS_LABEL, afterInvite, grantedCount, initials, enabledArgs, inviteArgs, loadTeam, permissionArgs,
   runTeamAction, withEnabled, withPermission, type InviteForm, type TeamMember,
 } from './team'
 
@@ -12,34 +12,71 @@ type Actions = {
   onEnable: (member: TeamMember, enabled: boolean) => void
 }
 
-// UC-01: each permission is granted or revoked on its own and saved at once.
-export function TeamList({ members, busy, onToggle, onEnable }: { members: TeamMember[] } & Actions) {
+// UC-01 / wireframe 03-00: people on the left, the chosen person's six permissions on the
+// right. Each permission is still saved on its own, at once (03-02 has no batch save).
+export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnable, headingRef }: {
+  members: TeamMember[]
+  selectedId?: string | null
+  onSelect?: (id: string) => void
+  headingRef?: RefObject<HTMLHeadingElement>
+} & Actions) {
   const team = members.filter(member => member.role !== 'owner')
+  const people = [...members.filter(member => member.role === 'owner'), ...team]
+  const selected = people.find(member => member.id === selectedId) ?? team[0] ?? people[0]
   return <>
-    {team.length === 0 && <p>Nenhuma pessoa na equipe ainda. Convide a primeira abaixo.</p>}
-    <ul className="team-list">
-      {team.map(member => (
-        <li key={member.id}>
-          <p><strong>{member.name}</strong> · {member.email} · {ROLE_LABEL[member.role]}
-            {' · '}{STATUS_LABEL[member.status]}</p>
-          <fieldset aria-busy={busy}>
-            <legend>Permissões de {member.name}</legend>
-            {PERMISSIONS.map(permission => (
-              <label key={permission}>
-                {/* aria-disabled keeps keyboard focus where it was; the click is ignored while saving. */}
-                <input type="checkbox" checked={member.permissions[permission]} aria-disabled={busy}
-                  onChange={event => { if (!busy) onToggle(member, permission, event.target.checked) }} />
-                {PERMISSION_LABEL[permission]}
-              </label>
-            ))}
-          </fieldset>
-          <button type="button" aria-disabled={busy}
-            onClick={() => { if (!busy) onEnable(member, member.status === 'disabled') }}>
-            {member.status === 'disabled' ? `Reativar ${member.name}` : `Desativar ${member.name}`}
-          </button>
-        </li>
-      ))}
-    </ul>
+    {team.length === 0 && (
+      <div className="empty-card">
+        <h2>Você ainda não cadastrou ninguém</h2>
+        <p>Cadastre a primeira pessoa da equipe. Ela só terá acesso ao que você permitir.</p>
+      </div>
+    )}
+    {selected && <div className="team-layout">
+      <div>
+        <h2>Pessoas ({people.length})</h2>
+        {/* role="list": Safari drops list semantics when list-style is none. */}
+        <ul className="team-people" role="list">
+          {people.map(member => (
+            <li key={member.id}>
+              <button type="button" aria-current={member.id === selected.id ? 'true' : undefined}
+                onClick={() => onSelect?.(member.id)}>
+                <span className="avatar" aria-hidden="true">{initials(member.name)}</span>
+                <span><strong>{member.name}</strong><span className="muted">{member.email}</span></span>
+                <span className="muted">{ROLE_LABEL[member.role]} · {STATUS_LABEL[member.status]} · {grantedCount(member)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <section className="team-detail" aria-labelledby="pessoa-titulo">
+        {/* Focus moves here when another person is chosen, so the change is announced. */}
+        <h2 id="pessoa-titulo" tabIndex={-1} ref={headingRef}>{selected.name}</h2>
+        <p className="muted">{selected.email} · {ROLE_LABEL[selected.role]} · {STATUS_LABEL[selected.status]}</p>
+        {selected.role === 'owner'
+          ? <p className="notice">O dono sempre tem todas as permissões, e elas não podem ser retiradas.</p>
+          : <>
+            <fieldset aria-busy={busy}>
+              <legend>Permissões de {selected.name}</legend>
+              {PERMISSIONS.map(permission => (
+                <div key={permission} className="permission">
+                  {/* aria-disabled keeps keyboard focus where it was; the click is ignored while saving. */}
+                  <input type="checkbox" id={`perm-${permission}`} aria-describedby={`perm-${permission}-hint`}
+                    checked={selected.permissions[permission]} aria-disabled={busy}
+                    onChange={event => { if (!busy) onToggle(selected, permission, event.target.checked) }} />
+                  <span>
+                    <label htmlFor={`perm-${permission}`}><strong>{PERMISSION_LABEL[permission]}</strong></label>
+                    <span className="muted" id={`perm-${permission}-hint`}>{PERMISSION_HINT[permission]}</span>
+                  </span>
+                </div>
+              ))}
+            </fieldset>
+            <p className="notice">As permissões valem também no servidor: quem não tem a permissão não consegue fazer a ação por outro caminho. Cada mudança é salva na hora.</p>
+            <button type="button" aria-disabled={busy}
+              onClick={() => { if (!busy) onEnable(selected, selected.status === 'disabled') }}>
+              {selected.status === 'disabled' ? `Reativar ${selected.name}` : `Desativar ${selected.name}`}
+            </button>
+          </>}
+      </section>
+    </div>}
   </>
 }
 
@@ -48,6 +85,9 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const [form, setForm] = useState<InviteForm>({ name: '', email: '', role: 'staff' })
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
@@ -94,7 +134,9 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   if (members === null) return <p>Carregando equipe…</p>
 
   return <>
-    <TeamList members={members} busy={busy}
+    <p className="page-action"><button type="button" className="primary" onClick={() => nameRef.current?.focus()}>Cadastrar pessoa</button></p>
+    <TeamList members={members} busy={busy} selectedId={selectedId} headingRef={headingRef}
+      onSelect={id => { setSelectedId(id); requestAnimationFrame(() => headingRef.current?.focus()) }}
       onToggle={(member, permission, granted) => void runTeamAction(pending, io, {
         call: () => client.rpc('set_member_permission', permissionArgs(member.id, permission, granted)),
         apply: list => withPermission(list, member.id, permission, granted),
@@ -106,9 +148,9 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
         done: `${member.name} ${enabled ? 'reativado' : 'desativado'}.`,
       })} />
     <form onSubmit={invite} aria-labelledby="convidar-titulo">
-      <h2 id="convidar-titulo">Convidar pessoa</h2>
+      <h2 id="convidar-titulo">Cadastrar pessoa</h2>
       <label>Nome
-        <input required maxLength={100} value={form.name}
+        <input ref={nameRef} required maxLength={100} value={form.name}
           onChange={event => setForm({ ...form, name: event.target.value })} />
       </label>
       <label>E-mail
