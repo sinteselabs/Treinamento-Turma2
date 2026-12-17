@@ -76,6 +76,42 @@ jobs:
       - name: Validar build de produção
         run: npm run build
 
+  e2e:
+    name: Ponta a ponta · Playwright e acessibilidade (05-03 · T-015/T-016, informativo)
+    runs-on: ubuntu-latest
+    # Informativo: falha não bloqueia o PR até a equipe decidir (ver spec 05-03).
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Rodar testes ponta a ponta (Supabase falso, sem segredos)
+        run: npm run e2e
+
+      - name: Guardar relatório
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
+
   postgres:
     name: PostgreSQL · schema, RLS & onboarding (T-028/T-029)
     runs-on: ubuntu-latest
