@@ -54,10 +54,13 @@ test('03-03 · tela de conexões mostra estado, ação e avisos', () => {
       connected_at: '2026-12-16T20:00:00Z' }),
     conn({ channel: 'facebook' }),
   ]} />)
-  expect(page).toContain('Conectado em modo simulado · Perfil de demonstração no Google')
+  expect(page).toContain('<h2>Google</h2><span class="badge badge-ok">Conectado em modo simulado</span>')
+  expect(page).toContain('<dt>Perfil da empresa</dt><dd>Perfil de demonstração no Google</dd>')
+  expect(page).toContain('<dt>Conectado em</dt>')
+  expect(page).toContain('Este canal ainda não está conectado')
   expect(page).toContain('Conectar Facebook em modo simulado')
   expect(page).not.toContain('Conectar Google')
-  expect(page).toContain('Somente avaliações novas depois da conexão')
+  expect(page).toContain('Somente avaliações novas, recebidas depois da conexão')
   expect(page).toContain('nenhuma resposta é publicada')
   const busy = renderToStaticMarkup(<ConnectionList busy onConnect={() => {}} connections={[conn()]} />)
   expect(busy).toContain('aria-disabled="true"')

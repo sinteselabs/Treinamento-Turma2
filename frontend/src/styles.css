@@ -164,3 +164,17 @@ main:has(.app-layout) section[aria-label="Acesso à conta"] { margin: 0; }
   .app-sidebar .main-nav { flex-direction: row; overflow-x: auto; }
   .app-sidebar .main-nav a { white-space: nowrap; }
 }
+
+/* Connections as in the wireframe: one card per channel with a state badge. */
+.card-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.app-content h2 { margin: 0; font: 600 1.15rem/1.3 var(--font-heading); }
+.badge { padding: 0.15rem 0.6rem; border: 1px solid var(--border); border-radius: 9999px; font-size: 0.8rem; }
+.badge-ok { border-color: var(--ring); color: #d9b3ff; }
+.badge-alert { border-color: #e0707a; color: #ffb3b9; }
+.connection-list > li { display: grid; gap: 0.75rem; align-content: start; }
+.connection-list dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; margin: 0; }
+.connection-list dt { color: var(--muted-foreground); }
+.connection-list dd { margin: 0; }
+.alert { margin: 0; padding: 0.6rem 0.8rem; border: 1px solid #e0707a; border-radius: var(--radius); background: rgb(224 112 122 / 0.08); }
+.notice { margin: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted-foreground); }
+.app-content > .notice { box-shadow: none; background: none; padding: 0.6rem 0.8rem; }
