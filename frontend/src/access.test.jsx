@@ -5,6 +5,7 @@ import {
   resolveScreen, stillAnswered, withoutAnswered,
 } from './access'
 import { AccountFooter, Workspace } from './AppShell'
+import { validatePasswordUpdate } from './AccountScreen'
 import { InvitationList } from './Invitations'
 
 const row = (role, flags = {}) => ({
@@ -140,9 +141,37 @@ test('layout dos wireframes · barra lateral com logo, comércio, menu, conta e 
   expect(page).toContain('class="app-sidebar"')
   expect(page).toContain('<img src="/brand/mesa10-logo-dark.svg" alt="Mesa10"')
   expect(page).toContain('Respostas automáticas')
-  expect(page).not.toContain('>Automação<')
+  expect(page).toContain('class="short-label">Automação<')
   expect(page).toContain('<h1 id="pagina-titulo">Respostas automáticas</h1>')
   expect(page).toContain('aria-labelledby="pagina-titulo"')
   expect(page).toContain('dona@exemplo.test')
   expect(page).toContain('>Sair</button>')
+})
+
+test('UI/UX · avaliações em preparação oferece atalhos claros conforme permissão', () => {
+  const ownerPage = renderToStaticMarkup(
+    <Workspace access={buildAccess(row('owner', {}))} hash="#/avaliacoes" />)
+  expect(ownerPage).toContain('Nenhuma avaliação recebida ainda')
+  expect(ownerPage).toContain('href="#/conexoes"')
+  expect(ownerPage).toContain('href="#/automacao"')
+
+  const staffViewer = renderToStaticMarkup(
+    <Workspace access={buildAccess(row('staff', { can_view_reviews: true }))} hash="#/avaliacoes" />)
+  expect(staffViewer).toContain('Nenhuma avaliação recebida ainda')
+  expect(staffViewer).not.toContain('href="#/conexoes"')
+  expect(staffViewer).not.toContain('href="#/automacao"')
+})
+
+test('UI/UX · empresa e dados e validação de senha em Minha conta', () => {
+  const companyPage = renderToStaticMarkup(
+    <Workspace access={buildAccess(row('owner', {}))} hash="#/empresa"
+      account={<AccountFooter email="dona@exemplo.test" role="Dono" onSignOut={() => {}} />} />)
+  expect(companyPage).toContain('<h1 id="pagina-titulo">Empresa e dados</h1>')
+  expect(companyPage).toContain('Cadastro do estabelecimento')
+  expect(companyPage).toContain('Dados pessoais, IA e retenção')
+  expect(companyPage).toContain('href="#/conta"')
+
+  expect(validatePasswordUpdate('12345', '12345')).toContain('6 caracteres')
+  expect(validatePasswordUpdate('123456', '654321')).toContain('não conferem')
+  expect(validatePasswordUpdate('123456', '123456')).toBeNull()
 })

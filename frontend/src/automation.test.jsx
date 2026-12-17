@@ -106,7 +106,7 @@ test('03-06 · lê e salva pelo contrato de automation_configs e save_automation
     config_status: 'ok',
   })
   expect(calls.slice(0, 2)).toEqual([
-    'automation_configs.select=enabled, selection_criteria_json, default_tone, config_version, updated_at',
+    'automation_configs.select=enabled, assisted, selection_criteria_json, default_tone, config_version, updated_at',
     'automation_configs.commerce_id=c1',
   ])
 
@@ -123,7 +123,7 @@ test('03-06 · lê e salva pelo contrato de automation_configs e save_automation
     p_default_tone: 'descontraído',
   })
   expect(await saveAutomationConfig(client, 'c1', 2, sampleDraft({ enabled: true }))).toBe(3)
-  expect(calls[2][0]).toBe('save_automation_config')
+  expect(calls[2][0]).toBe('save_reply_preferences')
 
   await expect(loadAutomationConfig({
     from: () => ({
@@ -170,9 +170,9 @@ test('03-06 · formulário mostra estado inicial, inválido, travas, erro de tom
   expect(unconfigured).toContain('Ainda não configurada')
   expect(unconfigured).toContain('até 30 caracteres')
   expect(unconfigured).toContain('Notas do Google que entram na automação')
-  expect(unconfigured.match(/type="checkbox"/g)).toHaveLength(9)
+  expect(unconfigured.match(/type="checkbox"/g)).toHaveLength(8)
   expect(unconfigured).toContain('nenhuma avaliação entrará na automação')
-  expect(unconfigured).toContain('04-02')
+  expect(unconfigured).toContain('Receber sugestões da IA')
   expect(unconfigured).toContain('modo simulado')
   expect(hasAnySelection({ ratings: [], recommendation_types: [], include_without_text: true })).toBe(false)
 
@@ -313,4 +313,27 @@ test('03-06 · envio usa versão carregada, trava recarga, trata 40001 e falha n
   expect(await first).toBe(true)
   expect([sLock.calls, sLock.version, sLock.reloadFailed, sLock.busy, lock.current])
     .toEqual([1, 6, true, false, false])
+})
+
+test('UI/UX · automação mostra resumo da regra, badge de estado e sugestões clicáveis de tom', () => {
+  const activePage = renderToStaticMarkup(
+    <AutomationForm
+      draft={sampleDraft({ enabled: true, default_tone: 'cordial' })}
+      version={3}
+      configStatus="ok"
+      updatedAt="2026-12-17T02:00:00Z"
+      busy={false}
+      toneError={false}
+      conflict={false}
+      reloadFailed={false}
+      message=""
+      onChange={() => {}}
+      onSave={() => {}}
+      onReload={() => {}}
+    />,
+  )
+  expect(activePage).toContain('Automação ativa')
+  expect(activePage).toContain('Regra ativa: responder Google (4, 5★) e Facebook (positivas), somente com texto, em tom cordial.')
+  expect(activePage).toContain('aria-pressed="true" aria-disabled="false">cordial</button>')
+  expect(activePage).toContain('aria-pressed="false" aria-disabled="false">formal</button>')
 })

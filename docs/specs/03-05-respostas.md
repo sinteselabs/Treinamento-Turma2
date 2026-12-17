@@ -48,3 +48,7 @@ Painel **Resposta** (`ReviewResponsePanel.tsx`, `responses.ts`, `responses.css`)
 Em `frontend/`: `npm run test`, `npm run typecheck`, `npm run lint` e `npm run build`. Resultado observado: passaram os 8 arquivos de teste (73 testes, sendo 5 em `src/responses.test.jsx` cobrindo validação até 4096 bytes, contratos de leitura/RPC/`response-actions`, bloqueio de ações quando a leitura falha, permissões independentes, estados simulado/incerto/publicado, conflito `40001` e trava), além de `tsc --noEmit`, `eslint` e `vite build`.
 
 **Não verificado nesta entrega:** hooks com DOM (`jsdom`), chamada HTTP à Edge Function `response-actions` na prévia hospedada e E2E (05-03/05-01).
+
+## Complemento de UX · 17/12/2026
+
+O modo assistido preenche o rascunho de avaliações simuladas. A publicação depende de ação separada e da permissão correspondente. [Testes, resultados e riscos da entrega](../../.blueprint/journal/sessions/2026-12-17-ux-mesa10.md).

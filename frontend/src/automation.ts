@@ -13,7 +13,7 @@ export const RECOMMENDATION_LABEL: Record<RecommendationType, string> = {
   negative: 'Recomendações negativas',
 }
 
-export const SUGGESTED_TONES = ['cordial', 'formal', 'descontraído', 'acolhedor', 'objetivo'] as const
+export const SUGGESTED_TONES = ['cordial', 'profissional', 'formal', 'descontraído', 'acolhedor', 'objetivo'] as const
 
 export type SelectionCriteria = {
   ratings: Rating[]
@@ -22,6 +22,7 @@ export type SelectionCriteria = {
 }
 
 export type AutomationDraft = {
+  assisted?: boolean
   enabled: boolean
   selection_criteria: SelectionCriteria
   default_tone: string
@@ -121,6 +122,7 @@ export function hasAnySelection(criteria: SelectionCriteria): boolean {
 }
 
 type ConfigRow = {
+  assisted?: boolean
   enabled: boolean
   selection_criteria_json: unknown
   default_tone: string | null
@@ -134,7 +136,7 @@ export async function loadAutomationConfig(
 ): Promise<AutomationConfig> {
   const { data, error } = await client
     .from('automation_configs')
-    .select('enabled, selection_criteria_json, default_tone, config_version, updated_at')
+    .select('enabled, assisted, selection_criteria_json, default_tone, config_version, updated_at')
     .eq('commerce_id', commerceId)
     .maybeSingle()
   if (error) throw error
@@ -142,6 +144,7 @@ export async function loadAutomationConfig(
   const row = data as ConfigRow
   const { criteria, status } = normalizeCriteria(row.selection_criteria_json)
   return {
+    assisted: row.assisted === true,
     enabled: row.enabled === true,
     selection_criteria: criteria,
     default_tone: row.default_tone ?? '',
@@ -178,8 +181,8 @@ export async function saveAutomationConfig(
   draft: AutomationDraft,
 ): Promise<number> {
   const { data, error } = await client.rpc(
-    'save_automation_config',
-    saveConfigArgs(commerceId, expectedVersion, draft),
+    'save_reply_preferences',
+    { ...saveConfigArgs(commerceId, expectedVersion, draft), p_assisted: Boolean(draft.assisted && !draft.enabled) },
   )
   if (error) throw error
   return data as number
@@ -280,7 +283,7 @@ export async function runSaveAutomation(
     io.setMessage(
       draft.enabled
         ? 'Respostas automáticas ativadas e configuração salva.'
-        : 'Configuração salva com automação desativada.',
+        : draft.assisted ? 'Configuração salva. As sugestões estão disponíveis nas avaliações simuladas.' : 'Configuração salva com automação desativada.',
     )
     try {
       const latest = await io.reload()

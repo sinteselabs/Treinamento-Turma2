@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { AppShell } from './AppShell'
+import { ChannelIcon } from './ConnectionsScreen'
 
 type Mode = 'login' | 'register' | 'recover' | 'update'
 
@@ -111,11 +112,13 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [messageTone, setMessageTone] = useState<'neutral' | 'error' | 'ok'>('neutral')
 
   function switchMode(nextMode: Mode) {
     setMode(nextMode)
     setPassword('')
     setMessage('')
+    setMessageTone('neutral')
   }
 
   const watcher = useRef<ReturnType<typeof watchSession> | null>(null)
@@ -125,6 +128,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
       setLoading(false)
       setPassword(value => nextPasswordForSession(next, value))
       setMessage(notice)
+      setMessageTone(notice ? 'error' : 'neutral')
       if (!recovery) setMode('login')
       else setMode('update')
     })
@@ -137,11 +141,13 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
     if (busy) return
     setBusy(true)
     setMessage('')
+    setMessageTone('neutral')
     try {
       if (mode === 'login') {
         const { error } = await client.auth.signInWithPassword({ email, password })
         if (!error) setPassword('')
         setMessage(error ? 'E-mail ou senha inválidos.' : '')
+        setMessageTone(error ? 'error' : 'neutral')
       } else if (mode === 'register') {
         const { error } = await client.auth.signUp({
           email, password, options: { emailRedirectTo: window.location.origin },
@@ -150,24 +156,29 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
         setMessage(error
           ? 'Não foi possível concluir o cadastro. Verifique os dados e tente novamente.'
           : 'Confira seu e-mail para confirmar o cadastro, se a confirmação estiver habilitada.')
+        setMessageTone(error ? 'error' : 'ok')
       } else if (mode === 'recover') {
         const { error } = await client.auth.resetPasswordForEmail(email, {
           redirectTo: window.location.origin,
         })
         setMessage(resolveRecoverMessage(error))
+        setMessageTone(error ? 'error' : 'ok')
       } else {
         const { error } = await client.auth.updateUser({ password })
         if (error) {
           setMessage('Não foi possível alterar a senha. Tente novamente.')
+          setMessageTone('error')
         } else {
           setPassword('')
           setMode('login')
           watcher.current?.finishRecovery()
           setMessage('Senha atualizada.')
+          setMessageTone('ok')
         }
       }
     } catch {
       setMessage('Não foi possível concluir a operação. Tente novamente.')
+      setMessageTone('error')
     } finally {
       setBusy(false)
     }
@@ -177,13 +188,18 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
     if (busy) return
     setBusy(true)
     setMessage('')
+    setMessageTone('neutral')
     try {
       const { error } = await client.auth.signInWithOAuth({
         provider: 'google', options: { redirectTo: window.location.origin },
       })
-      if (error) setMessage('Não foi possível entrar com Google. Tente novamente.')
+      if (error) {
+        setMessage('Não foi possível entrar com Google. Tente novamente.')
+        setMessageTone('error')
+      }
     } catch {
       setMessage('Não foi possível entrar com Google. Tente novamente.')
+      setMessageTone('error')
     } finally {
       setBusy(false)
     }
@@ -196,15 +212,21 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
       const { error } = await watcher.current!.signOut()
       if (error) {
         setMessage('Não foi possível sair. Tente novamente.')
+        setMessageTone('error')
       }
     } catch {
       setMessage('Não foi possível sair. Tente novamente.')
+      setMessageTone('error')
     } finally {
       setBusy(false)
     }
   }
 
   if (loading) return <p>Carregando acesso…</p>
+
+  const submitLabel = busy
+    ? mode === 'login' ? 'Entrando…' : mode === 'register' ? 'Criando conta…' : mode === 'recover' ? 'Enviando…' : 'Salvando…'
+    : mode === 'register' ? 'Criar conta' : mode === 'recover' ? 'Enviar instruções' : mode === 'update' ? 'Salvar nova senha' : 'Entrar'
 
   return (
     <section aria-label="Acesso à conta">
@@ -215,7 +237,35 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
         </>
       ) : (
         <>
-          <h2>{mode === 'register' ? 'Criar conta' : mode === 'recover' ? 'Recuperar senha' : mode === 'update' ? 'Definir nova senha' : 'Entrar'}</h2>
+          {(mode === 'login' || mode === 'register') && (
+            <div className="auth-tabs" role="tablist" aria-label="Escolha como acessar">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'login'}
+                disabled={busy}
+                onClick={() => switchMode('login')}
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'register'}
+                disabled={busy}
+                onClick={() => switchMode('register')}
+              >
+                Criar conta
+              </button>
+            </div>
+          )}
+          <h2>{mode === 'register' ? 'Criar conta' : mode === 'recover' ? 'Recuperar senha' : mode === 'update' ? 'Definir nova senha' : 'Entrar no Mesa10'}</h2>
+          {mode === 'register' && (
+            <p className="muted">Dono de comércio: crie sua conta para cadastrar o estabelecimento. Convidado: use o mesmo e-mail do convite.</p>
+          )}
+          {mode === 'recover' && (
+            <p className="muted">Informe seu e-mail para receber o link de redefinição de senha.</p>
+          )}
           <form onSubmit={submit}>
             {mode !== 'update' && (
               <label>E-mail
@@ -224,29 +274,41 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
               </label>
             )}
             {mode !== 'recover' && (
-              <label>Senha
+              <label>{mode === 'register' || mode === 'update' ? 'Senha (mínimo 6 caracteres)' : 'Senha'}
                 <input type="password" required
+                  minLength={mode === 'register' || mode === 'update' ? 6 : undefined}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password} onChange={event => setPassword(event.target.value)} />
               </label>
             )}
             <button type="submit" className="primary" disabled={busy}>
-              {busy && mode === 'login' ? 'Entrando…'
-                : mode === 'register' ? 'Criar conta' : mode === 'recover' ? 'Enviar instruções' : mode === 'update' ? 'Salvar nova senha' : 'Entrar'}
+              {submitLabel}
             </button>
           </form>
-          {/* Wireframe 03-00: e-mail and password first; the other ways in stay as secondary actions. */}
+          {mode === 'login' && (
+            <>
+              <div className="auth-divider" aria-hidden="true">ou</div>
+              <button type="button" className="button-outline oauth-button" onClick={googleSignIn} disabled={busy}>
+                <ChannelIcon channel="google" className="button-icon" />
+                Entrar com Google
+              </button>
+            </>
+          )}
+          {/* Wireframe 03-00: e-mail and password first; recovery and mode reset stay quiet below. */}
           <nav aria-label="Outras opções de acesso" className="secondary-actions">
-            {mode === 'login' && <button type="button" onClick={googleSignIn} disabled={busy}>Entrar com Google</button>}
-            {mode !== 'login' && <button type="button" disabled={busy} onClick={mode === 'update' ? signOut : () => switchMode('login')}>Voltar para entrar</button>}
-            {mode === 'login' && <>
-              <button type="button" disabled={busy} onClick={() => switchMode('register')}>Criar conta</button>
+            {(mode === 'recover' || mode === 'update') && (
+              <button type="button" disabled={busy} onClick={mode === 'update' ? signOut : () => switchMode('login')}>
+                Voltar para entrar
+              </button>
+            )}
+            {mode === 'login' && (
               <button type="button" disabled={busy} onClick={() => switchMode('recover')}>Esqueci minha senha</button>
-            </>}
+            )}
           </nav>
         </>
       )}
-      <p role="status" aria-live="polite">{message}</p>
+      <p role="status" aria-live="polite"
+        className={messageTone === 'error' ? 'alert' : messageTone === 'ok' ? 'notice-ok' : undefined}>{message}</p>
       {!session && <p className="muted">Cada comércio acessa somente os próprios dados e as ações liberadas pelo dono.</p>}
     </section>
   )

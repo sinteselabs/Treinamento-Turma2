@@ -70,18 +70,14 @@ test('03-03 · tela de conexões mostra estado, ação e avisos', () => {
   expect(busy).toContain('aria-disabled="true"')
 })
 
-test('03-03 · primeiros passos retomáveis até os dois canais conectarem', () => {
+test('03-03 · primeiros passos retomáveis com qualquer canal', () => {
   const steps = renderToStaticMarkup(<OnboardingSteps connections={[
     conn({ status: 'connected' }), conn({ channel: 'facebook' })]} />)
-  // Google já conectado: a etapa atual é a 3, Conectar Facebook.
   expect(steps).toContain('Etapa 3 de 4')
-  expect(steps).toContain('<li class="current" aria-current="step"><span class="step-mark" aria-hidden="true">3</span>Conectar Facebook</li>')
-  expect(steps).toContain('Dados básicos<span class="visually-hidden"> (concluída)</span>')
-  expect(steps).toContain('<dt>Facebook</dt><dd>Não conectado</dd>')
-  expect(steps).toContain('href="#/conexoes"')
-  expect(steps).toContain('<h2 id="primeiros-passos">')
+  expect(steps).toContain('href="#/automacao"')
+  expect(steps).toContain('Pular por agora')
   expect(renderToStaticMarkup(<OnboardingSteps connections={[
-    conn({ status: 'connected' }), conn({ channel: 'facebook', status: 'connected' })]} />)).toBe('')
+    conn({ status: 'connected' }), conn({ channel: 'facebook', status: 'connected' })]} />)).toContain('Escolher como responder')
 })
 
 test('03-03 · conectar usa as mensagens das conexões e relê a lista', async () => {
@@ -118,7 +114,7 @@ test('03-03 · revisão #79 · releitura falha depois de conectar: estado confir
     refresh: () => {}, connect: () => {} }} />)
   expect(page).toContain('Consultar de novo')
   expect(page).not.toContain('Conectar Google')
-  expect(renderToStaticMarkup(<OnboardingSteps connections={state.list} />)).toContain('<dt>Google</dt><dd>Conectado em modo simulado</dd>')
+  expect(renderToStaticMarkup(<OnboardingSteps connections={state.list} />)).toContain('Configurar automação')
 })
 
 test('03-03 · revisão #79 · trava compartilhada: sair e voltar da tela não gera segunda escrita', async () => {
@@ -164,7 +160,7 @@ test('layout dos wireframes · primeiro acesso começa na etapa 1 de 4', () => {
 
 test('layout dos wireframes · etapa atual com Facebook conectado e Google não; tudo concluído', () => {
   const steps = renderToStaticMarkup(<OnboardingSteps connections={[conn(), conn({ channel: 'facebook', status: 'connected' })]} />)
-  expect(steps).toContain('Etapa 2 de 4')
-  expect(steps).toContain('aria-current="step"><span class="step-mark" aria-hidden="true">2</span>Conectar Google')
+  expect(steps).toContain('Etapa 3 de 4')
+  expect(steps).toContain('aria-current="step"><span class="step-mark" aria-hidden="true">3</span>Escolher como responder')
   expect(stepOf([true, true, true, true])).toBe('Etapa 4 de 4')
 })

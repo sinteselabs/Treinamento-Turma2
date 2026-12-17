@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mesa10</title>
     <meta name="theme-color" content="#11100f" />
+    <script>
+      try {
+        var t = localStorage.getItem('mesa10-tema') || localStorage.getItem('sintese-tema');
+        if (t === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#f6f4ef');
+        }
+      } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Sora:wght@500;600;700&display=swap"
+    />
     <link rel="icon" type="image/svg+xml" href="/brand/mesa10-symbol-light.svg" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/svg+xml" href="/brand/mesa10-symbol-dark.svg" media="(prefers-color-scheme: dark)" />
   </head>

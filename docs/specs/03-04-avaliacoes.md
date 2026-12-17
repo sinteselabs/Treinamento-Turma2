@@ -51,3 +51,7 @@ Tela **Avaliações** (`ReviewsScreen.tsx`, `reviews.ts`, `reviews.css`) ligada 
 Em `frontend/`: `npm run test`, `npm run typecheck`, `npm run lint` e `npm run build`. Resultado observado: passaram os 7 arquivos de teste (68 testes, sendo 5 em `src/reviews.test.jsx` cobrindo parâmetros/limite de `list_reviews`, histórico condicional por `author_external_id`, mesclagem de páginas, erros `42501`/`28000`/`22023`, marcação da tela e limpeza da lista na troca de filtros/atualização com promessas controladas), além de `tsc --noEmit`, `eslint` e `vite build`.
 
 **Não verificado nesta entrega:** hooks com DOM (`jsdom`), p95 da tela (T-017), E2E (05-03/05-01) e chamada real contra o Supabase de prévia.
+
+## Complemento de UX · 17/12/2026
+
+A tela passa a consultar review_inbox, com totais, status e período. O dono pode gerar uma amostra sintética se a lista estiver vazia. [Testes, resultados e riscos da entrega](../../.blueprint/journal/sessions/2026-12-17-ux-mesa10.md).

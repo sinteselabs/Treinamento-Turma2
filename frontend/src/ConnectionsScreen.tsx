@@ -1,3 +1,4 @@
+import { loadAutomationConfig } from './automation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -81,7 +82,7 @@ export function connectChannel(lock: { current: boolean }, io: TeamIO<ChannelCon
 }
 
 // Onboarding steps from the wireframe (03-00): "Etapa N de 4", done and current marked.
-const STEPS = ['Dados básicos', 'Conectar Google', 'Conectar Facebook', 'Avaliações da automação']
+const STEPS = ['Dados básicos', 'Conectar um canal', 'Escolher como responder', 'Experimentar uma avaliação']
 
 export function OnboardingProgress({ done }: { done: boolean[] }) {
   const current = done.findIndex(step => !step)
@@ -104,36 +105,64 @@ export const stepOf = (done: boolean[]) => {
 }
 
 // UC-02 / D-008: onboarding ends with the commerce; channels and automation resume from here.
-export function OnboardingSteps({ connections, commerceName }: { connections: ChannelConnection[]; commerceName?: string }) {
-  if (connections.every(connection => connection.status === 'connected')) return null
-  const byChannel = (channel: Channel) => connections.find(connection => connection.channel === channel)
-  const done = [true, byChannel('google')?.status === 'connected', byChannel('facebook')?.status === 'connected', false]
-  return (
-    <aside aria-labelledby="primeiros-passos" className="onboarding">
-      <p className="eyebrow">{stepOf(done)}</p>
+export function OnboardingSteps({ connections, client, commerceId }: {
+  connections: ChannelConnection[]
+  client?: SupabaseClient
+  commerceId?: string
+}) {
+  const connected = connections.some(c => c.status === 'connected')
+  const [configured, setConfigured] = useState(false)
+  useEffect(() => {
+    if (!client || !commerceId || !connected) return
+    let active = true
+    loadAutomationConfig(client, commerceId).then(config => {
+      if (active) setConfigured(config.config_status === 'ok')
+    }).catch(() => { /* Mantém o atalho se a configuração estiver indisponível. */ })
+    return () => { active = false }
+  }, [client, commerceId, connected])
+  const skipKey = 'mesa10:skip:' + commerceId
+  const [skipped, setSkipped] = useState(() => {
+    try { return sessionStorage.getItem(skipKey) === 'yes' } catch { return false }
+  })
+  function skip(value: boolean) {
+    setSkipped(value)
+    try { sessionStorage.setItem(skipKey, value ? 'yes' : 'no') } catch { /* Estado em memória. */ }
+  }
+  if (configured || !connections.length) return null
+  if (skipped) return <button type="button" onClick={() => skip(false)}>Retomar primeiros passos</button>
+  return <aside aria-labelledby="primeiros-passos" className="onboarding">
+    <div className="onboarding-head">
       <h2 id="primeiros-passos">Primeiros passos</h2>
-      <div className="onboarding-body">
-        <OnboardingProgress done={done} />
-        <div className="summary-card">
-        <p className="eyebrow">Resumo das escolhas</p>
-        <dl className="summary">
-          {commerceName && <div className="summary-row"><dt>Comércio</dt><dd>{commerceName}</dd></div>}
-          {connections.map(connection => (
-            <div key={connection.channel} className="summary-row">
-              <dt>{CHANNEL_LABEL[connection.channel]}</dt><dd>{connectionState(connection)}</dd>
-            </div>
-          ))}
-          <div className="summary-row"><dt>Avaliações nas respostas automáticas</dt><dd><a href="#/automacao">Configurar automação</a></dd></div>
-        </dl>
-        </div>
-      </div>
-      <p><a href="#/conexoes">Continuar pelas conexões</a></p>
-    </aside>
-  )
+      <p className="eyebrow">{stepOf([true, connected, false, false])}</p>
+    </div>
+    <OnboardingProgress done={[true, connected, false, false]} />
+    <p>{connected ? 'Um canal já é suficiente. Você pode responder pessoalmente ou configurar a automação.'
+      : 'Escolha Google ou Facebook para começar a receber avaliações.'}</p>
+    <div className="inline-actions">
+      {connected ? <a href="#/automacao" className="action-link primary">Configurar automação</a>
+        : <a href="#/conexoes" className="action-link primary">Conectar canal</a>}
+      <button type="button" onClick={() => skip(true)}>Pular por agora</button>
+    </div>
+  </aside>
 }
 
 const TONE: Record<ChannelConnection['status'], string> = {
   connected: 'ok', pending: 'neutral', disconnected: 'neutral', expired: 'alert', error: 'alert',
+}
+
+export function ChannelIcon({ channel, className = 'channel-icon' }: { channel: Channel; className?: string }) {
+  if (channel === 'google') {
+    return (
+      <svg className={className} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M21.35 11.1H12v3.2h5.35c-.5 2.4-2.5 3.9-5.35 3.9a6.2 6.2 0 1 1 0-12.4c1.55 0 2.95.55 4.05 1.5l2.3-2.3A9.4 9.4 0 0 0 12 2.5a9.5 9.5 0 1 0 0 19c5.5 0 9.15-3.85 9.15-9.25 0-.6-.05-1.15-.15-1.15Z" />
+      </svg>
+    )
+  }
+  return (
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M13.5 21v-7.8h2.6l.4-3h-3V8.3c0-.9.25-1.5 1.5-1.5h1.6V4.1c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.45-4 4.1v2.1H7.5v3h2.7V21h3.3Z" />
+    </svg>
+  )
 }
 
 // Wireframe card per channel: name and state badge, account, dates, problem and action.
@@ -142,6 +171,7 @@ export function ConnectionList({ connections, busy, onConnect }: {
   busy: boolean
   onConnect: (connection: ChannelConnection) => void
 }) {
+  const allConnected = connections.length > 0 && connections.every(connection => connection.status === 'connected')
   return <>
     <p className="notice">Somente avaliações novas, recebidas depois da conexão, entram no site.
       No modo simulado, as avaliações são de demonstração e nenhuma resposta é publicada no Google ou no Facebook.</p>
@@ -153,25 +183,34 @@ export function ConnectionList({ connections, busy, onConnect }: {
         return (
           <li key={connection.channel}>
             <div className="card-head">
-              <h2>{label}</h2>
-              <span className={`badge badge-${TONE[connection.status]}`}>{connectionState(connection)}</span>
+              <ChannelIcon channel={connection.channel} />
+              <h2>{label}</h2><span className={`badge badge-${TONE[connection.status]}`}>{connectionState(connection)}</span>
             </div>
             {connection.status === 'disconnected'
-              ? <p>Este canal ainda não está conectado.</p>
-              : <dl>
-                {connection.external_account_name && <>
-                  <dt>{connection.channel === 'google' ? 'Perfil da empresa' : 'Página'}</dt>
-                  <dd>{connection.external_account_name}</dd>
-                </>}
-                {connection.last_sync_at && <>
-                  <dt>Última leitura</dt>
-                  <dd>{DATE.format(new Date(connection.last_sync_at))}{connection.last_sync_status === 'error' && ' · falhou'}</dd>
-                </>}
-                {connection.connected_at && <>
-                  <dt>Conectado em</dt>
-                  <dd>{DATE.format(new Date(connection.connected_at))}</dd>
-                </>}
-              </dl>}
+              ? <p className="muted">Este canal ainda não está conectado.</p>
+              : <>
+                {connection.status === 'connected' && (
+                  <p className="muted">
+                    {connection.mode === 'simulated'
+                      ? 'Recebendo avaliações novas de demonstração. Nenhuma resposta é publicada externamente.'
+                      : 'Canal conectado e pronto para acompanhar novas avaliações.'}
+                  </p>
+                )}
+                <dl className="connection-meta">
+                  {connection.external_account_name && <>
+                    <dt>{connection.channel === 'google' ? 'Perfil da empresa' : 'Página'}</dt>
+                    <dd>{connection.external_account_name}</dd>
+                  </>}
+                  {connection.last_sync_at && <>
+                    <dt>Última leitura</dt>
+                    <dd>{DATE.format(new Date(connection.last_sync_at))}{connection.last_sync_status === 'error' && ' · falhou'}</dd>
+                  </>}
+                  {connection.connected_at && <>
+                    <dt>Conectado em</dt>
+                    <dd>{DATE.format(new Date(connection.connected_at))}</dd>
+                  </>}
+                </dl>
+              </>}
             {problem && <p className="alert">{problem}</p>}
             {action && (
               <button type="button" aria-disabled={busy}
@@ -186,6 +225,16 @@ export function ConnectionList({ connections, busy, onConnect }: {
         )
       })}
     </ul>
+    {allConnected && (
+      <div className="empty-card">
+        <h2>Canais conectados</h2>
+        <p>Os dois canais já estão conectados. Próximo passo: escolher quais avaliações entram nas respostas automáticas ou acompanhar a lista.</p>
+        <div className="inline-actions">
+          <a href="#/automacao" className="action-link primary">Configurar respostas automáticas</a>
+          <a href="#/avaliacoes" className="action-link">Ver avaliações</a>
+        </div>
+      </div>
+    )}
   </>
 }
 
@@ -203,6 +252,11 @@ export function ConnectionsScreen({ state }: { state: ReturnType<typeof useConne
   return <>
     <ConnectionList connections={connections} busy={busy}
       onConnect={connection => void connect(connection).then(() => statusRef.current?.focus())} />
+    <div className="inline-actions">
+      {connections.some(c => c.status === 'connected') &&
+        <a className="action-link primary" href="#/automacao">Escolher como responder</a>}
+      <a className="action-link" href="#/avaliacoes">Ir para avaliações</a>
+    </div>
     {(stale || loadError) && !busy && <p>
       {stale ? 'A conexão foi salva, mas não foi possível atualizar a lista.'
         : 'Não foi possível atualizar as conexões.'}{' '}
