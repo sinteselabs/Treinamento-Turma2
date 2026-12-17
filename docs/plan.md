@@ -78,17 +78,17 @@ Os comandos são contratos do plano; ainda não existem e serão confirmados qua
 | 03-04 | Criar tela de avaliações e histórico de autor | Pedro e Sofia | 03-00, 03-01, 03-07 | `specs/03-04-avaliacoes.md` | [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11) |
 | 03-05 | Criar tela de resposta manual, edição, exclusão e estados | Pedro e Sofia | 03-00, 03-04, 03-08 | `specs/03-05-respostas.md` | [#12](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/12) |
 | 03-06 | Criar tela da configuração da seleção e ativação automática | Pedro e Sofia | 03-00, 03-09 | `specs/03-06-configuracao.md` | [#13](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/13) |
-| 03-07 | Criar consulta paginada de avaliações (RPC) | Pedro e Sofia | 01-08, 02-01, 02-03 | `specs/03-07-consulta-avaliacoes.md` | Issue a criar |
-| 03-08 | Criar funções de resposta, edição e exclusão com permissão e versão | Calderón | 01-08, 03-02, 02-02, 02-04 | `specs/03-08-funcoes-resposta.md` | Issue a criar |
-| 03-09 | Criar gravação da configuração e elegibilidade | Lucas | 01-08, 03-02 | `specs/03-09-elegibilidade.md` | Issue a criar |
+| 03-07 | Criar consulta paginada de avaliações (RPC) | Pedro e Sofia | 01-08, 02-01, 02-03 | `specs/03-07-consulta-avaliacoes.md` | [#81](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/81) |
+| 03-08 | Criar funções de resposta, edição e exclusão com permissão e versão | Calderón | 01-08, 03-02, 02-02, 02-04 | `specs/03-08-funcoes-resposta.md` | [#82](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/82) |
+| 03-09 | Criar gravação da configuração e elegibilidade | Lucas | 01-08, 03-02 | `specs/03-09-elegibilidade.md` | [#83](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/83) |
 | 04-01 | Criar mascaramento, geração, validações e fallback da IA | Calderón e Lucas | — | `specs/04-01-ia-guardrails.md` | [#14](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/14) |
 | 04-02 | Ligar a fila à elegibilidade e à publicação | Calderón e Lucas, integração com Pedro e Sofia | 04-04, 03-08, 03-09 | `specs/04-02-automacao.md` | [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15) |
 | 04-03 | Criar encerramento de conta e exclusão dos dados locais | Pedro e Sofia, apoio de Lucas | 04-05, 03-08 | `specs/04-03-retencao-exclusao.md` | [#16](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/16) |
-| 04-04 | Criar base da fila, tentativas e reconciliação com IA e canal falsos | Lucas, com Calderón | 01-08, 01-09, 04-01 | `specs/04-04-base-fila.md` | Issue a criar |
-| 04-05 | Criar expiração agendada dos dados locais | Lucas | 01-08 | `specs/04-05-expiracao.md` | Issue a criar |
+| 04-04 | Criar base da fila, tentativas e reconciliação com IA e canal falsos | Lucas, com Calderón | 01-08, 01-09, 04-01 | `specs/04-04-base-fila.md` | [#84](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/84) |
+| 04-05 | Criar expiração agendada dos dados locais | Lucas | 01-08 | `specs/04-05-expiracao.md` | [#85](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/85) |
 | 05-01 | Verificar segurança, acessibilidade, desempenho e fluxo real | Toda a equipe | 03-03, 04-03, 05-03 | `specs/05-01-validacao.md` | [#17](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/17) |
 | 05-02 | Publicar versão validada e entregar operação a Erick | Toda a equipe; Lucas conduz deploy | 05-01 | `specs/05-02-entrega.md` | [#18](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/18) |
-| 05-03 | Criar base de testes ponta a ponta e acessibilidade | Quem liberar primeiro | 01-02 | `specs/05-03-base-e2e.md` | Issue a criar |
+| 05-03 | Criar base de testes ponta a ponta e acessibilidade | Quem liberar primeiro | 01-02 | `specs/05-03-base-e2e.md` | [#86](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/86) |
 
 ### Acompanhamento no GitHub Issues
 
