@@ -21,6 +21,13 @@ Deno.test("T-001 · resposta fica na avaliação certa e é identificada como si
   assert.throws(() => get_reply({ connection, review_external_id: "google-sim-005" }, store), ReplyNotFoundError)
 })
 
+Deno.test("T-001 · avaliação acrescentada aceita resposta simulada", () => {
+  const store: GoogleReplyStore = new Map()
+  const reply = publish_reply({ ...base, review_external_id: "google-sim-029" }, store)
+  assert.equal(reply.review_external_id, "google-sim-029")
+  assert.deepEqual([reply.origin, reply.externally_published], ["synthetic", false])
+})
+
 Deno.test("T-009 · repetir o mesmo texto não cria segunda resposta; outro texto conflita", () => {
   const store: GoogleReplyStore = new Map()
   const first = publish_reply(base, store)
