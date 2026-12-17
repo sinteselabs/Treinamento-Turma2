@@ -1,18 +1,18 @@
 # Preparar a prévia Supabase (D-010)
 
-**Estado em 2026-12-16:** projeto Free isolado `mesa10-preview` criado na organização `pedro`, região São Paulo, ref `luopzvbadrgtnpbgtgdu`. A função pública `health` foi publicada e testada remotamente; migrações, Auth, frontend e demais provas deste roteiro continuam pendentes. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações e observabilidade. A revisão da função ocorreu no PR #57.
+**Estado em 2026-12-16:** projeto Free isolado `mesa10-preview` criado na organização `pedro`, região São Paulo, ref `luopzvbadrgtnpbgtgdu`. A função pública `health` foi publicada e testada remotamente; o frontend local alcançou a API com a chave publicável. O acesso anônimo a comércios, membros e avaliações foi recusado. As seis versões de migração constam no histórico remoto. Falta validar Auth com duas contas. A prévia Cloudflare existente continua ativa. Pedro/Sofia validam Auth e comércio; Calderón/Lucas aplicam migrações e observabilidade. A revisão da função ocorreu no PR #57.
 
 ## 1. Criar o ambiente isolado
 
 1. Criar **um projeto Free exclusivo de prévia** na organização escolhida pela equipe. Guardar Project ID/ref, URL e senha do banco em gerenciador de segredos. Não criar projeto de produção por este roteiro.
 2. Conferir no painel a franquia e a possibilidade de pausa por inatividade. Não prometer execução contínua gratuita. Confirmar que o banco está vazio de dados de clientes.
-3. Instalar a [CLI Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started) e conferir sua versão. Executar `supabase login` de forma interativa. Na raiz do repositório, usar `supabase link --project-ref <PROJECT_REF>` somente depois de conferir que o ID aponta para a prévia. A CLI pode solicitar a senha do banco; nunca colá-la em issue, PR, terminal gravado ou `.env` versionado.
+3. A CLI está nas dependências de desenvolvimento de `frontend/`. Nessa pasta, executar `npm ci` e `npx supabase login` em terminal próprio. Voltar à raiz e executar `npx --prefix frontend supabase link --project-ref luopzvbadrgtnpbgtgdu` após confirmar o destino. A pasta `supabase/` já existe. Manter tokens e senhas fora do chat e do Git.
 
 ## 2. Aplicar a base de dados
 
 1. Conferir a ordem e o diff dos arquivos de `supabase/migrations/`, começando pelo esquema, RLS e `create_commerce`. O script `supabase/tests/bootstrap.sql` **é só para banco descartável** e não deve ser aplicado no projeto hospedado.
 2. Rodar `supabase/tests/run-local.ps1` com PostgreSQL 18 CLI para repetir os testes locais. No CI, conferir o job `PostgreSQL · schema, RLS & onboarding` da revisão integrada.
-3. Num projeto de prévia vazio e confirmado, executar `supabase db push --remote`. Depois inspecionar tabelas, RLS, políticas e função no painel. Os testes locais usam um `auth.users` simplificado; por isso a compatibilidade com Supabase real ainda precisa ser provada.
+3. Comparar primeiro as migrações locais e remotas. Se já houver tabelas, verificar divergências e pedir aprovação antes de registrar uma linha de base com `db pull`. Antes de aplicar mudanças, revisar a simulação com `npx --prefix frontend supabase db push --dry-run --remote` e obter aprovação. Depois inspecionar tabelas, RLS, políticas e função no painel. Os testes locais usam um `auth.users` simplificado; por isso a compatibilidade com Supabase real ainda precisa ser provada.
 
 ## 3. Configurar Auth e e-mail
 

@@ -41,9 +41,13 @@ FR-05, FR-09, UC-02, UC-03, D-008.
 
 O adaptador Google sintético usa dados determinísticos sem PII, IDs distintos dos fixtures compartilhados e mantém origem sintética/simulação explícitas. A paginação conserva o cursor temporal inclusive ao terminar e rejeita cursores de página sem `page_size` ou inválidos. Os cenários de timeout diferenciam gravação ocorrida e não ocorrida; reconciliação consulta somente o estado mantido pelo simulador e não recebe confirmação arbitrária. Leitura e publicação validam falhas conhecidas, entradas, avaliação e comércio. Não houve chamada de rede nem publicação externa.
 
+Em 2026-12-16, foram acrescentadas 23 avaliações fornecidas para a demonstração aos catálogos Python legado e Deno ativo (`google-sim-007` a `google-sim-029`). As notas e o estilo informal, inclusive os casos exagerados, foram preservados. Marca e nomes de atendentes foram substituídos por nomes fictícios; autores, IDs e datas também são fictícios. As datas de julho de 2026 foram atribuídas apenas para manter paginação e corte temporal determinísticos. O catálogo Google passa a ter 29 IDs únicos, além da duplicata deliberada de `google-sim-006`. O simulador Meta não foi alterado, pois as avaliações recebidas têm estrelas e não recomendações positivas/negativas.
+
 ## Como testar
 
 Na worktree desta entrega, `cd backend && python3 -m pytest ../tests/test_google_synthetic.py ../tests/test_synthetic_reviews.py -q` passou: **52 testes**. `git diff --check` passou. A suíte backend completa e os gates de frontend não foram executados nesta validação; o ambiente atual não tem `uv` nem `fastapi`. CI anterior não substitui esta validação local e deverá ser reexecutado após atualizar a PR.
+
+Na ampliação de 2026-12-16, `cd backend && uv run --locked pytest -q` passou com **95 testes**; `cd supabase/functions && npx --yes deno@2.9.9 test --node-modules-dir=auto google-reviews/` passou com **23 testes**; `npx --yes deno@2.9.9 check --node-modules-dir=auto google-reviews/index.ts google-reviews/replies.ts` passou. Um comparador local confirmou os mesmos 23 pares de nota/texto nos catálogos Python e Deno. Os demais gates serão registrados no PR. A prova externa de leitura/publicação real segue pendente.
 
 ## Como trocar para a API real
 

@@ -35,7 +35,11 @@ Deno.test("normalizes timestamps and requires a timezone", () => {
 
 Deno.test("deduplicates repeated external IDs once", () => {
   const reviews = GOOGLE_SYNTHETIC_CATALOG.map((raw) => normalizeReview(raw as Record<string, unknown>))
-  assertEquals(deduplicateReviews(reviews).length, 6)
+  assertEquals(deduplicateReviews(reviews).length, 29)
+  const supplied = reviews.filter((review) => Number(review.external_id.slice(-3)) >= 7)
+  assertEquals(supplied.length, 23)
+  assertEquals([1, 2, 3, 4, 5].map((rating) => supplied.filter((review) => review.rating === rating).length), [10, 3, 1, 2, 7])
+  assertEquals(supplied.every((review) => !/Meatz|Kelvin|Kelven/.test(review.text ?? "")), true)
 })
 
 Deno.test("fetch excludes reviews at or before the connection cutoff", () => {
@@ -43,19 +47,21 @@ Deno.test("fetch excludes reviews at or before the connection cutoff", () => {
     ...connection,
     connected_at: "2026-04-13T11:40:00Z",
   })
-  assertEquals(page.reviews.map((review) => review.external_id), [
+  assertEquals(page.reviews.slice(0, 2).map((review) => review.external_id), [
     "google-sim-005",
     "google-sim-006",
   ])
+  assertEquals(page.reviews.length, 25)
 })
 
 Deno.test("cursor excludes reviews already synchronized", () => {
   const page = fetch_new_reviews(connection, "2026-03-12T18:15:00Z")
-  assertEquals(page.reviews.map((review) => review.external_id), [
+  assertEquals(page.reviews.slice(0, 3).map((review) => review.external_id), [
     "google-sim-004",
     "google-sim-005",
     "google-sim-006",
   ])
+  assertEquals(page.reviews.length, 26)
 })
 
 Deno.test("pagination preserves a cursor and returns no duplicate external ID", () => {
@@ -76,7 +82,7 @@ Deno.test("pagination preserves a cursor and returns no duplicate external ID", 
 Deno.test("T-007 · valida conta e autorização sintética", () => {
   assertThrows(() => fetch_new_reviews({ ...connection, external_account_id: "other" }), InsufficientScopeError)
   assertThrows(() => fetch_new_reviews({ ...connection, access_token: "invalid" }), InvalidTokenError)
-  assertEquals(fetch_new_reviews({ ...connection, access_token: "valid-synthetic-token" }).reviews.length, 6)
+  assertEquals(fetch_new_reviews({ ...connection, access_token: "valid-synthetic-token" }).reviews.length, 29)
 })
 
 Deno.test("invalid token is a typed fetch failure", () => {
@@ -106,7 +112,7 @@ Deno.test("T-007 · falhas HTTP expõem apenas códigos e permitem retomar do me
       origin: "synthetic", mode: "simulated", error_code: scenario, synchronized: false,
     })
   }
-  assertEquals(fetch_new_reviews(connection, since_cursor).reviews.length, 2)
+  assertEquals(fetch_new_reviews(connection, since_cursor).reviews.length, 25)
 })
 
 Deno.test("T-007 · paginação incremental preserva fuso, microssegundos e empates por ID", () => {
@@ -116,7 +122,9 @@ Deno.test("T-007 · paginação incremental preserva fuso, microssegundos e empa
     assertEquals(page.reviews.map(r => r.external_id), ["google-sim-" + id])
     cursor = page.next_cursor
   }
-  assertEquals(fetch_new_reviews(connection, cursor), { reviews: [], next_cursor: cursor })
+  assertEquals(fetch_new_reviews(connection, cursor, 1).reviews[0].external_id, "google-sim-007")
+  const finalCursor = "google:google-sim-029:2026-07-23T12:05:00Z"
+  assertEquals(fetch_new_reviews(connection, finalCursor), { reviews: [], next_cursor: finalCursor })
   const tie = fetch_new_reviews(connection, "google:google-sim-005:2026-06-15T12:10:00Z")
   assertEquals(tie.reviews[0].external_id, "google-sim-006")
   const raw = GOOGLE_SYNTHETIC_CATALOG[0]
@@ -169,8 +177,9 @@ Deno.test("T-007 · POST exclui publicações anteriores e no marco e mantém o 
   const response = await post({ connection: demoRequest, page_size: 100 })
   assertEquals(response.status, 200)
   const page = await response.json()
-  assertEquals(page.reviews.map((r: { external_id: string }) => r.external_id),
+  assertEquals(page.reviews.slice(0, 4).map((r: { external_id: string }) => r.external_id),
     ["google-sim-003", "google-sim-004", "google-sim-005", "google-sim-006"])
+  assertEquals(page.reviews.length, 27)
   assertEquals(typeof page.next_cursor, "string")
   const end = await (await post({ connection: demoRequest, since_cursor: page.next_cursor })).json()
   assertEquals(end.reviews, [])

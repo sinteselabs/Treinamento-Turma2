@@ -1,38 +1,60 @@
 # Fila, tentativas e publicação automática
 
-**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 03-05, 03-06, 04-01 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
+**Fase:** 4 · IA e operação · **Situação:** não iniciada · **Precisa de:** 04-04, 03-08, 03-09 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
 
 ## O que faz
 
-Cron/Queues/D1 orquestram coleta, geração, travas, publicação nos canais e recuperação de pendências.
+Supabase Cron e Supabase Queues (`pgmq`) orquestram, em Edge Functions TypeScript, a coleta de avaliações novas, a criação da resposta, a geração com as travas de 04-01, a publicação pelo adaptador do canal e a recuperação de pendências. O estado de cada resposta fica em `responses` no PostgreSQL; a fila transporta só o ID.
+
+A base (fila, Cron, reserva, tentativas e reconciliação com IA e canal falsos) é entregue em 04-04; esta tarefa liga a elegibilidade de 03-09 e a publicação pelas funções de 03-08 (D-011). As regras abaixo valem para as duas.
 
 ## O que não faz
 
-Não declara sucesso sem confirmação nem contrata plano pago.
+- Não declara publicação sem confirmação do canal e não repete envio sem consultar o canal antes.
+- Não publica em Google ou Facebook reais: na primeira entrega usa os simuladores identificados (D-008/D-009); a troca por API real depende de permissões e prova próprias.
+- Não cria telas nem regras de elegibilidade e tom (03-06), nem ações manuais de publicar, editar e apagar (03-05); apenas as consome.
+- Não contrata plano pago (D-010).
 
 ## Concluída quando
 
-- [ ] Avaliação elegível recebe no máximo uma resposta publicada.
-- [ ] Falhas, quota e mensagem expirada deixam estado recuperável.
-- [ ] Resultado incerto é reconciliado antes de repetir.
+- [ ] Avaliação elegível recebe no máximo uma resposta publicada, mesmo com mensagem entregue duas vezes ou consumidores concorrentes.
+- [ ] Falha da IA, do canal, cota esgotada ou queda do consumidor deixam a resposta em estado recuperável, retomada pela reconciliação.
+- [ ] Resultado incerto, incluindo `publishing` com reserva vencida, é consultado no canal antes de qualquer nova tentativa; consulta inconclusiva mantém o bloqueio.
+- [ ] Só falha comprovadamente anterior ao envio vira `temporary_failure`; quando não há prova de ausência de escrita (inclusive 5xx), vira `uncertain_result`.
+- [ ] Recusa confirmada pelo canal termina em `rejected` com motivo registrado e não gera nova tentativa.
+- [ ] Falha recuperável que esgota as tentativas pausa a automação daquela resposta com motivo visível e pode ser retomada após correção, sem virar `rejected`.
+- [ ] Mensagem enfileirada é consumida pelo job do Cron, sem chamada manual.
+- [ ] Cota esgotada (IA, banco ou função) aparece como automação indisponível, sem afirmar que a automação está ativa.
 
 ## Testes
 
-- Unidade: transições e tentativas. Integração: fila, D1, IA e canais. Ponta a ponta: fluxo dos dois canais.
-- **Linhas do plano de testes:** T-006, T-009, T-010, T-013
+- Unidade: transições de estado, limite de tentativas e decisão de reenfileirar (incluindo recusa confirmada → `rejected` sem reenfileirar e limite esgotado → pausa retomável em `temporary_failure`), com fila, IA e canal falsos.
+- Integração: migrações com `pgmq` e Cron em PostgreSQL descartável (`supabase/tests/`), reentrega da mesma mensagem, consumidor interrompido depois de `ready` e depois do aceite do canal antes de `published`, os casos de timeout e 5xx de T-009 e reconciliação.
+- Ponta a ponta: fluxo completo nos dois simuladores na prévia `mesa10-preview`, com o consumidor disparado só pelo job do Cron.
+- **Linhas do plano de testes:** T-009, T-010, T-013, T-030; contribui para T-031. T-006 ficou histórica com D-005.
 
 ## Como será construída
 
-- **Abordagem e interface:** Persistir tarefa antes da fila, enfileirar ID, reconciliação por Cron e proteção contra concorrência/duplicidade.
-- **Risco:** Fila Free retém 24 h; CPU Free pode impedir o fluxo; medir e reportar.
+- **Coleta e enfileiramento (Cron):** um job do Supabase Cron chama periodicamente uma Edge Function de agendamento. Ela usa os adaptadores de leitura (02-01/02-03) para gravar avaliações novas, aplica a configuração do comércio (`automation_configs`, 03-06), cria a linha em `responses` (`origin = 'ai'`, `status = 'pending'`) **antes** de enfileirar e só então envia o ID da resposta ao `pgmq`.
+- **Gatilho do consumidor (Cron):** o `pgmq` não executa ninguém ao receber mensagem. Um segundo job do Supabase Cron chama a Edge Function de consumo em intervalo curto (ordem de 1 minuto, ajustado à cota do Free); cada chamada lê um lote limitado e encerra. Sem esse job as respostas ficariam enfileiradas indefinidamente, por isso o teste de ponta a ponta comprova que uma mensagem enfileirada é consumida pelo job, sem chamada manual.
+- **Consumidor:** a Edge Function de consumo lê mensagens do `pgmq` com tempo de invisibilidade. Para cada ID, reserva a resposta por `UPDATE … WHERE status IN (…)` condicional (só um consumidor avança), chama `generateReply` de 04-01, grava `ready`, `blocked` ou `temporary_failure` com `ai_model` e `last_error_code`, e passa a `publishing`. O índice único `idx_responses_one_published_per_review` impede duas respostas em `publishing`/`published`/`uncertain_result` para a mesma avaliação.
+- **Publicação:** o adaptador do canal (02-02/02-04) publica. Confirmação grava `published`, `external_reply_id` e `published_at`; falha recuperável comprovadamente anterior ao envio (conexão recusada, timeout antes do envio, limite de taxa, cota, permissão que pode ser restabelecida) grava `temporary_failure`; recusa confirmada pelo canal (conteúdo recusado, avaliação removida) grava o estado terminal `rejected`, com o motivo em `last_error_code`, e nunca volta à fila; quando o adaptador não consegue comprovar ausência de escrita (timeout depois do envio, conexão perdida aguardando a confirmação, erro 5xx do canal, resposta ambígua) grava `uncertain_result`, nunca `temporary_failure`. A mensagem só é removida da fila depois de o estado estar gravado.
+- **Reconciliação (Cron):** reenfileira respostas paradas em `pending`, `generating`, `validating`, `ready` (consumidor caiu antes do envio) ou `temporary_failure` além de um prazo e dentro do limite de tentativas; `rejected`, `blocked`, `published` e `deleted` são terminais e não são reenfileirados; esgotado o limite de tentativas, a resposta permanece em `temporary_failure` com o motivo em `last_error_code` e a reconciliação deixa de reenfileirá-la (tentativas automáticas pausadas, motivo visível); após a correção, a retomada zera a contagem e reenfileira, sem que a falha seja apresentada como recusa definitiva; para `uncertain_result` e para `publishing` com reserva vencida (consumidor caiu durante ou depois do envio, antes de gravar o resultado), consulta o canal antes de qualquer reenvio: resposta encontrada grava `published`; ausência confirmada permite nova tentativa; consulta que falha ou é inconclusiva mantém `uncertain_result`, e o índice único continua bloqueando outra publicação para a avaliação. Mensagem perdida ou expirada não perde trabalho, porque o estado está em `responses`.
+- **Contrato a acrescentar:** `responses` ainda não guarda contagem de tentativas nem próximo horário de tentativa, e o `CHECK` de `status` não tem estado terminal para recusa confirmada do canal; a migração desta tarefa precisa adicionar as colunas de tentativa e o valor `rejected` ao `CHECK` (nomes em inglês, D-006).
+- **Segredos e autorização:** `CF_ACCOUNT_ID`, `CF_AI_TOKEN`, `AI_MODEL_PRIMARY` e `AI_MODEL_FALLBACK` nos segredos das funções no Supabase, nunca no repositório nem no GitHub. As funções de agendamento e consumo não são públicas: o Cron as chama com credencial guardada no servidor, e a chave administrativa não sai delas.
+- **Entrega em partes (D-011):** a base de fila, Cron, reserva, tentativas e reconciliação, testada com IA e canal falsos, é a tarefa 04-04; esta tarefa liga a elegibilidade real (03-09) e a publicação (03-08).
+- **Riscos:** limites do plano Free (tempo e CPU das Edge Functions, 500 MB de banco, pausa do projeto após inatividade) e cota diária de Neurons do Workers AI compartilhada entre os modelos; disponibilidade de `pgmq` e Cron no Free a confirmar na prévia. Medir e reportar em T-030/T-031.
 
 ## Onde no código
 
-backend/app/domain/, backend/app/adapters/, backend/migrations/, tests/ (áreas planejadas).
+- `supabase/migrations/`: fila `pgmq`, jobs do Cron e colunas de tentativa em `responses`.
+- `supabase/functions/`: Edge Functions de agendamento e de consumo (nomes a definir na implementação, área nova no `docs/code-roadmap.md`).
+- `supabase/functions/_shared/ai/` (04-01, PR #69) e os adaptadores de canal de 02-01 a 02-04, reaproveitados como módulos.
+- `supabase/tests/`: testes de fila, reentrega e reconciliação.
 
 ## Origem
 
-FR-09, FR-14, FR-15, UC-03, D-001, D-005.
+FR-09, FR-14, FR-15, UC-03, F-01 a F-04, F-07, D-004, D-008, D-009, D-010. D-001 e D-005 ficam como histórico.
 
 ## Resultado da entrega
 

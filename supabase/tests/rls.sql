@@ -17,6 +17,13 @@ insert into public.reviews (id,commerce_id,channel_connection_id,channel,externa
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 do $$ begin
+  -- T-019: consultas diretas pelos IDs conhecidos das duas contas.
+  if not exists (select 1 from public.commerces where id = 'c1')
+     or exists (select 1 from public.commerces where id = 'c2')
+     or not exists (select 1 from public.reviews where id = 'r1')
+     or exists (select 1 from public.reviews where id = 'r2') then
+    raise exception 'T-019: isolamento por ID falhou para m1';
+  end if;
   if (select count(*) from public.commerces) <> 1 then
     raise exception 'member sees another commerce';
   end if;
@@ -42,6 +49,13 @@ end $$;
 
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 do $$ begin
+  -- T-019: consultas diretas pelos IDs conhecidos das duas contas.
+  if not exists (select 1 from public.commerces where id = 'c2')
+     or exists (select 1 from public.commerces where id = 'c1')
+     or not exists (select 1 from public.reviews where id = 'r2')
+     or exists (select 1 from public.reviews where id = 'r1') then
+    raise exception 'T-019: isolamento por ID falhou para m2';
+  end if;
   if (select count(*) from public.reviews) <> 1 then
     raise exception 'owner review access or isolation failed';
   end if;

@@ -73,6 +73,10 @@ Em `pending` ou `disconnected`, a última sincronização continua visível como
 
 O estado `expired` tem prioridade e resulta em `token_expired`. Em erro de conexão ou sincronização, grave em `last_sync_error` um código exato entre `token_expired`, `invalid_token`, `insufficient_scope`, `rate_limited` e `timeout`. Outros valores retornam `unknown_error`. Sem falha, o código é nulo. A resposta omite a referência da credencial e o texto bruto do provedor.
 
+### Conexão simulada pelo dono (03-03, D-008)
+
+`supabase.rpc('connect_simulated_channel', { p_commerce_id, p_channel })` cria o vínculo do canal em modo `simulated` e estado `connected`, com `connected_at = now()`, nome de conta de demonstração e nenhuma credencial. Só o dono ativo pode chamar (`42501` para os demais); canal fora de `google`/`facebook` recebe `22023`. Uma conexão `real` existente nunca é trocada: a chamada recebe `23505` e a linha fica igual. Chamar de novo com o canal já conectado não muda nada, nem o marco. Retomar uma conexão simulada expirada ou com erro mantém o marco e limpa o erro da última leitura; depois de `disconnected`, a nova conexão recebe um novo marco.
+
 Antes de aplicar a migração de modo em uma base com conexões antigas, inventarie as linhas e prepare uma migração específica para classificá-las. O bloco inicial interrompe a aplicação sobre uma tabela populada. Nesse cenário, antes da implantação, adapte o bloco sob revisão para criar a coluna anulável, preencher cada vínculo conforme o inventário, conferir que nenhum modo ficou nulo e só então exigir `NOT NULL` e definir o padrão para novas linhas.
 
 **Ao excluir:** desconexão e efeito sobre avaliações guardadas ainda não definidos. **Dados pessoais:** a credencial pode representar uma conta pessoal; classificação e retenção pendentes.
@@ -82,6 +86,7 @@ Antes de aplicar a migração de modo em uma base com conexões antigas, inventa
 | Campo | Significado | Obrigatório | Regra |
 |---|---|---|---|
 | Comércio e canal | Origem e proprietário da avaliação. | Sim | Sempre consultar pelo comércio autorizado. |
+| Origem da avaliação | `reviews.origin` | Sim | A conexão simulada gera `synthetic` e a real gera `live`. A origem é preservada mesmo se a conexão mudar de modo. |
 | Identificador externo | Identifica a avaliação na plataforma. | Sim | Deduzido para evitar duplicatas e localizar respostas. |
 | Conteúdo | Texto, nota, nome do autor e identificador de autor disponibilizados pelo canal. | Texto e nota, quando fornecidos | O nome e o identificador ficam no sistema para apresentação e reconhecimento de avaliações repetidas; não seguem para a IA. Dados não fornecidos pelo canal não são inventados. |
 | Momento de recebimento | Define o corte apenas quando falta o momento de publicação. | Sim | Deduzido do escopo da primeira versão. |

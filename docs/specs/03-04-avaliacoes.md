@@ -1,10 +1,10 @@
 # Consulta de avaliações e autores
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-01, 02-01, 02-03 · **Issue:** [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11)
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-00, 03-01, 03-07 · **Issue:** [#11](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/11)
 
 ## O que faz
 
-API e tela paginada para avaliações novas dos dois canais, origem e histórico do mesmo autor quando houver ID confiável.
+Tela paginada das avaliações novas dos dois canais, com origem e histórico do mesmo autor quando houver ID confiável, sobre a consulta de 03-07 (D-011).
 
 ## O que não faz
 
@@ -27,11 +27,11 @@ Não une pessoas de canais diferentes pelo nome nem importa avaliações antigas
 
 ## Onde no código
 
-backend/app/domain/, backend/app/api/, backend/migrations/, frontend/, tests/ (áreas planejadas).
+`frontend/src/`.
 
 ## Origem
 
-FR-02, FR-05, UC-02, D-004, NFR-04.
+FR-02, FR-05, UC-02, D-004, D-011, NFR-04.
 
 ## Resultado da entrega
 

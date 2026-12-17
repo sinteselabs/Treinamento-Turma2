@@ -17,7 +17,7 @@ Convites e seis permissões entram em 03-02.
 
 ## Testes
 
-- Unidade: ator e comércio. Integração: sessões e D1. Ponta a ponta: duas contas.
+- Relógio e cliente Supabase Auth simulados em AuthPanel.test.jsx. PostgreSQL com RLS em rls.sql. Ponta a ponta com duas contas na prévia.
 - **Linhas do plano de testes:** T-019
 
 ## Como será construída
@@ -27,7 +27,7 @@ Convites e seis permissões entram em 03-02.
 
 ## Onde no código
 
-backend/app/api/, backend/app/domain/, backend/app/adapters/, backend/migrations/, tests/ (áreas planejadas).
+`frontend/src/{supabase.ts,AuthPanel.tsx,AuthPanel.test.jsx,AppShell.tsx,CommercePanel.tsx}`, `supabase/migrations/` e `supabase/tests/`.
 
 ## Origem
 
@@ -35,7 +35,11 @@ FR-01, FR-02, NFR-06.
 
 ## Resultado da entrega
 
-Parcial: o site recebeu cliente Supabase com chave publicável e fluxos de e-mail/senha, Google, recuperação e logout. A migração `create_commerce` prepara o cadastro atômico de comércio, dono, permissões iniciais e configuração desativada; exige conta Auth com e-mail confirmado, valida nomes e limita a uma criação como dono por conta. A tela autenticada lista somente comércios que o RLS permite ler e chama a função quando não há vínculo. Convite, funções de produto e prova com Supabase hospedado seguem pendentes; esta spec não está concluída.
+Parcial: o site recebeu cliente Supabase com chave publicável e fluxos de e-mail/senha, Google, recuperação e logout. A migração `create_commerce` prepara o cadastro atômico de comércio, dono, permissões iniciais e configuração desativada; exige conta Auth com e-mail confirmado, valida nomes e limita a uma criação como dono por conta. A tela autenticada lista somente comércios que o RLS permite ler e chama a função quando não há vínculo. A prova com Supabase hospedado segue pendente; esta spec não está concluída.
+
+### Conexão local à prévia em 16/12/2026
+
+O cliente Vite usa as duas variáveis públicas de `frontend/.env.local`, ignorado pelo Git. Com a CLI nas dependências de desenvolvimento, seguir o [roteiro de prévia](../playbooks/supabase-preview.md). Em `frontend/`, executar `npm run dev` e conferir a tela de entrada. Sem sessão, consultas por ID a `commerces`, `members` e `reviews` retornaram HTTP 401 e código 42501, sem expor linhas. A função de saúde retornou 200. T-019 e T-029 ainda exigem validação autenticada entre duas contas.
 
 Hardening complementar (PR #59):
 - `AuthPanel` limpa a senha em memória após login/cadastro, ao alternar modo e no encerramento da sessão (`signOut`), e trata falhas/rate-limit de recuperação sem enumerar contas.
@@ -47,6 +51,20 @@ Hardening complementar (PR #59):
 
 `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passaram em `frontend/`; `npm audit --omit=dev --audit-level=high` encontrou zero vulnerabilidades. Login/cadastro/Google/recuperação não foram executados contra Supabase real: exigem URL, chave publicável, SMTP, provedor Google e redirects permitidos no projeto de prévia.
 
-`supabase/tests/run-local.ps1` aplica as migrações em ordem em PostgreSQL 17+ descartável e executa `rls.sql` e `onboarding.sql`: e-mail não confirmado é recusado, o cadastro cria os quatro registros relacionados com as seis flags do dono ativas, o backfill atualiza donos legados sem alterar `staff`, novas funções em `private.*` não vazam `EXECUTE`, segunda criação é recusada e outra conta não lê o comércio. O mesmo roteiro roda no job `PostgreSQL · schema, RLS & onboarding (T-028/T-029)` no CI. A execução local do PostgreSQL não foi verificada nesta máquina (sem `psql`/`initdb` instalados); o backfill e a integração com Auth hospedado dependem da validação no CI e no projeto Supabase de prévia.
+`supabase/tests/run-local.ps1` aplica as migrações em ordem em PostgreSQL 17+ descartável e executa `rls.sql` e `onboarding.sql`: e-mail não confirmado é recusado, o cadastro cria os quatro registros relacionados com as seis flags do dono ativas, o backfill atualiza donos legados sem alterar `staff`, novas funções em `private.*` não vazam `EXECUTE`, segunda criação é recusada e outra conta não lê o comércio. O mesmo roteiro roda no job `PostgreSQL · schema, RLS & onboarding (T-028/T-029)` no CI. A integração com Auth hospedado segue pendente.
 
 Após integrar o frontend e o hardening do PR #59, `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passaram (incluindo os novos testes unitários em `frontend/src/App.test.jsx`). O fluxo completo no navegador depende do projeto Supabase de prévia e segue não verificado.
+
+### 16/12/2026 · T-019 (#8)
+
+O AuthPanel oculta o conteúdo ao atingir `expires_at` mesmo sem evento. Consulta novamente a sessão e aceita uma renovação válida. Erros e prazos inválidos fecham o acesso. Eventos posteriores invalidam leituras antigas. A renovação da mesma conta não cancela um logout bem-sucedido nem reabre a recuperação concluída. O navegador pode atrasar temporizadores em abas suspensas. A autorização continua dependendo do servidor e da RLS.
+
+Na revisão do PR #75, “Voltar para entrar” em “Definir nova senha” passou a encerrar apenas a sessão local. Se a saída falhar, a recuperação continua restrita e permite tentar de novo. Após a saída, uma renovação atrasada não restaura a sessão. Os testes simulam renovação durante e após o cancelamento, erro e rejeição de signOut. A leitura atrasada usa `new Promise` compatível com Node 20.
+
+Em `frontend/` com Node 22.23.1, passaram `npm ci --offline` (190 pacotes), `npm run test` (42 testes em quatro arquivos), `npm run typecheck`, `npm run lint` e `npm run build` (66 módulos). Na raiz, `deno test supabase/functions` passou com 50 testes e `git diff --check origin/main...HEAD` não apontou problemas. O `blueprint check` informativo apontou referências a decisões substituídas e caminhos ausentes no mapa (`/ai/v1/chat/completions` e `replies.ts`). Na revisão do #75, os 42 testes também passaram em Node 20.19. O Chromium com cliente simulado confirmou que a falha no cancelamento mantém a recuperação restrita e que uma renovação atrasada não restaura a sessão encerrada.
+
+O gestor confirmou migrações, rls.sql, onboarding, team_permissions e channel_connections em PostgreSQL 17 descartável nesta branch. Não repetimos SQL. O teste RLS verifica c1/r1 e c2/r2 nos dois sentidos.
+
+**Prévia vinculada.** Após integrar o #75, `npx --prefix frontend supabase migration list --remote` mostrou as seis versões locais no histórico remoto. Uma consulta com `db query --remote --read-only` encontrou RLS nas sete tabelas públicas e nenhuma concessão direta de INSERT, UPDATE ou DELETE a anon ou authenticated. Na verificação inicial havia zero usuários confirmados e zero comércios. As verificações locais passaram com 42 testes do frontend, tipos, lint, build e 51 testes Deno.
+
+**Prova pendente.** Em HTTPS, usar dois perfis de navegador com contas confirmadas A e B, cada uma dona de um comércio distinto com uma avaliação sintética. Com o cliente autenticado de cada conta, consultar `commerces` e `reviews` por cada ID conhecido. Esperar uma linha própria e zero linhas alheias em ambos os sentidos. Conferir renovação automática, impedir a renovação até o vencimento e verificar retorno ao login. Entrar novamente, sair, recarregar e trocar de conta sem reaparecerem dados anteriores.
