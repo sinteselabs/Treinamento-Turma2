@@ -19,3 +19,7 @@
 /supabase/.env.*
 /supabase/functions/.env
 /supabase/functions/.env.*
+
+# 05-03 · saídas do Playwright.
+/frontend/test-results/
+/frontend/playwright-report/

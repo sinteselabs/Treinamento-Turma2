@@ -10,6 +10,7 @@ import { CommercePanel } from './CommercePanel'
 import { CHANNEL_LABEL, connectionState, type ChannelConnection } from './connections'
 import { ConnectionsScreen, OnboardingSteps, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
+import { ReviewsScreen } from './ReviewsScreen'
 import { TeamScreen } from './TeamScreen'
 import { BrandLogo, ThemeToggle } from './ThemeToggle'
 
@@ -174,7 +175,17 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
         )}
         {(() => {
           const views: Partial<Record<Screen, ReactNode>> = {
-            avaliacoes: <ReviewsPlaceholder access={access} connections={connections.connections} />,
+            avaliacoes: client ? (
+              <ReviewsScreen
+                key={access.commerceId}
+                client={client}
+                commerceId={access.commerceId}
+                permissions={access.permissions}
+                connections={connections.connections}
+              />
+            ) : (
+              <ReviewsPlaceholder access={access} connections={connections.connections} />
+            ),
             equipe: client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />,
             conexoes: <ConnectionsScreen state={connections} />,
             automacao: client && <AutomationScreen key={access.commerceId} client={client} commerceId={access.commerceId} />,
