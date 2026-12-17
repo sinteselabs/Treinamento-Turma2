@@ -6,6 +6,9 @@
   --card: #232329;
   --border: #4a4750;
   --ring: #b657fe;
+  --primary: #a12aeb;
+  --accent: #2b2b32;
+  --muted-foreground: #a3a9b4;
   --radius: 0.625rem;
   --space-4: 1rem;
   --space-8: 2rem;
@@ -98,7 +101,7 @@ section[aria-label="Acesso à conta"] { margin-top: var(--space-8); }
 .invitation-list { flex-direction: column; }
 .invitation-list li { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
 .invitation-list .actions { display: flex; gap: 0.5rem; }
-.main-nav a[aria-current='page'] { font-weight: 700; text-decoration: underline; }
+.main-nav a[aria-current='page'] { font-weight: 700; }
 
 .team-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
 .team-list fieldset { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
@@ -106,3 +109,58 @@ section[aria-label="Acesso à conta"] { margin-top: var(--space-8); }
 .connection-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
 .onboarding { border: 1px solid currentColor; border-radius: 8px; padding: 0.5rem 1rem; margin: 1rem 0; }
 .team-list fieldset[aria-busy="true"] label { opacity: 0.55; cursor: progress; }
+
+/* Wireframe shell (03-00): the signed-in app leaves the centered login card. */
+main:has(.app-layout) { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+main:has(.app-layout) > p:first-child, body:has(.app-layout) .site-header { display: none; }
+main:has(.app-layout) section[aria-label="Acesso à conta"] { margin: 0; }
+.app-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh; }
+.app-sidebar {
+  position: sticky; top: 0; height: 100vh; box-sizing: border-box; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 1rem;
+  border-right: 1px solid var(--border); background: #18171b;
+}
+.app-logo { padding: 0; line-height: 0; }
+.app-logo img { width: 8.5rem; height: auto; }
+.eyebrow {
+  display: block; margin: 0; color: var(--muted-foreground);
+  font: 600 0.7rem/1.4 var(--font-heading); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.app-commerce { display: grid; gap: 0.2rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.app-commerce > span:last-child { color: var(--muted-foreground); font-size: 0.875rem; }
+.app-commerce select { font: inherit; color: var(--foreground); background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.35rem; }
+.app-sidebar .main-nav { flex-direction: column; flex-wrap: nowrap; gap: 0.15rem; margin: 0; }
+.app-sidebar .main-nav a { display: block; padding: 0.5rem 0.75rem; border-radius: var(--radius); text-decoration: none; }
+.app-sidebar .main-nav a:hover { background: var(--accent); }
+.app-sidebar .main-nav a[aria-current='page'] { background: var(--card); box-shadow: inset 0 0 0 1px var(--border); }
+.app-account { margin-top: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 0.6rem; align-items: center; }
+.app-account button { grid-column: 1 / -1; }
+.account-email { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
+.avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #3b2350; font: 600 0.8rem var(--font-heading); }
+.app-content { display: grid; gap: 1.5rem; align-content: start; width: 100%; max-width: 72rem; box-sizing: border-box; padding: 2rem clamp(1rem, 4vw, 3rem); }
+.app-content > p[role="status"]:empty { margin: -0.75rem 0; }
+.page-header h1 { margin: 0.25rem 0; font: 600 clamp(1.5rem, 3vw, 2rem)/1.2 var(--font-heading); }
+.page-header p:last-child { color: var(--muted-foreground); }
+
+/* Cards: border, radius and a soft light shadow, as in the design system. */
+.app-content .onboarding, .connection-list > li, .team-list > li, .invitation-list > li,
+.app-content form, .app-content > p:not([role="status"]) {
+  margin: 0; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.6);
+  background: var(--card); box-shadow: 0 0 24px -12px rgb(246 244 239 / 0.12);
+}
+.connection-list { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0; }
+.connection-list button, .app-content button[type="submit"] { background: var(--primary); border-color: transparent; font-weight: 700; }
+.connection-list button[aria-disabled="true"], .app-content button[aria-disabled="true"] { opacity: 0.55; cursor: progress; }
+
+/* Phone (360 px+): the sidebar becomes a header with the tabs in one row. */
+@media (max-width: 48rem) {
+  .app-layout { grid-template-columns: 1fr; }
+  .app-sidebar { position: static; height: auto; flex-flow: row wrap; align-items: center; border-right: 0; border-bottom: 1px solid var(--border); }
+  .app-account { order: 1; margin: 0 0 0 auto; grid-template-columns: auto auto; }
+  .app-account > span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-account button { grid-column: auto; padding: 0.4rem 0.8rem; }
+  .app-commerce { order: 2; flex: 1 1 100%; }
+  .app-sidebar > nav { order: 3; width: 100%; }
+  .app-sidebar .main-nav { flex-direction: row; overflow-x: auto; }
+  .app-sidebar .main-nav a { white-space: nowrap; }
+}

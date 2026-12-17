@@ -4,7 +4,7 @@ import {
   allowedScreens, buildAccess, invitationErrorMessage, isFinalAnswer, keepSelection, loadAccess,
   resolveScreen, stillAnswered, withoutAnswered,
 } from './access'
-import { Workspace } from './AppShell'
+import { AccountFooter, Workspace } from './AppShell'
 import { InvitationList } from './Invitations'
 
 const row = (role, flags = {}) => ({
@@ -131,4 +131,18 @@ test('03-03 · convite reativado com o mesmo ID volta depois de uma recarga sem 
 test('03-03 · só resposta confirmada ou convite indisponível tira o convite da lista', () => {
   expect([null, { code: '42501' }, { code: '23505' }].every(isFinalAnswer)).toBe(true)
   expect([{ code: '22023' }, { code: '28000' }, { code: 'PGRST' }, {}].some(isFinalAnswer)).toBe(false)
+})
+
+test('layout dos wireframes · barra lateral com logo, comércio, menu, conta e título da página', () => {
+  const page = renderToStaticMarkup(
+    <Workspace access={buildAccess(row('owner', {}))} hash="#/automacao"
+      account={<AccountFooter email="dona@exemplo.test" role="Dono" onSignOut={() => {}} />} />)
+  expect(page).toContain('class="app-sidebar"')
+  expect(page).toContain('<img src="/brand/mesa10-logo-dark.svg" alt="Mesa10"')
+  expect(page).toContain('Respostas automáticas')
+  expect(page).not.toContain('>Automação<')
+  expect(page).toContain('<h1 id="pagina-titulo">Respostas automáticas</h1>')
+  expect(page).toContain('aria-labelledby="pagina-titulo"')
+  expect(page).toContain('dona@exemplo.test')
+  expect(page).toContain('>Sair</button>')
 })

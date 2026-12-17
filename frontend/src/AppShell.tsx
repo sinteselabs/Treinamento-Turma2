@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import {
   ROLE_LABEL, SCREENS, allowedScreens, invitationErrorMessage, isFinalAnswer, keepSelection, loadAccess,
@@ -12,7 +12,61 @@ import { TeamScreen } from './TeamScreen'
 
 const PLACEHOLDER: Record<Exclude<Screen, 'equipe' | 'conexoes'>, string> = {
   avaliacoes: 'A lista de avaliações e respostas chega com a tarefa 03-04.',
-  automacao: 'A configuração da automação chega com a tarefa 03-06.',
+  automacao: 'A configuração das respostas automáticas chega com a tarefa 03-06.',
+}
+
+// Page header from the wireframes (03-00): eyebrow, title and one line of context.
+const PAGE: Record<Screen, { eyebrow: string; title: string; description: string }> = {
+  avaliacoes: { eyebrow: 'Google e Facebook', title: 'Avaliações',
+    description: 'Avaliações novas recebidas depois da conexão de cada canal.' },
+  conexoes: { eyebrow: 'Canais de avaliação', title: 'Conexões',
+    description: 'Veja o estado de cada canal e conecte ou retome quando precisar.' },
+  automacao: { eyebrow: 'Configuração', title: 'Respostas automáticas',
+    description: 'Defina quando a Mesa10 responde sozinha e em que tom.' },
+  equipe: { eyebrow: 'Acesso do comércio', title: 'Equipe',
+    description: 'Cadastre gerentes e funcionários e escolha, uma a uma, o que cada pessoa pode fazer.' },
+}
+
+// Wireframe shell: sidebar on a computer, header with tabs on a phone (styles.css).
+export function AppLayout({ sidebar, children, titleId }: {
+  sidebar: ReactNode
+  children: ReactNode
+  titleId: string
+}) {
+  return (
+    <div className="app-layout">
+      <div className="app-sidebar">
+        <a className="app-logo" href="#/"><img src="/brand/mesa10-logo-dark.svg" alt="Mesa10" width={960} height={224} /></a>
+        {sidebar}
+      </div>
+      <section className="app-content" aria-labelledby={titleId}>{children}</section>
+    </div>
+  )
+}
+
+export function PageHeader({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+  return (
+    <header className="page-header">
+      <p className="eyebrow">{eyebrow}</p>
+      <h1 id="pagina-titulo">{title}</h1>
+      <p>{description}</p>
+    </header>
+  )
+}
+
+export function AccountFooter({ email, role, onSignOut, busy }: {
+  email: string
+  role?: string
+  onSignOut?: () => void
+  busy?: boolean
+}) {
+  return (
+    <div className="app-account">
+      <span className="avatar" aria-hidden="true">{email.slice(0, 2).toUpperCase()}</span>
+      <span><span className="account-email">{email}</span>{role && <span className="eyebrow">{role}</span>}</span>
+      {onSignOut && <button type="button" onClick={onSignOut} disabled={busy}>Sair</button>}
+    </div>
+  )
 }
 
 // FR-04: only the screens this person may use appear in the menu.
@@ -33,34 +87,43 @@ export function MainNav({ access, current }: { access: Access; current: Screen }
   )
 }
 
-export function Workspace({ access, hash, client }: {
+export function Workspace({ access, hash, client, commerce, account, notices }: {
   access: Access
   hash: string
   client?: SupabaseClient
+  commerce?: ReactNode
+  account?: ReactNode
+  notices?: ReactNode
 }) {
   const screen = resolveScreen(hash, access)
-  const label = SCREENS.find(item => item.id === screen)?.label
   // Connections are owner-only (list_channel_connections answers 42501 to others).
   const connections = useConnections(client, access.commerceId, access.role === 'owner')
   return (
-    <section aria-labelledby="comercio-titulo">
-      <h2 id="comercio-titulo">{access.commerceName}</h2>
-      <p>Seu papel: {ROLE_LABEL[access.role]}</p>
-      {screen === null ? (
-        <p>Seu acesso ainda não tem permissões. Peça ao dono do comércio para liberar o que você precisa.</p>
-      ) : <>
-        <MainNav access={access} current={screen} />
+    <AppLayout titleId="pagina-titulo" sidebar={<>
+      <div className="app-commerce">
+        <span className="eyebrow">Comércio</span>
+        {commerce ?? <strong>{access.commerceName}</strong>}
+        <span>Seu papel: {ROLE_LABEL[access.role]}</span>
+      </div>
+      {screen !== null && <MainNav access={access} current={screen} />}
+      {account}
+    </>}>
+      {notices}
+      {screen === null ? <>
+        <PageHeader eyebrow="Acesso" title={access.commerceName} description="Seu acesso ainda não tem permissões." />
+        <p>Peça ao dono do comércio para liberar o que você precisa.</p>
+      </> : <>
+        <PageHeader {...PAGE[screen]} />
         {screen !== 'conexoes' && connections.connections && (
           <OnboardingSteps connections={connections.connections} />
         )}
-        <h3>{label}</h3>
         {screen === 'equipe'
           ? client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />
           : screen === 'conexoes'
             ? <ConnectionsScreen state={connections} />
             : <p>{PLACEHOLDER[screen]}</p>}
       </>}
-    </section>
+    </AppLayout>
   )
 }
 
@@ -76,7 +139,12 @@ function useHash(): string {
 
 // 03-03: after sign-in, pending invitations come first; without a commerce, the
 // owner registers one (onboarding step 1); otherwise the commerce workspace opens.
-export function AppShell({ client, session }: { client: SupabaseClient; session: Session }) {
+export function AppShell({ client, session, onSignOut, signingOut }: {
+  client: SupabaseClient
+  session: Session
+  onSignOut?: () => void
+  signingOut?: boolean
+}) {
   const hash = useHash()
   const [accesses, setAccesses] = useState<Access[] | null>(null)
   const [invitations, setInvitations] = useState<Invitation[] | null>(null)
@@ -149,22 +217,31 @@ export function AppShell({ client, session }: { client: SupabaseClient; session:
 
   const access = accesses.find(item => item.memberId === selected) ?? accesses[0]
   const pendingInvitations = withoutAnswered(invitations, answered.current)
-  return <>
+  const email = session.user.email ?? ''
+  const account = <AccountFooter email={email} role={access && ROLE_LABEL[access.role]}
+    onSignOut={onSignOut} busy={signingOut} />
+  const notices = <>
     {pendingInvitations.length > 0 && (
       <InvitationList invitations={pendingInvitations} busy={busy}
         onAccept={id => void answer(id, true)} onDecline={id => void answer(id, false)} />
     )}
-    {accesses.length > 1 && (
-      <label>Comércio
-        <select value={access?.memberId} onChange={event => setSelected(event.target.value)}>
-          {accesses.map(item => (
-            <option key={item.memberId} value={item.memberId}>{item.commerceName}</option>
-          ))}
-        </select>
-      </label>
-    )}
-    {access ? <Workspace key={access.commerceId} access={access} hash={hash} client={client} />
-      : <CommercePanel client={client} session={session} onCreated={refresh} />}
     <p role="status" aria-live="polite" tabIndex={-1} ref={statusRef}>{message}</p>
   </>
+  if (!access) {
+    return <AppLayout titleId="pagina-titulo" sidebar={account}>
+      {notices}
+      <PageHeader eyebrow="Primeiro acesso" title="Vamos configurar o seu comércio"
+        description="Comece pelos dados do comércio; os canais e a equipe vêm em seguida." />
+      <CommercePanel client={client} session={session} onCreated={refresh} />
+    </AppLayout>
+  }
+  const commerce = accesses.length > 1 ? (
+    <select aria-label="Comércio" value={access.memberId} onChange={event => setSelected(event.target.value)}>
+      {accesses.map(item => (
+        <option key={item.memberId} value={item.memberId}>{item.commerceName}</option>
+      ))}
+    </select>
+  ) : undefined
+  return <Workspace key={access.commerceId} access={access} hash={hash} client={client}
+    commerce={commerce} account={account} notices={notices} />
 }
