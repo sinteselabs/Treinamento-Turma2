@@ -1,3 +1,4 @@
+import { TechnicalId } from './TechnicalId'
 import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PERMISSIONS, ROLE_LABEL, type Access } from './access'
@@ -23,12 +24,15 @@ const COMMERCE_STATUS: Record<CommerceRow['status'], { label: string; tone: stri
 export function CommerceSettingsScreen({
   client,
   access,
-  connections,
+  connections, onRenamed,
 }: {
+  onRenamed?: () => void
   client?: SupabaseClient
   access: Access
   connections: ChannelConnection[] | null
 }) {
+  const [saving, setSaving] = useState(false)
+  const [feedback, setFeedback] = useState('')
   const [commerce, setCommerce] = useState<CommerceRow | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -46,7 +50,7 @@ export function CommerceSettingsScreen({
     )
       .then(({ data, error }) => {
         if (!active) return
-        if (error) setLoadError(true)
+        if (error || !data) setLoadError(true)
         else setCommerce((data as CommerceRow | null) ?? null)
       })
       .catch(() => {
@@ -55,7 +59,7 @@ export function CommerceSettingsScreen({
     return () => { active = false }
   }, [client, access.commerceId, refreshKey])
 
-  const statusMeta = commerce ? COMMERCE_STATUS[commerce.status] : COMMERCE_STATUS.active
+  const statusMeta = commerce && !loadError ? COMMERCE_STATUS[commerce.status] : null
   const grantedPermissions = PERMISSIONS.filter(permission => access.permissions[permission])
 
   return (
@@ -63,7 +67,7 @@ export function CommerceSettingsScreen({
       <section className="settings-card" aria-labelledby="empresa-dados-titulo">
         <div className="card-head">
           <h2 id="empresa-dados-titulo">Cadastro do estabelecimento</h2>
-          <span className={`badge badge-${statusMeta.tone}`}>{statusMeta.label}</span>
+          {statusMeta && <span className={`badge badge-${statusMeta.tone}`}>{statusMeta.label}</span>}
         </div>
 
         {loadError && (
@@ -78,8 +82,7 @@ export function CommerceSettingsScreen({
         <dl className="settings-dl">
           <dt>Nome do comércio</dt>
           <dd>{commerce?.name ?? access.commerceName}</dd>
-          <dt>Identificador</dt>
-          <dd className="mono-id">{access.commerceId}</dd>
+
           <dt>Seu vínculo</dt>
           <dd>{ROLE_LABEL[access.role]}</dd>
           {commerce?.created_at && <>
@@ -91,9 +94,29 @@ export function CommerceSettingsScreen({
             <dd>{DATE.format(new Date(commerce.updated_at))}</dd>
           </>}
         </dl>
-        <p className="notice">
-          A edição do nome fantasia e o encerramento formal do comércio passam por regras de servidor em preparação (04-03).
-        </p>
+        {client && access.role === 'owner' && commerce?.status === 'active' && !loadError &&
+          <form onSubmit={async event => {
+            event.preventDefault()
+            const name = String(new FormData(event.currentTarget).get('name')).trim()
+            if (!name || saving) return
+            setSaving(true)
+            try {
+              const { error } = await client.rpc('rename_commerce', { p_commerce_id: access.commerceId, p_name: name })
+              if (error) throw error
+              setFeedback('Nome atualizado.')
+              setRefreshKey(k => k + 1)
+              onRenamed?.()
+            } catch {
+              setFeedback('Não foi possível alterar o nome. Tente novamente.')
+            } finally {
+              setSaving(false)
+            }
+          }}>
+            <label>Editar nome<input name="name" required pattern=".*\S.*" maxLength={120} defaultValue={commerce.name} /></label>
+            <button disabled={saving}>Salvar nome</button>
+            <span role="status">{feedback}</span>
+          </form>}
+        <TechnicalId id={access.commerceId} />
       </section>
 
       <section className="settings-card" aria-labelledby="empresa-operacao-titulo">
@@ -143,17 +166,14 @@ export function CommerceSettingsScreen({
 
       <section className="settings-card settings-card-wide" aria-labelledby="empresa-privacidade-titulo">
         <h2 id="empresa-privacidade-titulo">Dados pessoais, IA e retenção</h2>
-        <ul className="privacy-points">
-          <li>
-            <strong>Redução de dados para IA:</strong> o nome e o identificador do cliente não são enviados ao modelo; o texto e a nota passam por mascaramento de dados detectáveis antes da geração de sugestões.
-          </li>
-          <li>
-            <strong>Retenção prevista (~3 anos):</strong> avaliações, respostas e identificadores de autor são mantidos para consulta de histórico e reconhecimento de autores recorrentes.
-          </li>
-          <li>
-            <strong>Publicações em canais externos:</strong> respostas já publicadas no Google ou no Facebook não são apagadas automaticamente por uma exclusão local no Mesa10.
-          </li>
-        </ul>
+        <div className="privacy-points">
+          <details><summary>Redução de dados para IA</summary>o nome e o identificador do cliente não são enviados ao modelo; o texto e a nota passam por mascaramento de dados detectáveis antes da geração de sugestões.
+          </details>
+          <details><summary>Retenção prevista (~3 anos)</summary>avaliações, respostas e identificadores de autor são mantidos para consulta de histórico e reconhecimento de autores recorrentes.
+          </details>
+          <details><summary>Publicações em canais externos</summary>respostas já publicadas no Google ou no Facebook não são apagadas automaticamente por uma exclusão local no Mesa10.
+          </details>
+        </div>
       </section>
     </div>
   )

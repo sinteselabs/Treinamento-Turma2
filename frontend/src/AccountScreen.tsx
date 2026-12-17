@@ -1,3 +1,4 @@
+import { TechnicalId } from './TechnicalId'
 import { useState, type FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { ROLE_LABEL, type Access } from './access'
@@ -32,6 +33,7 @@ export function AccountScreen({
   onSelectCommerce: (memberId: string) => void
 }) {
   const theme = useTheme()
+  const [visible, setVisible] = useState(false)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
@@ -90,13 +92,13 @@ export function AccountScreen({
           <dd>{email}</dd>
           <dt>Forma de acesso</dt>
           <dd>{resolveProviderLabel(session)}</dd>
-          <dt>Identificador</dt>
-          <dd className="mono-id">{session.user.id}</dd>
+
           {createdAt && <>
             <dt>Conta criada em</dt>
             <dd>{createdAt}</dd>
           </>}
         </dl>
+        <TechnicalId id={session.user.id} />
       </section>
 
       <section className="settings-card" aria-labelledby="conta-aparencia-titulo">
@@ -109,7 +111,7 @@ export function AccountScreen({
             aria-pressed={theme === 'dark'}
             onClick={() => applyTheme('dark')}
           >
-            <strong>Tema escuro</strong>
+            <strong>Escuro</strong>
             <span className="muted">Fundo escuro e destaque violeta</span>
           </button>
           <button
@@ -118,8 +120,8 @@ export function AccountScreen({
             aria-pressed={theme === 'light'}
             onClick={() => applyTheme('light')}
           >
-            <strong>Tema claro</strong>
-            <span className="muted">Fundo claro Sand e destaque marrom</span>
+            <strong>Claro</strong>
+            <span className="muted">Fundo claro com destaque marrom</span>
           </button>
         </div>
       </section>
@@ -134,7 +136,7 @@ export function AccountScreen({
         <form onSubmit={submitPassword}>
           <label>Nova senha (mínimo 6 caracteres)
             <input
-              type="password"
+              type={visible ? 'text' : 'password'}
               required
               minLength={6}
               autoComplete="new-password"
@@ -144,7 +146,7 @@ export function AccountScreen({
           </label>
           <label>Confirmar nova senha
             <input
-              type="password"
+              type={visible ? 'text' : 'password'}
               required
               minLength={6}
               autoComplete="new-password"
@@ -152,6 +154,7 @@ export function AccountScreen({
               onChange={event => setConfirm(event.target.value)}
             />
           </label>
+          <button type="button" onClick={() => setVisible(!visible)}>{visible ? 'Ocultar senhas' : 'Mostrar senhas'}</button>
           <button type="submit" className="primary" disabled={busy}>
             {busy ? 'Salvando…' : 'Atualizar senha'}
           </button>

@@ -158,11 +158,12 @@ export function MainNav({ access, current }: { access: Access; current: Screen |
   )
 }
 
-export function Workspace({ access, hash, client, session, accesses, onSelectCommerce, commerce, account, notices }: {
+export function Workspace({ access, hash, client, session, onRenamed, accesses, onSelectCommerce, commerce, account, notices }: {
   access: Access
   hash: string
   client?: SupabaseClient
   session?: Session
+  onRenamed?: () => void
   accesses?: Access[]
   onSelectCommerce?: (memberId: string) => void
   commerce?: ReactNode
@@ -210,7 +211,7 @@ export function Workspace({ access, hash, client, session, accesses, onSelectCom
             description="Dados cadastrais do comércio, canais conectados e regras de privacidade e retenção."
           />
           {notices}
-          <CommerceSettingsScreen client={client} access={access} connections={connections.connections} />
+          <CommerceSettingsScreen onRenamed={onRenamed} client={client} access={access} connections={connections.connections} />
         </>
       ) : screen === null ? <>
         <PageHeader eyebrow="Acesso" title={access.commerceName} description="Seu acesso ainda não tem permissões." />
@@ -410,6 +411,6 @@ export function AppShell({ client, session, onSignOut, signingOut }: {
     </select>
   ) : undefined
   return <Workspace key={access.commerceId} access={access} hash={hash} client={client}
-    session={session} accesses={accesses} onSelectCommerce={setSelected}
+    session={session} onRenamed={refresh} accesses={accesses} onSelectCommerce={setSelected}
     commerce={commerce} account={account} notices={notices} />
 }

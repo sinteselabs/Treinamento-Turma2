@@ -45,7 +45,7 @@ export function TeamList({ members, busy, selectedId, onSelect, onToggle, onEnab
                 onClick={() => onSelect?.(member.id)}>
                 <span className="avatar" aria-hidden="true">{initials(member.name)}</span>
                 <span><strong>{member.name}</strong><span className="muted">{member.email}</span></span>
-                <span className="muted">{ROLE_LABEL[member.role]} · {STATUS_LABEL[member.status]} · {grantedCount(member)}</span>
+                <span className="muted">{ROLE_LABEL[member.role]} · {STATUS_LABEL[member.status]} · {member.role !== 'owner' && !Object.values(member.permissions).some(Boolean) ? 'Sem permissões' : grantedCount(member)}</span>
               </button>
             </li>
           ))}
@@ -103,6 +103,7 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const [grants, setGrants] = useState<Permission[]>([])
   const [form, setForm] = useState<InviteForm>({ name: '', email: '', role: 'staff' })
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
@@ -132,10 +133,12 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
       return
     }
     await runTeamAction(pending, io, {
-      call: () => client.rpc('invite_member', inviteArgs(commerceId, sent.name, sent.email, sent.role)),
+      call: () => client.rpc('invite_with_permissions', {
+        ...inviteArgs(commerceId, sent.name, sent.email, sent.role), p_permissions: grants,
+      }),
       done: `Convite registrado. Peça a ${sent.name.trim()} para criar a conta com este e-mail.`,
       kind: 'invite',
-      onSuccess: () => setForm(current => afterInvite(current, sent)),
+      onSuccess: () => { setGrants([]); setForm(current => afterInvite(current, sent)) },
     })
   }
 
@@ -176,9 +179,9 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
     <form className="team-invite-form" onSubmit={invite} aria-labelledby="convidar-titulo">
       <div className="team-invite-head">
         <h2 id="convidar-titulo">Cadastrar pessoa</h2>
-        <p className="muted">O convite começa sem nenhuma permissão. A pessoa entra no Mesa10 com o mesmo e-mail e aceita o convite.</p>
+        <p className="muted">Só os acessos marcados serão concedidos. A pessoa entra no Mesa10 com o mesmo e-mail e aceita o convite.</p>
       </div>
-      <div className="team-invite-fields">
+      <fieldset disabled={busy} className="team-invite-fields"><legend>Dados do convite</legend>
         <label>Nome
           <input ref={nameRef} required maxLength={100} placeholder="Ex.: João Pereira" value={form.name}
             onChange={event => setForm({ ...form, name: event.target.value })} />
@@ -189,12 +192,24 @@ export function TeamScreen({ client, commerceId }: { client: SupabaseClient; com
         </label>
         <label>Papel
           <select value={form.role}
-            onChange={event => setForm({ ...form, role: event.target.value as 'manager' | 'staff' })}>
+            onChange={event => { setGrants([]); setForm({ ...form, role: event.target.value as 'manager' | 'staff' }) }}>
             <option value="staff">Funcionário</option>
             <option value="manager">Gerente</option>
           </select>
         </label>
-      </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Permissões iniciais</legend>
+        <button type="button" onClick={() => setGrants(form.role === 'manager'
+          ? ['view_reviews', 'write_responses', 'edit_responses']
+          : ['view_reviews', 'write_responses'])}>Usar sugestão para {ROLE_LABEL[form.role]}</button>
+        {PERMISSIONS.map(permission => <label key={permission} className="grant-choice">
+          <input type="checkbox" checked={grants.includes(permission)}
+            onChange={e => setGrants(e.target.checked ? [...grants, permission] : grants.filter(p => p !== permission))} />
+          {PERMISSION_LABEL[permission]}
+        </label>)}
+        {!grants.length && <strong>Sem permissões iniciais</strong>}
+      </fieldset>
       {/* Same as the checkboxes: aria-disabled keeps focus; the lock ignores a second send. */}
       <button type="submit" aria-disabled={busy}>{busy ? 'Convidando…' : 'Convidar'}</button>
     </form>
