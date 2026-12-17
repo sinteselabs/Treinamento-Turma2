@@ -18,29 +18,54 @@ export function useConnections(client: SupabaseClient | undefined, commerceId: s
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
   const lock = useRef(false)
+  // Each connect bumps the version, so a "Consultar de novo" read that started earlier
+  // can never overwrite the list read after the write (review of PR #79).
+  const version = useRef(0)
   const refresh = useCallback(() => setRefreshKey(key => key + 1), [])
   useEffect(() => {
     if (!client || !enabled) return
     let active = true
+    const started = version.current
     setLoadError(false)
+    setRefreshing(true)
     loadConnections(client, commerceId)
-      .then(list => { if (active) { setConnections(list); setStale(false) } })
-      .catch(() => { if (active) setLoadError(true) })
+      .then(list => { if (active && version.current === started) { setConnections(list); setStale(false) } })
+      .catch(() => { if (active && version.current === started) setLoadError(true) })
+      .finally(() => { if (active) setRefreshing(false) })
     return () => { active = false }
   }, [client, commerceId, enabled, refreshKey])
 
-  const connect = (connection: ChannelConnection) => {
-    if (!client) return
-    void connectChannel(lock, {
-      setBusy, setMessage, setMembers: list => { setConnections(list); setStale(false) },
-      update: change => setConnections(list => list && change(list)),
-      reload: () => loadConnections(client, commerceId),
-      onReloadFailed: () => setStale(true),
-    }, () => client.rpc('connect_simulated_channel', connectArgs(commerceId, connection.channel)),
+  const connect = (connection: ChannelConnection): Promise<boolean> => {
+    if (!client || refreshing) return Promise.resolve(false)
+    version.current += 1
+    return connectChannel(lock, connectionIO(
+      { setConnections, setStale, setLoadError, setBusy, setMessage },
+      () => loadConnections(client, commerceId),
+    ), () => client.rpc('connect_simulated_channel', connectArgs(commerceId, connection.channel)),
     connection.channel)
   }
-  return { connections, loadError, stale, busy, message, refresh, connect }
+  return { connections, loadError, stale, busy: busy || refreshing, message, refresh, connect }
+}
+
+type Setters = {
+  setConnections: (change: ChannelConnection[] | ((list: ChannelConnection[] | null) => ChannelConnection[] | null)) => void
+  setStale: (stale: boolean) => void
+  setLoadError: (failed: boolean) => void
+  setBusy: (busy: boolean) => void
+  setMessage: (message: string) => void
+}
+
+// Exported for tests: how the action result lands in the shared connection state.
+export function connectionIO(set: Setters, reload: () => Promise<ChannelConnection[]>): TeamIO<ChannelConnection> {
+  return {
+    setBusy: set.setBusy, setMessage: set.setMessage, reload,
+    update: change => set.setConnections(list => list && change(list)),
+    setMembers: list => { set.setConnections(list); set.setStale(false); set.setLoadError(false) },
+    // Saved but not read back: ask for a new read. Not saved: only the read failed.
+    onReloadFailed: saved => { if (saved) set.setStale(true); else set.setLoadError(true) },
+  }
 }
 
 // Exported for tests: one write per lock; a failed reload keeps the confirmed state and
@@ -135,6 +160,8 @@ export function ConnectionList({ connections, busy, onConnect }: {
 
 export function ConnectionsScreen({ state }: { state: ReturnType<typeof useConnections> }) {
   const { connections, loadError, stale, busy, message, refresh, connect } = state
+  // The connect button leaves the page once the channel connects; keep focus on the result.
+  const statusRef = useRef<HTMLParagraphElement>(null)
   if (loadError && connections === null) {
     return <>
       <p>Não foi possível carregar as conexões.</p>
@@ -143,12 +170,13 @@ export function ConnectionsScreen({ state }: { state: ReturnType<typeof useConne
   }
   if (connections === null) return <p>Carregando conexões…</p>
   return <>
-    <ConnectionList connections={connections} busy={busy} onConnect={connect} />
+    <ConnectionList connections={connections} busy={busy}
+      onConnect={connection => void connect(connection).then(() => statusRef.current?.focus())} />
     {(stale || loadError) && !busy && <p>
       {stale ? 'A conexão foi salva, mas não foi possível atualizar a lista.'
         : 'Não foi possível atualizar as conexões.'}{' '}
       <button type="button" onClick={refresh}>Consultar de novo</button>
     </p>}
-    <p role="status" aria-live="polite">{message}</p>
+    <p role="status" aria-live="polite" tabIndex={-1} ref={statusRef}>{message}</p>
   </>
 }

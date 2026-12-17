@@ -95,8 +95,9 @@ export type TeamIO<T = TeamMember> = {
   update: (change: (items: T[]) => T[]) => void
   reload: () => Promise<T[]>
   setMembers: (items: T[]) => void
-  // Called when the confirmed action could not be read back (review of PR #79).
-  onReloadFailed?: () => void
+  // Called when the list could not be read back; saved says whether the call itself
+  // was confirmed, so the screen never claims a write that failed (review of PR #79).
+  onReloadFailed?: (saved: boolean) => void
 }
 
 // One action at a time: the lock holds through the call AND the reload, so no
@@ -130,7 +131,7 @@ export async function runTeamAction<T = TeamMember>(lock: { current: boolean }, 
       io.setMessage((action.errorMessage ?? teamErrorMessage)({}))
     }
     // Read again even after an error: the server is the source of truth.
-    try { io.setMembers(await io.reload()) } catch { io.onReloadFailed?.() }
+    try { io.setMembers(await io.reload()) } catch { io.onReloadFailed?.(ok) }
     return ok
   } finally {
     lock.current = false
