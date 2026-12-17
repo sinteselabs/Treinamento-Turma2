@@ -7,3 +7,10 @@ verify_jwt = false
 
 [functions.google-reviews]
 verify_jwt = true
+
+# 04-04: called by Supabase Cron with a dedicated secret (Vault), checked inside the function.
+[functions.automation-scheduler]
+verify_jwt = false
+
+[functions.automation-consumer]
+verify_jwt = false
