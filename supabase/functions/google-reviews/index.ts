@@ -181,6 +181,7 @@ export function fetch_new_reviews(
   sinceCursorOrOptions: string | FetchOptions | null = null,
   pageSizeArg: number | null = null,
   scenarioArg: string | null = null,
+  catalog: Record<string, unknown>[] = GOOGLE_SYNTHETIC_CATALOG,
 ): ReviewPage {
   if (!connection || typeof connection !== "object") throw new ReviewContractError("connection is required")
   requiredString(connection.commerce_id, "commerce_id")
@@ -211,7 +212,7 @@ export function fetch_new_reviews(
   // Opaque position by reception time and ID. Also accept an initial ISO watermark.
   const position = cursor?.match(/^google:(google-sim-\d+):(.+)$/)
   const since = normalizeTimestamp(position?.[2] ?? cursor, "since_cursor")
-  const candidates = GOOGLE_SYNTHETIC_CATALOG.map(normalizeReview).filter((review) => {
+  const candidates = catalog.map(normalizeReview).filter((review) => {
     if (review.commerce_id !== connection.commerce_id) throw new ReviewContractError("commerce mismatch")
     if (timeKey(review.published_at ?? review.received_at) <= timeKey(connectedAt)) return false
     if (!since) return true

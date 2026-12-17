@@ -34,7 +34,7 @@ function requireScope(connection: Connection, scope: string) {
 }
 
 export function publish_reply(
-  options: { connection: Connection; review_external_id: string; text: string; idempotency_key: string; outcome?: PublishOutcome },
+  options: { connection: Connection; review_external_id: string; text: string; idempotency_key: string; outcome?: PublishOutcome; catalog?: readonly Record<string, unknown>[] },
   store: MetaReplyStore,
 ): MetaReply {
   const { connection, outcome = 'confirmed' } = options
@@ -45,7 +45,7 @@ export function publish_reply(
   // Reading validates mode, token and pages_read_user_content, and gives the reviews this
   // connection may answer (same commerce and Page, published after connected_at).
   // ponytail: one 100-item page; paginate with next_cursor if the catalog grows.
-  const eligible = fetch_new_reviews({ connection, page_size: 100 }).reviews
+  const eligible = fetch_new_reviews({ connection, page_size: 100 }, options.catalog).reviews
   requireScope(connection, 'pages_manage_engagement')
   if (!eligible.some((review) => review.external_id === options.review_external_id)) {
     throw new MetaContractError('not_found')

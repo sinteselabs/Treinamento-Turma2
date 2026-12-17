@@ -28,6 +28,20 @@ Deno.test('T-001 · resposta fica na recomendação certa e é identificada como
   assert.deepEqual(get_reply({ connection, idempotency_key: 'resp-1' }, store), reply)
 })
 
+Deno.test('03-08 · catálogo injetado respeita comércio e Página persistidos', () => {
+  const store: MetaReplyStore = new Map()
+  const local = { ...connection, commerce_id: 'commerce-local-82' }
+  const catalog = [{
+    external_id: 'recommendation-local-82', channel: 'facebook', origin: 'synthetic',
+    commerce_id: local.commerce_id, page_id: local.external_account_id,
+    text: 'Recomendo', recommendation: 'positive', rating: null,
+    author_label: null, author_external_id: null,
+    published_at: '2026-05-12T00:00:00Z', received_at: '2026-05-12T00:01:00Z',
+  }]
+  assert.equal(publish_reply({ connection: local, review_external_id: 'recommendation-local-82', text: 'Obrigado', idempotency_key: 'local-82', catalog }, store).externally_published, false)
+  assert.equal(code(() => publish_reply({ connection: local, review_external_id: 'other', text: 'Obrigado', idempotency_key: 'other', catalog }, store)), 'not_found')
+})
+
 Deno.test('T-010 · mesma chave não publica duas vezes; chave reaproveitada com outro texto conflita', () => {
   const store: MetaReplyStore = new Map()
   const first = publish_reply(base, store)

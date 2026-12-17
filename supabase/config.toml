@@ -7,3 +7,6 @@ verify_jwt = false
 
 [functions.google-reviews]
 verify_jwt = true
+
+[functions.response-actions]
+verify_jwt = true

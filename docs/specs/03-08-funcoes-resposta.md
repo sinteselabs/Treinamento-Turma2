@@ -1,6 +1,6 @@
 # Funções de resposta, edição e exclusão
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 01-08, 03-02, 02-02, 02-04 · **Issue:** [#82](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/82)
+**Fase:** 3 · Produto web · **Situação:** implementação em revisão · **Precisa de:** 01-08, 03-02, 02-02, 02-04 · **Issue:** [#82](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/82)
 
 ## O que faz
 
@@ -12,8 +12,8 @@ Não cria tela (03-05) nem gera texto por IA (04-01/04-02). Operação externa i
 
 ## Concluída quando
 
-- [ ] Cada ação é recusada no servidor sem a permissão correspondente, inclusive por chamada direta.
-- [ ] Edição concorrente devolve conflito pela versão.
+- [x] Cada ação é recusada no servidor sem a permissão correspondente, inclusive por chamada direta à RPC.
+- [x] Edição concorrente devolve conflito pela versão.
 - [ ] Estado local só vira `published` com confirmação do canal; resultado incerto segue as regras de 04-02.
 
 ## Testes
@@ -36,8 +36,8 @@ FR-07, FR-08, FR-10, UC-04, D-008, D-009, D-010, D-011.
 
 ## Resultado da entrega
 
-A preencher na entrega com mudanças, pressupostos, limites e pontos de revisão.
+RPCs `create_response`, `edit_response`, `delete_response` e `reserve_response_publish` validam a permissão correspondente com `private.can_access`; `finish_response_publish` exige papel de serviço. Edição e exclusão de resposta publicada retornam operação indisponível porque os simuladores não oferecem esses efeitos. A Edge Function `response-actions` publica só no modo simulado, devolve `externally_published: false` e grava `published` apenas após confirmação do adaptador. Timeout fica `uncertain_result`, sem nova tentativa automática nesta tarefa (04-02 fará reconciliação). A loja do simulador é volátil por instância; não constitui prova de publicação externa. Revisão cruzada, CI e teste HTTP em prévia isolada seguem pendentes.
 
 ## Como testar
 
-A preencher na entrega com comandos executados e resultado observado.
+Em `supabase/tests/`: `./run-local.ps1` passou com PostgreSQL 18 descartável, incluindo T-011/T-012, confirmação e resultado incerto. Em `supabase/functions/`: `npx --yes deno@2.9.9 check response-actions/index.ts google-reviews/index.ts meta-reviews/index.ts` passou; `npx --yes deno@2.9.9 test --node-modules-dir=auto google-reviews/replies_test.ts meta-reviews/replies_test.ts` passou. Checagem Blueprint, pipeline e chamada HTTP em prévia ainda não verificados nesta entrega local.

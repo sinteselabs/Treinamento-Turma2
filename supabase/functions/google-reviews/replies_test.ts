@@ -28,6 +28,20 @@ Deno.test("T-001 · avaliação acrescentada aceita resposta simulada", () => {
   assert.deepEqual([reply.origin, reply.externally_published], ["synthetic", false])
 })
 
+Deno.test("03-08 · catálogo injetado respeita o comércio da avaliação persistida", () => {
+  const store: GoogleReplyStore = new Map()
+  const local = { ...connection, commerce_id: 'commerce-local-82' }
+  const catalog = [{
+    external_id: 'review-local-82', channel: 'google', origin: 'synthetic',
+    commerce_id: local.commerce_id, text: 'Avaliação de teste', rating: 5,
+    recommendation: null, author_label: null, author_external_id: null,
+    published_at: '2026-03-01T00:00:00Z', received_at: '2026-03-01T00:01:00Z',
+  }]
+  const result = publish_reply({ connection: local, review_external_id: 'review-local-82', text: 'Obrigado', catalog }, store)
+  assert.equal(result.externally_published, false)
+  assert.throws(() => publish_reply({ connection: local, review_external_id: 'other', text: 'Obrigado', catalog }, store), ReplyNotFoundError)
+})
+
 Deno.test("T-009 · repetir o mesmo texto não cria segunda resposta; outro texto conflita", () => {
   const store: GoogleReplyStore = new Map()
   const first = publish_reply(base, store)
