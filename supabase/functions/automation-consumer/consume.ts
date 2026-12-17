@@ -21,12 +21,13 @@ export type Reserved = {
 
 export type Outcome = 'ready' | 'published' | 'temporary_failure' | 'blocked' | 'uncertain_result' | 'rejected'
 export type Fields = { body?: string; ai_model?: string; error_code?: string; external_reply_id?: string }
-export type Message = { msg_id: number; read_count: number; response_id: string | null }
+// queue_token: the ticket issued when the row was enqueued; without it the row cannot be reserved.
+export type Message = { msg_id: number; read_count: number; response_id: string | null; queue_token: string | null }
 
 export type Store = {
   read(quantity: number, visibilitySeconds: number): Promise<Message[]>
   delete(msgId: number): Promise<unknown>
-  reserve(responseId: string): Promise<Reserved | null>
+  reserve(responseId: string, queueToken: string): Promise<Reserved | null>
   advance(responseId: string, leaseToken: string, status: Outcome, fields?: Fields): Promise<boolean>
 }
 
@@ -51,8 +52,8 @@ const PUBLISH_STATUS = {
 } as const
 
 /** Runs every step this consumer can reserve for one response; returns the status it left, or why it stopped. */
-export async function processResponse(id: string, { store, channel, generate }: Deps): Promise<string> {
-  let reserved = await store.reserve(id)
+export async function processResponse(id: string, queueToken: string, { store, channel, generate }: Deps): Promise<string> {
+  let reserved = await store.reserve(id, queueToken)
   if (!reserved) return 'skipped'
   const save = async (status: Outcome, fields?: Fields) =>
     await store.advance(id, reserved!.lease_token, status, fields) ? status : 'lease_lost'
@@ -64,7 +65,8 @@ export async function processResponse(id: string, { store, channel, generate }: 
     if (found.kind === 'found') return save('published', { external_reply_id: found.externalReplyId })
     if (found.kind === 'inconclusive') return save('uncertain_result', { error_code: 'lookup_inconclusive' })
     if (await save('ready', { error_code: 'reply_absent' }) !== 'ready') return 'lease_lost'
-    reserved = await store.reserve(id)
+    // After 'ready' the lease token is the ticket for this consumer to go on and publish.
+    reserved = await store.reserve(id, reserved.lease_token)
   } else if (reserved.status === 'generating') {
     const { review } = reserved
     const result = await generate({
@@ -80,7 +82,8 @@ export async function processResponse(id: string, { store, channel, generate }: 
     }
     if (await save('ready', { body: result.text, ai_model: result.model }) !== 'ready') return 'lease_lost'
     // Another consumer may win this second reservation; then it publishes and this one stops.
-    reserved = await store.reserve(id)
+    // After 'ready' the lease token is the ticket for this consumer to go on and publish.
+    reserved = await store.reserve(id, reserved.lease_token)
   }
 
   if (reserved?.status !== 'publishing' || !reserved.body) return 'skipped'
@@ -97,7 +100,9 @@ export async function consume(deps: Deps, batch = 3, visibilitySeconds = 300): P
   for (const message of await deps.store.read(batch, visibilitySeconds)) {
     let result: string
     try {
-      result = message.response_id ? await processResponse(message.response_id, deps) : 'invalid_message'
+      result = message.response_id && message.queue_token
+        ? await processResponse(message.response_id, message.queue_token, deps)
+        : 'invalid_message'
       await deps.store.delete(message.msg_id)
     } catch {
       // The message returns after the visibility timeout. A message failing repeatedly is

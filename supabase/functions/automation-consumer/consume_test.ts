@@ -3,7 +3,7 @@ import type { ReplyResult } from '../_shared/ai/reply.ts'
 import { type Channel, consume, type Deps, type Message, processResponse, type PublishResult, type Store } from './consume.ts'
 import { authorized } from './rpc.ts'
 
-type Row = { status: string; body: string | null; attempts: number; token: string | null; error?: string; reply?: string }
+type Row = { status: string; body: string | null; attempts: number; token: string | null; queue: string | null; error?: string; reply?: string }
 
 // In-memory stand-in for the SQL reservation (automation_reserve/advance); the real rules are
 // covered by supabase/tests/automation_queue.sql.
@@ -12,11 +12,12 @@ function fakeStore(rows: Record<string, Row>, queue: Message[] = []) {
   const store: Store = {
     read: (quantity) => Promise.resolve(queue.splice(0, quantity)),
     delete: (msgId) => Promise.resolve(deleted.push(msgId)),
-    async reserve(id) {
+    async reserve(id, queueToken) {
       await Promise.resolve()
       const row = rows[id]
       const lookup = row.status === 'publishing' || row.status === 'uncertain_result'
-      if (row.token || ['published', 'blocked', 'rejected'].includes(row.status) || (!lookup && row.attempts >= 6)) return null
+      if (row.queue !== queueToken || ['published', 'blocked', 'rejected'].includes(row.status) || (!lookup && row.attempts >= 6)) return null
+      row.queue = null
       row.status = lookup ? 'uncertain_result' : row.status === 'ready' ? 'publishing' : 'generating'
       row.attempts += lookup ? 0 : 1
       row.token = crypto.randomUUID()
@@ -29,7 +30,10 @@ function fakeStore(rows: Record<string, Row>, queue: Message[] = []) {
       await Promise.resolve()
       const row = rows[id]
       if (row.token !== token) return false
-      Object.assign(row, { status, token: null, error: fields.error_code, body: fields.body ?? row.body, reply: fields.external_reply_id })
+      Object.assign(row, {
+        status, token: null, queue: status === 'ready' ? token : null,
+        error: fields.error_code, body: fields.body ?? row.body, reply: fields.external_reply_id,
+      })
       return true
     },
   }
@@ -57,18 +61,25 @@ function fakeChannel(results: (PublishResult | Error)[], lookups: ('found' | 'ab
 }
 
 const ready = (): Promise<ReplyResult> => Promise.resolve({ status: 'ready', text: 'Obrigado!', model: 'm', attempts: [] })
-const pending = (): Row => ({ status: 'pending', body: null, attempts: 0, token: null })
+const pending = (): Row => ({ status: 'pending', body: null, attempts: 0, token: null, queue: 'q1' })
 
 Deno.test('T-010: duplicate delivery and concurrent consumers publish once', async () => {
   const rows = { r1: pending() }
   const { store } = fakeStore(rows)
   const { channel, calls } = fakeChannel([])
   const deps: Deps = { store, channel, generate: ready }
-  const results = await Promise.all([processResponse('r1', deps), processResponse('r1', deps)])
+  const results = await Promise.all([processResponse('r1', 'q1', deps), processResponse('r1', 'q1', deps)])
   assertEquals(results.sort(), ['published', 'skipped'])
-  assertEquals(await processResponse('r1', deps), 'skipped')
+  assertEquals(await processResponse('r1', 'q1', deps), 'skipped')
   assertEquals(calls, ['publish'])
-  assertEquals(rows.r1, { status: 'published', body: 'Obrigado!', attempts: 2, token: null, error: undefined, reply: 'reply-1' })
+  assertEquals(rows.r1, { status: 'published', body: 'Obrigado!', attempts: 2, token: null, queue: null, error: undefined, reply: 'reply-1' })
+})
+
+Deno.test('#90 review: a stale message cannot skip the retry wait or resume a paused row', async () => {
+  const rows = { r1: { ...pending(), status: 'temporary_failure', attempts: 1, queue: null } }
+  const { channel, calls } = fakeChannel([])
+  assertEquals(await processResponse('r1', 'q1', { store: fakeStore(rows).store, channel, generate: ready }), 'skipped')
+  assertEquals([rows.r1.status, rows.r1.attempts, calls], ['temporary_failure', 1, []])
 })
 
 Deno.test('T-009: timeout, 5xx and unproven failures become uncertain_result; proven ones do not', async () => {
@@ -81,7 +92,7 @@ Deno.test('T-009: timeout, 5xx and unproven failures become uncertain_result; pr
   for (const [result, status, error] of cases) {
     const rows = { r1: pending() }
     const { channel } = fakeChannel([result])
-    assertEquals(await processResponse('r1', { store: fakeStore(rows).store, channel, generate: ready }), status)
+    assertEquals(await processResponse('r1', 'q1', { store: fakeStore(rows).store, channel, generate: ready }), status)
     assertEquals([rows.r1.status, rows.r1.error], [status, error])
   }
 })
@@ -94,9 +105,9 @@ Deno.test('T-009: uncertain result is looked up before any resend', async () => 
     ['absent', 'published', ['lookup', 'publish']],
   ] as const) {
     // Consumer lost after the send: reservation expired while publishing.
-    const rows = { r1: { status: 'publishing', body: 'Olá', attempts: 2, token: null } }
+    const rows = { r1: { status: 'publishing', body: 'Olá', attempts: 2, token: null, queue: 'q1' } }
     const { channel, calls: made } = fakeChannel([], [lookup])
-    assertEquals(await processResponse('r1', { store: fakeStore(rows).store, channel, generate: ready }), status)
+    assertEquals(await processResponse('r1', 'q1', { store: fakeStore(rows).store, channel, generate: ready }), status)
     assertEquals(made, calls)
   }
 })
@@ -106,18 +117,18 @@ Deno.test('AI failures are recorded without publishing; exhausted rows are not r
   const { channel, calls } = fakeChannel([])
   const generate = () => Promise.resolve<ReplyResult>({ status: 'blocked', reason: 'promise', attempts: [{ model: 'm', reason: 'promise' }] })
   const deps = { store: fakeStore(rows).store, channel, generate }
-  assertEquals(await processResponse('r1', deps), 'blocked')
-  assertEquals(await processResponse('r2', deps), 'skipped')
+  assertEquals(await processResponse('r1', 'q1', deps), 'blocked')
+  assertEquals(await processResponse('r2', 'q1', deps), 'skipped')
   assertEquals([rows.r1.error, calls], ['promise', []])
 })
 
 Deno.test('messages are deleted after the state is written and kept on errors until the 5th read', async () => {
   const rows = { r1: pending() }
   const queue: Message[] = [
-    { msg_id: 1, read_count: 1, response_id: 'r1' },
-    { msg_id: 2, read_count: 1, response_id: null },
-    { msg_id: 3, read_count: 1, response_id: 'missing' },
-    { msg_id: 4, read_count: 5, response_id: 'missing' },
+    { msg_id: 1, read_count: 1, response_id: 'r1', queue_token: 'q1' },
+    { msg_id: 2, read_count: 1, response_id: null, queue_token: null },
+    { msg_id: 3, read_count: 1, response_id: 'missing', queue_token: 'q1' },
+    { msg_id: 4, read_count: 5, response_id: 'missing', queue_token: 'q1' },
   ]
   const { store, deleted } = fakeStore(rows, queue)
   const counts = await consume({ store, channel: fakeChannel([]).channel, generate: ready }, 10)

@@ -7,7 +7,7 @@ const store: Store = {
   read: (quantity, visibilitySeconds) =>
     rpc('automation_read', { p_quantity: quantity, p_visibility_seconds: visibilitySeconds }),
   delete: (msgId) => rpc('automation_delete', { p_msg_id: msgId }),
-  reserve: (id) => rpc('automation_reserve', { p_response_id: id }),
+  reserve: (id, queueToken) => rpc('automation_reserve', { p_response_id: id, p_queue_token: queueToken }),
   advance: (id, leaseToken, status, fields = {}) =>
     rpc('automation_advance', {
       p_response_id: id,
