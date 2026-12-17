@@ -9,11 +9,10 @@ import { AutomationScreen } from './AutomationScreen'
 import { CommercePanel } from './CommercePanel'
 import { ConnectionsScreen, OnboardingProgress, OnboardingSteps, stepOf, useConnections } from './ConnectionsScreen'
 import { InvitationList } from './Invitations'
+import { ReviewsScreen } from './ReviewsScreen'
 import { TeamScreen } from './TeamScreen'
 
-const PLACEHOLDER: Partial<Record<Screen, string>> = {
-  avaliacoes: 'A lista de avaliações e respostas chega com a tarefa 03-04.',
-}
+const PLACEHOLDER: Partial<Record<Screen, string>> = {}
 
 // Page header from the wireframes (03-00): eyebrow, title and one line of context.
 const PAGE: Record<Screen, { eyebrow: string; title: string; description: string }> = {
@@ -120,6 +119,14 @@ export function Workspace({ access, hash, client, commerce, account, notices }: 
         )}
         {(() => {
           const views: Partial<Record<Screen, ReactNode>> = {
+            avaliacoes: client && (
+              <ReviewsScreen
+                key={access.commerceId}
+                client={client}
+                commerceId={access.commerceId}
+                connections={connections.connections}
+              />
+            ),
             equipe: client && <TeamScreen key={access.commerceId} client={client} commerceId={access.commerceId} />,
             conexoes: <ConnectionsScreen state={connections} />,
             automacao: client && <AutomationScreen key={access.commerceId} client={client} commerceId={access.commerceId} />,
