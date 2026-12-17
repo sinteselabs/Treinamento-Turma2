@@ -958,3 +958,51 @@ summary { cursor: pointer; font-weight: 600; padding-block: .55rem; }
 @media (min-width: 49rem) {
   .onboarding .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Responsividade (revisão independente, 2026-12-17): R1-R4 agora; R5, R6 e R11 de NFR-02/NFR-03. */
+/* R1: Equipe só fica lado a lado quando há espaço para o detalhe (mesma quebra de .reviews-grid). */
+.team-layout { grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr); }
+@media (max-width: 64rem) { .team-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* R2: botões que viram grade herdavam justify-content:center de `button` e centralizavam o conteúdo. */
+.review-card, .theme-choice, .inbox-counts button {
+  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* R3: no celular o aviso de erro ao sair ficava sob a barra inferior (z-index 10 < 20). */
+@media (max-width: 48rem) {
+  main:has(.app-layout) section[aria-label="Acesso à conta"] > p[role="status"]:not(:empty) {
+    top: 1rem; bottom: auto; left: 1rem; z-index: 21;
+  }
+}
+
+/* R4: e-mail longo no topo do primeiro acesso não pode alargar a página (NFR-03). */
+.onboarding-topbar-actions { min-width: 0; }
+.onboarding-topbar-actions .muted { min-width: 0; overflow-wrap: anywhere; }
+
+/* R5: barra inferior encolhe com texto grande e "Mais" continua alcançável (WCAG 1.4.4). */
+@media (max-width: 48rem) {
+  .app-sidebar { overflow: visible; }
+  .nav-dock nav, .nav-dock .main-nav li { min-width: 0; }
+  .nav-extra { flex: none; }
+  .app-sidebar .main-nav a, .nav-extra summary { overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
+  .more-items { max-width: calc(100vw - 1rem); overflow-wrap: anywhere; }
+  .more-items .app-account { grid-template-columns: auto minmax(0, 1fr); }
+  .more-items .app-account-actions { grid-column: 1 / -1; grid-template-columns: 1fr auto; }
+  .app-logo img { width: clamp(5rem, 30vw, 7rem); } /* não testado */
+}
+
+/* R6: mínimos que nunca passam da largura disponível. */
+input, select, textarea { max-width: 100%; min-width: 0; }
+.connection-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.team-invite-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.theme-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.onboarding-main { grid-template-columns: minmax(0, 1fr); }              /* não testado */
+.auth-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }        /* não testado */
+.onboarding-grid { grid-template-columns: minmax(0, 1.35fr) minmax(min(100%, 15rem), 1fr); }
+@media (max-width: 48rem) { .onboarding-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 54rem) { .auth-landing { grid-template-columns: minmax(0, 1fr); } }
+
+/* R11: mesmo anel de foco em summary e textarea. */
+summary:focus-visible, textarea:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }

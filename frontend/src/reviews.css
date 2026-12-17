@@ -45,7 +45,7 @@
 }
 
 .reviews-filters label {
-  min-width: 10rem;
+  min-width: min(10rem, 100%);
   flex: 1 1 10rem;
 }
 
