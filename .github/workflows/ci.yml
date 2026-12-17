@@ -119,6 +119,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/automation_config.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/response_actions.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/retention_expiry.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/automation_queue.sql
 
   edge-functions:
     name: Supabase Edge Functions · Deno check (01-09)
