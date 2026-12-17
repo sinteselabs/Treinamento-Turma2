@@ -109,4 +109,35 @@ begin
     raise exception 'job runs not recorded';
   end if;
 end $$;
+
+-- T-022: a source ID may already look like our replacement. With all optional
+-- personal fields absent, the old regex treated it as anonymized and kept it.
+insert into public.reviews
+  (id, commerce_id, channel_connection_id, channel, external_review_id, received_at)
+values
+  ('pattern', 'c1', 'g', 'google',
+   'expired:550e8400-e29b-41d4-a716-446655440000', '2023-12-31Z');
+insert into public.responses (id, commerce_id, review_id, channel, body, origin, created_at)
+values ('r_pattern', 'c1', 'pattern', 'google', 'Obrigado', 'human', '2025-06-02Z');
+
+do $$
+declare
+  run private.retention_runs;
+  v_replacement text;
+begin
+  run := private.expire_retained_data('2027-06-02Z');
+  select external_review_id into v_replacement from public.reviews where id = 'pattern';
+  if run.anonymized_reviews <> 1
+     or v_replacement = 'expired:550e8400-e29b-41d4-a716-446655440000'
+     or (select retention_anonymized_at from public.reviews where id = 'pattern')
+        is distinct from '2027-06-02Z'::timestamptz then
+    raise exception 'source ID matching replacement format was retained';
+  end if;
+
+  run := private.expire_retained_data('2027-06-03Z');
+  if run.anonymized_reviews <> 0
+     or (select external_review_id from public.reviews where id = 'pattern') <> v_replacement then
+    raise exception 'already anonymized review was rewritten';
+  end if;
+end $$;
 rollback;
