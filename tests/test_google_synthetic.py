@@ -28,13 +28,19 @@ CONNECTION = ReviewConnection(
 def test_catalog_is_google_synthetic_stable_realistic_and_has_edge_cases():
     google = GOOGLE_SYNTHETIC_CATALOG
 
-    assert len({item["external_id"] for item in google}) == 6
+    assert len({item["external_id"] for item in google}) == 29
     assert all(item["channel"] == "google" for item in google)
     assert all(item["origin"] == "synthetic" for item in google)
     assert all(item["author_external_id"] is None for item in google)
     assert any(item["text"] is None for item in google)
     assert any(item["rating"] == 1 for item in google)
     assert sum(item["external_id"] == "google-sim-006" for item in google) == 2
+    supplied = [item for item in google if 7 <= int(item["external_id"][-3:]) <= 29]
+    assert len(supplied) == 23
+    assert {rating: sum(item["rating"] == rating for item in supplied) for rating in range(1, 6)} == {
+        1: 10, 2: 3, 3: 1, 4: 2, 5: 7,
+    }
+    assert all("Meatz" not in item["text"] and "Kelvin" not in item["text"] for item in supplied)
 
     existing_ids = {item["external_id"] for item in SYNTHETIC_CATALOG}
     assert existing_ids.isdisjoint({item["external_id"] for item in google})
@@ -48,13 +54,13 @@ def test_fetch_normalizes_filters_cutoff_and_deduplicates():
         since_cursor="2026-02-11T16:25:00Z",
     )
 
-    assert [review.external_id for review in page.reviews] == [
+    assert [review.external_id for review in page.reviews[:4]] == [
         "google-sim-003",
         "google-sim-004",
         "google-sim-005",
         "google-sim-006",
     ]
-    assert len({review.external_id for review in page.reviews}) == 4
+    assert len({review.external_id for review in page.reviews}) == 27
     assert all(review.origin == "synthetic" for review in page.reviews)
 
 
@@ -64,15 +70,22 @@ def test_fetch_supports_stable_pagination_and_terminal_cursor():
     first = adapter.fetch_new_reviews(CONNECTION, page_size=2)
     second = adapter.fetch_new_reviews(CONNECTION, since_cursor=first.next_cursor, page_size=2)
     third = adapter.fetch_new_reviews(CONNECTION, since_cursor=second.next_cursor, page_size=2)
-    empty = adapter.fetch_new_reviews(CONNECTION, since_cursor=third.next_cursor, page_size=2)
+    cursor = third.next_cursor
+    all_reviews = first.reviews + second.reviews + third.reviews
+    while True:
+        page = adapter.fetch_new_reviews(CONNECTION, since_cursor=cursor, page_size=2)
+        if not page.reviews:
+            break
+        all_reviews.extend(page.reviews)
+        cursor = page.next_cursor
 
     assert len(first.reviews) == 2
     assert len(second.reviews) == 2
     assert len(third.reviews) == 2
-    assert empty.reviews == []
-    assert len({review.external_id for review in first.reviews + second.reviews + third.reviews}) == 6
-    assert third.next_cursor == "2026-06-15T12:10:00Z"
-    assert empty.next_cursor == "2026-06-15T12:10:00Z"
+    assert page.reviews == []
+    assert len({review.external_id for review in all_reviews}) == 29
+    assert third.next_cursor == "page:6"
+    assert page.next_cursor == "2026-07-23T12:05:00Z"
 
 
 def test_pagination_preserves_the_temporal_cutoff():
@@ -97,7 +110,7 @@ def test_pagination_preserves_the_temporal_cutoff():
         "google-sim-005",
         "google-sim-006",
     ]
-    assert second.next_cursor == "2026-06-15T12:10:00Z"
+    assert second.next_cursor == "page:4:2026-02-11T16:25:00Z"
 
 
 def test_pagination_rejects_invalid_cursor_and_cursor_without_page_size():
@@ -137,6 +150,14 @@ def test_publish_success_and_get_reply_are_explicitly_simulated():
     assert reply.text == "Obrigado pela avaliação."
     assert reply.external_reply_id is not None
     assert adapter.get_reply(CONNECTION, reply.reply_id).to_dict() == reply.to_dict()
+
+
+def test_new_supplied_review_accepts_simulated_reply():
+    adapter = GoogleSyntheticAdapter()
+    reply = adapter.publish_reply(CONNECTION, "google-sim-029", "Obrigado pelo comentário.")
+    assert reply.review_external_id == "google-sim-029"
+    assert reply.origin == "synthetic"
+    assert reply.simulated is True
 
 
 def test_timeout_landed_is_reconciled_from_google_state():

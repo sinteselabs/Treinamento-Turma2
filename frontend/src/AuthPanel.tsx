@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { AppShell } from './AppShell'
 
@@ -19,6 +19,90 @@ export function resolveRecoverMessage(error: { message?: string } | null): strin
   return 'Se houver uma conta para este e-mail, você receberá instruções de recuperação.'
 }
 
+// T-019: cada evento invalida leituras e prazos da sessão anterior.
+export function watchSession(
+  auth: SupabaseClient['auth'],
+  show: (session: Session | null, notice: string, recovery: boolean) => void,
+) {
+  let active = true
+  let signedOut = false
+  let revision = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let currentUser: string | undefined
+  let recoveryUser: string | undefined
+  const expired = 'Sua sessão expirou. Entre novamente.'
+  const failed = 'Não foi possível verificar a sessão. Tente novamente.'
+
+  function apply(session: Session | null, notice = '', recovery = false) {
+    if (!active) return
+    const version = ++revision
+    clearTimeout(timer)
+    const deadline = (session?.expires_at ?? 0) * 1000
+    if (!session || !Number.isFinite(deadline) || deadline <= Date.now()) {
+      currentUser = undefined
+      recoveryUser = undefined
+      show(null, session ? expired : notice, false)
+      return
+    }
+    currentUser = session.user.id
+    if (recovery || recoveryUser !== session.user.id) {
+      recoveryUser = recovery ? session.user.id : undefined
+    }
+    show(session, '', !!recoveryUser)
+    function checkDeadline() {
+      if (!active || revision !== version) return
+      const remaining = deadline - Date.now()
+      if (remaining > 0) {
+        timer = setTimeout(checkDeadline, Math.min(remaining, 2_147_483_647))
+        return
+      }
+      // Oculta os dados antes de consultar uma possível renovação silenciosa.
+      show(null, expired, false)
+      void read(version, expired)
+    }
+    checkDeadline()
+  }
+
+  async function read(version: number, notice: string) {
+    try {
+      const { data, error } = await auth.getSession()
+      if (version === revision) apply(error ? null : data.session, error ? failed : notice)
+    } catch {
+      if (version === revision) apply(null, failed)
+    }
+  }
+
+  const { data: { subscription } } = auth.onAuthStateChange((event, session) => {
+    // Uma renovação atrasada não inicia uma nova sessão após a saída.
+    if (event === 'SIGNED_OUT') signedOut = true
+    else if (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') signedOut = false
+    else if (signedOut) return
+    apply(event === 'SIGNED_OUT' ? null : session, '', event === 'PASSWORD_RECOVERY')
+  })
+  if (!revision) void read(revision, '')
+  return {
+    finishRecovery() {
+      recoveryUser = undefined
+    },
+    async signOut() {
+      const user = currentUser
+      const result = recoveryUser
+        ? await auth.signOut({ scope: 'local' })
+        : await auth.signOut()
+      if (!result.error && (currentUser === user || (!currentUser && !signedOut))) {
+        signedOut = true
+        apply(null)
+      }
+      return result
+    },
+    stop() {
+      active = false
+      clearTimeout(timer)
+      subscription.unsubscribe()
+    },
+  }
+}
+
 export function AuthPanel({ client }: { client: SupabaseClient }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
@@ -34,27 +118,18 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
     setMessage('')
   }
 
+  const watcher = useRef<ReturnType<typeof watchSession> | null>(null)
   useEffect(() => {
-    let active = true
-    const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
-      if (!active) return
-      setSession(nextSession)
-      setPassword(current => nextPasswordForSession(nextSession, current))
+    const current = watchSession(client.auth, (next, notice, recovery) => {
+      setSession(next)
       setLoading(false)
-      if (event === 'PASSWORD_RECOVERY') setMode('update')
+      setPassword(value => nextPasswordForSession(next, value))
+      setMessage(notice)
+      if (!recovery) setMode('login')
+      else setMode('update')
     })
-    client.auth.getSession().then(({ data, error }) => {
-      if (!active) return
-      setSession(data.session)
-      setLoading(false)
-      if (error) setMessage('Não foi possível verificar a sessão. Tente novamente.')
-    }).catch(() => {
-      if (active) {
-        setLoading(false)
-        setMessage('Não foi possível verificar a sessão. Tente novamente.')
-      }
-    })
-    return () => { active = false; subscription.unsubscribe() }
+    watcher.current = current
+    return () => current.stop()
   }, [client])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -87,6 +162,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
         } else {
           setPassword('')
           setMode('login')
+          watcher.current?.finishRecovery()
           setMessage('Senha atualizada.')
         }
       }
@@ -117,12 +193,9 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
     if (busy) return
     setBusy(true)
     try {
-      const { error } = await client.auth.signOut()
+      const { error } = await watcher.current!.signOut()
       if (error) {
         setMessage('Não foi possível sair. Tente novamente.')
-      } else {
-        setPassword('')
-        setMessage('')
       }
     } catch {
       setMessage('Não foi possível sair. Tente novamente.')
@@ -165,7 +238,7 @@ export function AuthPanel({ client }: { client: SupabaseClient }) {
           </form>
           {mode === 'login' && <button type="button" onClick={googleSignIn} disabled={busy}>Entrar com Google</button>}
           <nav aria-label="Outras opções de acesso">
-            {mode !== 'login' && <button type="button" disabled={busy} onClick={() => switchMode('login')}>Voltar para entrar</button>}
+            {mode !== 'login' && <button type="button" disabled={busy} onClick={mode === 'update' ? signOut : () => switchMode('login')}>Voltar para entrar</button>}
             {mode === 'login' && <>
               <button type="button" disabled={busy} onClick={() => switchMode('register')}>Criar conta</button>
               <button type="button" disabled={busy} onClick={() => switchMode('recover')}>Esqueci minha senha</button>
