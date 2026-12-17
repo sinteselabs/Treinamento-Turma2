@@ -11,3 +11,8 @@
 - A equipe autorizou duas contas reutilizáveis. A CLI forneceu a chave administrativa em memória. As credenciais sintéticas ficaram em arquivo local privado fora do Git. Não foram feitas migrações ou alterações de configuração.
 - O modo de preservação passou nos testes locais. Foram 53 testes do frontend, tipos, lint e build. O Blueprint informativo ainda aponta decisões substituídas.
 - A API confirmou login, renovação, cadastro e isolamento bilateral por IDs e RPC. Logout e recusa de renovação passaram. O Chromium confirmou recarga, perfis separados e troca de conta. A prévia passou de um para três comércios, com duas avaliações sintéticas. Expiração real em acompanhamento.
+
+## Revisão de compatibilidade do PR #87
+
+- O executor chama a entrada JavaScript local do Supabase pelo executável do Node, sem depender de supabase.cmd no Windows. O teste offline verifica o subprocesso, a passagem de SQL como argumento único e a exclusão da chave administrativa.
+- Em Linux, passaram os 54 testes, tipos, lint, build, a versão da CLI e uma consulta de leitura SELECT 1. Windows nativo segue sem verificação.

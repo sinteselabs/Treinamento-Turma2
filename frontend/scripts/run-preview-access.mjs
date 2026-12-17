@@ -1,8 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { execFileSync } from 'node:child_process'
-import { PreviewError, requirePreview, run, project } from './preview-access.mjs'
+import { PreviewError, requirePreview, run, runCli, project } from './preview-access.mjs'
 
 try {
   const keep = requirePreview(process.argv.slice(2), process.env)
@@ -21,12 +20,7 @@ try {
   const controller = new AbortController()
   for (const event of ['SIGINT', 'SIGTERM']) process.once(event, () => controller.abort())
   const sql = (statement, mode = '--yes') => {
-    // A CLI precisa da sessão do chaveiro do sistema, mas não da chave do Auth.
-    const env = { ...process.env }
-    delete env.SUPABASE_SECRET_KEY
-    execFileSync('supabase', ['db', 'query', '--remote=' + project, mode, statement], {
-      stdio: 'pipe', env, timeout: 60000,
-    })
+    runCli(['db', 'query', '--remote=' + project, mode, statement])
   }
   // Falhar antes de criar contas se a CLI estiver desconectada ou o esquema faltar.
   sql('select id from public.reviews limit 0', '--read-only')

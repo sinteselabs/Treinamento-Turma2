@@ -1,10 +1,22 @@
 // 03-01 · T-019/T-028/T-029. Só o executor explícito pode acessar a prévia.
+import { execFileSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 
 export const project = 'luopzvbadrgtnpbgtgdu'
 export const url = `https://${project}.supabase.co`
+
+// O npm usa supabase.cmd no Windows. Execute a entrada JS local sem shell.
+export function runCli(args) {
+  const cli = createRequire(import.meta.url).resolve('supabase/dist/supabase.js')
+  const env = { ...process.env }
+  delete env.SUPABASE_SECRET_KEY
+  return execFileSync(process.execPath, [cli, ...args], {
+    stdio: 'pipe', env, timeout: 60000, encoding: 'utf8',
+  })
+}
 
 export class PreviewError extends Error {}
 

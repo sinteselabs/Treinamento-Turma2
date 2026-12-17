@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import { fixtureSql, requirePreview, run, url } from './preview-access.mjs'
+import { fixtureSql, requirePreview, run, runCli, url } from './preview-access.mjs'
 
 // Nenhum acesso à rede, ao arquivo de ambiente ou à CLI nesta suíte.
 function simulation(fault) {
@@ -118,4 +118,17 @@ test('T-019 · falha ao reservar as credenciais impede qualquer criação', asyn
   await expect(s.execute(() => { throw Error('arquivo existente') })).rejects.toThrow('arquivo existente')
   expect(s.users).toEqual([])
   expect(s.statements).toEqual([])
+})
+
+test('T-019 · inicia a CLI local sem wrapper .cmd e mantém SQL em um argumento', () => {
+  // A entrada JS real da CLI delega ao Node no lugar do binário de banco.
+  vi.stubEnv('SUPABASE_CLI_BINARY_OVERRIDE', process.execPath)
+  vi.stubEnv('SUPABASE_SECRET_KEY', 'sentinela')
+  const sql = "select 'A & B';\nselect '$test$';"
+  try {
+    const output = runCli(['-p', 'JSON.stringify([process.argv.slice(1), !!process.env.SUPABASE_SECRET_KEY])', sql])
+    expect(JSON.parse(output)).toEqual([[sql], false])
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
