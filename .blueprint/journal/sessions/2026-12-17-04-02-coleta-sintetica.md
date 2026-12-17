@@ -1,0 +1,6 @@
+# 2026-12-17 · 04-02 Coleta sintética persistida e correções da publicação simulada (parte 2)
+
+- **Contexto:** após integrar a parte 1 (#108), conexões simuladas conectadas na prévia ainda tinham zero avaliações em `public.reviews`, `response-actions` falhava sem `external_account_id` nas conexões criadas pelo site e não constava em `supabase/config.toml`.
+- **Feito:** migração `20261217060000_automation_collect_reviews.sql` (`automation_simulated_connections`, `automation_store_reviews` e trigger `pause_disabled_automation` ao desligar `automation_configs.enabled`), `automation-scheduler/ingest.ts` projetando os catálogos sintéticos 02-01 (Google) e 02-03 (Facebook) após `connected_at` antes de `collect` + `automation_reconcile`, fallback `SIMULATED_ACCOUNT` e mapeamento 401 em `response-actions/index.ts`, e entrada `[functions.response-actions]` em `supabase/config.toml`.
+- **Decisões fechadas da parte 1:** `external_account_id` permanece nulo em conexões `simulated` (preservando o índice único para contas reais); simulador volátil mantém `inconclusive` após reinício (T-009/03-08); desligar automação remove placeholders `pending` intocados e pausa rascunhos de IA não reservados.
+- **Limites restantes:** prova ponta a ponta na prévia hospedada `mesa10-preview` após merge/deploy e aviso de cota esgotada na interface (T-013).

@@ -1,6 +1,6 @@
 # Fila, tentativas e publicação automática
 
-**Fase:** 4 · IA e operação · **Situação:** em andamento (parte 1, rascunho local) · **Precisa de:** 04-04, 03-08, 03-09 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
+**Fase:** 4 · IA e operação · **Situação:** em revisão (partes 1 e 2) · **Precisa de:** 04-04, 03-08, 03-09 · **Issue:** [#15](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/15)
 
 ## O que faz
 
@@ -58,29 +58,30 @@ FR-09, FR-14, FR-15, UC-03, F-01 a F-04, F-07, D-004, D-008, D-009, D-010. D-001
 
 ## Resultado da entrega
 
-Parte 1 de 2 (rascunho para revisão do Calderón; limite de ~400 linhas por PR). Nada é publicado em canal real: o canal é o simulador de 03-08 (D-008/D-009).
+Entrega dividida em duas partes para respeitar o limite de tamanho por PR; nada é publicado em canal real (D-008/D-009).
 
-**Mudanças**
+**Mudanças — Parte 1 (#108, integrada na `main`)**
 
-- Migração `20261217040000_automation_publish.sql` (só funções `service_role`): `automation_candidate_reviews` (avaliações sem resposta, de comércio ativo com a automação ligada, em conexão simulada conectada e não anonimizada), `automation_create_responses` (cria `responses` `origin = 'ai'`, `pending`, com trava na avaliação; a reconciliação de 04-04 a enfileira) e `automation_channel_context` (dados do canal só para quem tem a reserva vigente; nulo se a conexão não for simulada e conectada).
-- `automation-scheduler`: `collect.ts` aplica `isEligible` (03-09) aos candidatos e cria só as elegíveis; depois chama a reconciliação.
-- `_shared/automation/simulated_channel.ts`: canal do consumidor sobre os adaptadores simulados de 03-08 (`publish_reply`/`get_reply` de Google e Meta). Reaproveita `classifyPublishError`: falha anterior ao envio vira `not_sent`; sem prova (inclusive 5xx e timeout) vira `uncertain`; avaliação não encontrada para a conexão vira `rejected` (`review_removed`). `automation-consumer` troca `noChannel` por ele. `Target` ganha `responseId` e `leaseToken`.
-- Resultado: resposta elegível sai de `pending`, é gerada, publicada em modo simulado e termina em `published` ("confirmada, modo simulado"; `externally_published` continua falso).
+- Migração `20261217040000_automation_publish.sql` (só funções `service_role`): `automation_candidate_reviews`, `automation_create_responses` (`origin = 'ai'`, `pending`, com trava na avaliação) e `automation_channel_context`.
+- `automation-scheduler/collect.ts`: aplica `isEligible` (03-09) aos candidatos e cria só as respostas elegíveis antes de `automation_reconcile`.
+- `_shared/automation/simulated_channel.ts`: canal do consumidor sobre os adaptadores simulados de 03-08 (`publish_reply`/`get_reply` de Google e Meta), reaproveitando `classifyPublishError`.
 
-**Pressupostos e limites (perguntas para o Calderón)**
+**Mudanças — Parte 2 (coleta sintética persistida, pausa e correções de publicação simulada)**
 
-1. **Ingestão de avaliações:** nada hoje grava avaliações dos adaptadores em `reviews`; a coleta (02-01/02-03 para o banco) fica para a parte 2. A parte 1 só atende avaliações já gravadas.
-2. **Conta simulada:** `connect_simulated_channel` não grava `external_account_id`, mas os simuladores aceitam só contas fixas (`account-synthetic-google`, `page-synthetic-001`). Usei essas contas quando o campo é nulo. Isso também significa que `reserve_response_publish` (03-08, manual) falha com conexão criada pelo site; confirmar.
-3. **Ausência no canal:** o simulador é volátil (memória do isolate). A consulta que não acha a resposta devolve `inconclusive` (como 03-08), nunca `absent`; logo `uncertain_result` não se resolve sozinho depois de reinício. A spec manda permitir nova tentativa com ausência confirmada: precisa de decisão (estado do simulador no banco?).
-4. **Recusa confirmada:** só mapeei "avaliação não encontrada" para `rejected`; conteúdo recusado não existe nos simuladores. 03-08 trata `not_found` de Meta como falha recuperável para humanos.
-5. **Desligar a automação** não cancela respostas `pending` já criadas; a elegibilidade só é aplicada na criação.
-6. **Cota esgotada (IA, banco, função):** o consumidor responde `automation_unavailable` (503) e a IA grava `quota` em `last_error_code`; falta o aviso na tela (03-06/03-05) e o teste T-013 na prévia.
-7. Candidatos: 200 mais recentes por execução; avaliações inelegíveis ficam sem resposta e reaparecem (teto documentado no SQL).
+- Migração `20261217060000_automation_collect_reviews.sql` (`service_role`): `automation_simulated_connections` (prioriza conexões `simulated` + `connected` de comércios ativos ainda não sincronizadas), `automation_store_reviews` (grava avaliações pós-`connected_at` em `public.reviews` com deduplicação `(commerce_id, channel, external_review_id)` e atualiza `last_sync_at`/`last_sync_status`/`last_sync_error`) e trigger `automation_configs_disable_pause` (ao desligar `enabled`, remove placeholders `pending` de IA ainda sem texto e pausa rascunhos/retentativas de IA não reservados com `last_error_code = 'automation_disabled'`).
+- `automation-scheduler/ingest.ts` + `index.ts`: projeta de forma determinística os catálogos sintéticos de 02-01 (`GOOGLE_SYNTHETIC_CATALOG`, 29 avaliações únicas) e 02-03 (`META_SYNTHETIC_CATALOG`, 5 recomendações pós-ativação) na linha do tempo pós-`connected_at` de cada conexão simulada antes de chamar `collect` e `automation_reconcile`.
+- Publicação manual simulada (03-08): `response-actions/index.ts` aplica o mesmo fallback `SIMULATED_ACCOUNT` quando `external_account_id` é nulo (mantendo `external_account_id` nulo no modo simulado para preservar `idx_channel_connections_active_external` para contas reais) e mapeia rejeição de JWT (`28000`/`PGRST30*`/HTTP 401) para 401; `supabase/config.toml` declara `[functions.response-actions]` para publicação automática na prévia `mesa10-preview`.
 
-**Parte 2 (pendente):** ingestão de avaliações novas pelos adaptadores, prova ponta a ponta nos dois simuladores na prévia com o Cron, T-013 (cota), aviso de automação indisponível, decisões 2 a 5.
+**Decisões e limites consolidados**
+
+- `external_account_id` permanece nulo em `connect_simulated_channel`; simuladores usam `SIMULATED_ACCOUNT` tanto no consumidor quanto em `response-actions`.
+- Simulador volátil mantém `inconclusive` quando ausente após reinício (postura segura de T-009/03-08, sem reenvio às cegas).
+- Pendentes: prova ponta a ponta na prévia hospedada `mesa10-preview` após merge/deploy desta parte 2 (T-030/T-031) e aviso visual de cota esgotada na tela (T-013).
 
 ## Como testar
 
-- `deno check supabase/functions` e `deno test supabase/functions` (2026-12-17): sem erros, 80 testes passaram, incluindo `simulated_channel_test.ts` (5), `automation-scheduler/collect_test.ts` (2) e os 6 de 04-04 sem mudança.
-- `supabase/tests/automation_publish.sql` (candidatas, linha pendente única, contexto do canal e privilégios): **não verificado**, escrito sem PostgreSQL local; roda no job do CI.
-- **Não verificado:** fluxo ponta a ponta na prévia (`mesa10-preview`) e recuperação de falhas reais.
+- `powershell -File supabase/tests/run-local.ps1` (PostgreSQL 18 descartável, 2026-12-17): todas as 15 migrações e 12 suítes SQL passaram, incluindo `automation_publish.sql` e `automation_collect_reviews.sql` (privilégios, ingestão pós-conexão, deduplicação, registro de erro de sincronização e pausa ao desligar automação).
+- Em `supabase/functions/`: `npx --yes deno@2.9.9 check */index.ts` e `npx --yes deno@2.9.9 test --node-modules-dir=auto` (2026-12-17): sem erros de tipo e 82 testes passaram (incluindo `ingest_test.ts` validando leitura dos catálogos Google/Meta e publicação tanto automática quanto manual com `external_account_id` nulo).
+- Regressão da aplicação: `uv run --locked pytest` em `backend/` (95 passaram) e `npm run test`, `npm run typecheck` e `npm run lint` em `frontend/` (73 passaram).
+- Checagem Blueprint (`npx --yes blueprintlabs@0.4.1 check`): informativa (registrada abaixo/no PR).
+- **Não verificado localmente:** disparo real pelo Cron na prévia hospedada `mesa10-preview` e aviso de cota esgotada na interface (T-013).

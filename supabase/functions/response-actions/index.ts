@@ -9,6 +9,7 @@ import { MetaContractError } from '../meta-reviews/index.ts'
 
 const googleStore: GoogleReplyStore = new Map()
 const metaStore: MetaReplyStore = new Map()
+const SIMULATED_ACCOUNT = { google: 'account-synthetic-google', facebook: 'page-synthetic-001' } as const
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
@@ -23,14 +24,15 @@ async function rpc(url: string, key: string, token: string, name: string,
     headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
   })
-  const data = await response.json()
-  return response.ok ? { data, error: null } : { data: null, error: { code: data.code ?? 'unknown' } }
+  const data = await response.json().catch(() => ({}))
+  const fallback = response.status === 401 ? 'authentication_required' : 'unknown'
+  return response.ok ? { data, error: null } : { data: null, error: { code: data.code ?? fallback } }
 }
 
 type Reservation = {
   response_id: string; version: number; body: string; channel: 'google' | 'facebook'
   status?: 'published' | 'uncertain_result'
-  external_review_id: string; external_account_id: string; connected_at: string
+  external_review_id: string; external_account_id: string | null; connected_at: string
   mode: 'simulated'; review_text: string | null; rating: number | null
   recommendation_type: 'positive' | 'negative' | null
   published_at: string | null; received_at: string
@@ -82,7 +84,8 @@ export async function responseActionsHandler(request: Request, services: {
   }) } catch { return reply({ error_code: 'reservation_unavailable', recovery_action: 'reconcile' }, 503) }
   const { data, error } = reservation
   if (error) {
-    const status = error.code === '42501' ? 403 :
+    const status = error.code === '28000' || error.code === 'authentication_required' || error.code.startsWith('PGRST30') ? 401 :
+      error.code === '42501' ? 403 :
       ['40001', '55000', '23505'].includes(error.code) ? 409 :
       error.code === 'P0002' ? 404 : error.code === '0A000' ? 422 : 400
     return reply({ error_code: error.code }, status)
@@ -96,10 +99,11 @@ export async function responseActionsHandler(request: Request, services: {
   let outcome: 'confirmed' | 'uncertain' | 'failed' = 'uncertain'
   let externalId: string | null = null
   try {
+    const account = reserved.external_account_id ?? SIMULATED_ACCOUNT[reserved.channel]
     const catalog = [{
       external_id: reserved.external_review_id,
       channel: reserved.channel, origin: 'synthetic',
-      commerce_id: body.commerce_id, page_id: reserved.external_account_id,
+      commerce_id: body.commerce_id, page_id: account,
       text: reserved.review_text, rating: reserved.rating,
       recommendation: reserved.recommendation_type,
       author_label: null, author_external_id: null,
@@ -108,7 +112,7 @@ export async function responseActionsHandler(request: Request, services: {
     if (reserved.channel === 'google') {
       const connection = {
           commerce_id: body.commerce_id as string,
-          external_account_id: reserved.external_account_id,
+          external_account_id: account,
           access_token: 'valid-synthetic-token',
           connected_at: reserved.connected_at, mode: 'simulated' as const,
       }
@@ -123,7 +127,7 @@ export async function responseActionsHandler(request: Request, services: {
     } else {
       const connection = {
           commerce_id: body.commerce_id as string,
-          external_account_id: reserved.external_account_id,
+          external_account_id: account,
           access_token: 'valid-synthetic-token',
           scopes: ['pages_read_user_content', 'pages_manage_engagement'],
           connected_at: reserved.connected_at, mode: 'simulated' as const,
