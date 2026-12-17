@@ -31,12 +31,13 @@ export type Store = {
   advance(responseId: string, leaseToken: string, status: Outcome, fields?: Fields): Promise<boolean>
 }
 
-export type Target = { channel: 'google' | 'facebook'; externalReviewId: string }
+// responseId and leaseToken let the channel ask the database for what it needs (04-02).
+export type Target = { channel: 'google' | 'facebook'; externalReviewId: string; responseId: string; leaseToken: string }
 // not_sent only when the adapter proves nothing reached the channel; anything else unproven is uncertain.
 export type PublishResult =
-  | { kind: 'published'; externalReplyId: string }
+  | { kind: 'published'; externalReplyId?: string }
   | { kind: 'not_sent' | 'rejected' | 'uncertain'; reason: string }
-export type LookupResult = { kind: 'found'; externalReplyId: string } | { kind: 'absent' | 'inconclusive' }
+export type LookupResult = { kind: 'found'; externalReplyId?: string } | { kind: 'absent' | 'inconclusive' }
 export type Channel = {
   publish(target: Target & { body: string }): Promise<PublishResult>
   lookup(target: Target): Promise<LookupResult>
@@ -57,11 +58,15 @@ export async function processResponse(id: string, queueToken: string, { store, c
   if (!reserved) return 'skipped'
   const save = async (status: Outcome, fields?: Fields) =>
     await store.advance(id, reserved!.lease_token, status, fields) ? status : 'lease_lost'
-  const target: Target = { channel: reserved.channel, externalReviewId: reserved.review.external_review_id }
+  // Built when used: the lease token changes after 'ready'.
+  const target = (): Target => ({
+    channel: reserved!.channel, externalReviewId: reserved!.review.external_review_id,
+    responseId: id, leaseToken: reserved!.lease_token,
+  })
 
   if (reserved.status === 'uncertain_result') {
     // T-009: never resend before the channel confirms the reply is absent.
-    const found = await channel.lookup(target).catch((): LookupResult => ({ kind: 'inconclusive' }))
+    const found = await channel.lookup(target()).catch((): LookupResult => ({ kind: 'inconclusive' }))
     if (found.kind === 'found') return save('published', { external_reply_id: found.externalReplyId })
     if (found.kind === 'inconclusive') return save('uncertain_result', { error_code: 'lookup_inconclusive' })
     if (await save('ready', { error_code: 'reply_absent' }) !== 'ready') return 'lease_lost'
@@ -87,7 +92,7 @@ export async function processResponse(id: string, queueToken: string, { store, c
   }
 
   if (reserved?.status !== 'publishing' || !reserved.body) return 'skipped'
-  const sent = await channel.publish({ ...target, body: reserved.body })
+  const sent = await channel.publish({ ...target(), body: reserved.body })
     .catch((): PublishResult => ({ kind: 'uncertain', reason: 'channel_error' }))
   return sent.kind === 'published'
     ? save('published', { external_reply_id: sent.externalReplyId })
