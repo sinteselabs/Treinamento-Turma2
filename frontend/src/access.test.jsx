@@ -141,7 +141,7 @@ test('layout dos wireframes · barra lateral com logo, comércio, menu, conta e 
   expect(page).toContain('class="app-sidebar"')
   expect(page).toContain('<img src="/brand/mesa10-logo-dark.svg" alt="Mesa10"')
   expect(page).toContain('Respostas automáticas')
-  expect(page).not.toContain('>Automação<')
+  expect(page).toContain('class="short-label">Automação<')
   expect(page).toContain('<h1 id="pagina-titulo">Respostas automáticas</h1>')
   expect(page).toContain('aria-labelledby="pagina-titulo"')
   expect(page).toContain('dona@exemplo.test')

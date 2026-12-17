@@ -24,6 +24,7 @@ test('dono navega até a equipe (FR-04, T-015)', async ({ page }) => {
   await signInAsOwner(page)
   await page.goto('/')
   await expect(page.getByText(OWNER.commerceName).first()).toBeVisible()
+  if (await page.getByText('Mais', { exact: true }).isVisible()) await page.getByText('Mais', { exact: true }).click()
   await page.getByRole('link', { name: 'Equipe' }).click()
   await expect(page.getByRole('heading', { name: 'Equipe', level: 1 })).toBeVisible()
   await expect(page.getByText('Gerente Teste').first()).toBeVisible()

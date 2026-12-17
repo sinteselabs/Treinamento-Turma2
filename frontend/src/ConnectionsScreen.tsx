@@ -1,3 +1,4 @@
+import { loadAutomationConfig } from './automation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -81,7 +82,7 @@ export function connectChannel(lock: { current: boolean }, io: TeamIO<ChannelCon
 }
 
 // Onboarding steps from the wireframe (03-00): "Etapa N de 4", done and current marked.
-const STEPS = ['Dados básicos', 'Conectar Google', 'Conectar Facebook', 'Avaliações da automação']
+const STEPS = ['Dados básicos', 'Conectar um canal', 'Escolher como responder', 'Experimentar uma avaliação']
 
 export function OnboardingProgress({ done }: { done: boolean[] }) {
   const current = done.findIndex(step => !step)
@@ -104,36 +105,38 @@ export const stepOf = (done: boolean[]) => {
 }
 
 // UC-02 / D-008: onboarding ends with the commerce; channels and automation resume from here.
-export function OnboardingSteps({ connections, commerceName }: { connections: ChannelConnection[]; commerceName?: string }) {
-  if (connections.every(connection => connection.status === 'connected')) return null
-  const byChannel = (channel: Channel) => connections.find(connection => connection.channel === channel)
-  const done = [true, byChannel('google')?.status === 'connected', byChannel('facebook')?.status === 'connected', false]
-  return (
-    <aside aria-labelledby="primeiros-passos" className="onboarding">
-      <div className="onboarding-head">
-        <h2 id="primeiros-passos">Primeiros passos</h2>
-        <p className="eyebrow">{stepOf(done)}</p>
-      </div>
-      <div className="onboarding-body">
-        <OnboardingProgress done={done} />
-        <div className="summary-card">
-        <p className="eyebrow">Resumo das escolhas</p>
-        <dl className="summary">
-          {commerceName && <div className="summary-row"><dt>Comércio</dt><dd>{commerceName}</dd></div>}
-          {connections.map(connection => (
-            <div key={connection.channel} className="summary-row">
-              <dt>{CHANNEL_LABEL[connection.channel]}</dt><dd>{connectionState(connection)}</dd>
-            </div>
-          ))}
-          <div className="summary-row"><dt>Avaliações nas respostas automáticas</dt><dd><a href="#/automacao">Configurar automação</a></dd></div>
-        </dl>
-        </div>
-      </div>
-      <div className="inline-actions">
-        <a href="#/conexoes" className="action-link primary">Continuar pelas conexões</a>
-      </div>
-    </aside>
-  )
+export function OnboardingSteps({ connections, client, commerceId }: {
+  connections: ChannelConnection[]
+  client?: SupabaseClient
+  commerceId?: string
+}) {
+  const connected = connections.some(c => c.status === 'connected')
+  const [configured, setConfigured] = useState(false)
+  useEffect(() => {
+    if (!client || !commerceId || !connected) return
+    let active = true
+    loadAutomationConfig(client, commerceId).then(config => {
+      if (active) setConfigured(config.config_status === 'ok')
+    }).catch(() => { /* Mantém o atalho se a configuração estiver indisponível. */ })
+    return () => { active = false }
+  }, [client, commerceId, connected])
+  const [skipped, setSkipped] = useState(false)
+  if (configured || !connections.length) return null
+  if (skipped) return <button type="button" onClick={() => setSkipped(false)}>Retomar primeiros passos</button>
+  return <aside aria-labelledby="primeiros-passos" className="onboarding">
+    <div className="onboarding-head">
+      <h2 id="primeiros-passos">Primeiros passos</h2>
+      <p className="eyebrow">{stepOf([true, connected, false, false])}</p>
+    </div>
+    <OnboardingProgress done={[true, connected, false, false]} />
+    <p>{connected ? 'Um canal já é suficiente. Você pode responder pessoalmente ou configurar a automação.'
+      : 'Escolha Google ou Facebook para começar a receber avaliações.'}</p>
+    <div className="inline-actions">
+      {connected ? <a href="#/automacao" className="action-link primary">Configurar automação</a>
+        : <a href="#/conexoes" className="action-link primary">Conectar canal</a>}
+      <button type="button" onClick={() => setSkipped(true)}>Pular por agora</button>
+    </div>
+  </aside>
 }
 
 const TONE: Record<ChannelConnection['status'], string> = {
@@ -242,6 +245,11 @@ export function ConnectionsScreen({ state }: { state: ReturnType<typeof useConne
   return <>
     <ConnectionList connections={connections} busy={busy}
       onConnect={connection => void connect(connection).then(() => statusRef.current?.focus())} />
+    <div className="inline-actions">
+      {connections.some(c => c.status === 'connected') &&
+        <a className="action-link primary" href="#/automacao">Escolher como responder</a>}
+      <a className="action-link" href="#/avaliacoes">Ir para avaliações</a>
+    </div>
     {(stale || loadError) && !busy && <p>
       {stale ? 'A conexão foi salva, mas não foi possível atualizar a lista.'
         : 'Não foi possível atualizar as conexões.'}{' '}

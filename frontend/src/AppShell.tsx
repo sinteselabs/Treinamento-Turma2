@@ -142,20 +142,27 @@ export function AccountFooter({ email, role, onSignOut, busy, accountActive }: {
 // FR-04: only the screens this person may use appear in the menu.
 export function MainNav({ access, current }: { access: Access; current: Screen | null }) {
   const allowed = allowedScreens(access)
-  return (
-    <nav aria-label="Seções do comércio">
-      <ul className="main-nav">
-        {SCREENS.filter(screen => allowed.includes(screen.id)).map(screen => (
-          <li key={screen.id}>
-            <a href={`#/${screen.id}`} aria-current={screen.id === current ? 'page' : undefined}>
-              <NavIcon screen={screen.id} />
-              {screen.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+  const link = (id: Screen, short: string) => allowed.includes(id) && (
+    <li>
+      <a href={`#/${id}`} aria-current={id === current ? 'page' : undefined}>
+        <NavIcon screen={id} />
+        <span className="long-label">{SCREENS.find(screen => screen.id === id)?.label}</span>
+        <span className="short-label">{short}</span>
+      </a>
+    </li>
   )
+  return <nav aria-label="Seções do comércio">
+    <ul className="main-nav">
+      <li className="eyebrow long-label">Principal</li>
+      {link('avaliacoes', 'Avaliações')}
+      {link('automacao', 'Automação')}
+      {allowed.includes('conexoes') && <li className="eyebrow long-label">Gerenciamento</li>}
+      {link('conexoes', 'Conexões')}
+      {allowed.includes('equipe') && <li className="long-label">
+        <a href="#/equipe" aria-current={current === 'equipe' ? 'page' : undefined}><NavIcon screen="equipe" />Equipe</a>
+      </li>}
+    </ul>
+  </nav>
 }
 
 export function Workspace({ access, hash, client, session, onRenamed, accesses, onSelectCommerce, commerce, account, notices }: {
@@ -180,12 +187,26 @@ export function Workspace({ access, hash, client, session, onRenamed, accesses, 
         <span className="eyebrow">Comércio</span>
         {commerce ?? <strong>{access.commerceName}</strong>}
         <span>Seu papel: {ROLE_LABEL[access.role]}</span>
-        <a href="#/empresa" className="commerce-settings-link" aria-current={utility === 'empresa' ? 'page' : undefined}>
-          Empresa e dados
-        </a>
       </div>
-      {screen !== null && <MainNav access={access} current={utility ? null : screen} />}
-      {account}
+      <div className="nav-dock">
+        {screen !== null && <MainNav access={access} current={utility ? null : screen} />}
+        <div className="nav-extra" key={hash}>
+          <details>
+            <summary>Mais</summary>
+            <div className="more-items" onClick={e => {
+              if ((e.target as Element).closest('a,button')) e.currentTarget.closest('details')?.removeAttribute('open')
+            }}>
+              {allowedScreens(access).includes('equipe') && <a href="#/equipe">Equipe</a>}
+              <a href="#/empresa">Empresa e dados</a>
+              {account}
+            </div>
+          </details>
+        </div>
+      </div>
+      <a href="#/empresa" className="commerce-settings-link long-label" aria-current={utility === 'empresa' ? 'page' : undefined}>
+        Empresa e dados
+      </a>
+      <div className="long-label desktop-account">{account}</div>
     </>}>
       {utility === 'conta' && client && session ? (
         <>
@@ -221,7 +242,7 @@ export function Workspace({ access, hash, client, session, onRenamed, accesses, 
         <PageHeader {...PAGE[screen]} />
         {notices}
         {screen === 'avaliacoes' && connections.connections && (
-          <OnboardingSteps connections={connections.connections} commerceName={access.commerceName} />
+          <OnboardingSteps connections={connections.connections} client={client} commerceId={access.commerceId} />
         )}
         {(() => {
           const views: Partial<Record<Screen, ReactNode>> = {
