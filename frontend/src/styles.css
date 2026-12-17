@@ -431,6 +431,21 @@ main:has(.onboarding-shell) section[aria-label="Acesso à conta"] {
   margin: 0;
 }
 
+/* Signed in, the app replaces the landing: drop the two-column landing grid and the login
+   card around it, or the app sits in the first column with an empty dark band on the right. */
+.auth-landing:has(.app-layout),
+.auth-landing:has(.onboarding-shell) {
+  display: block;
+}
+.auth-card:has(.app-layout),
+.auth-card:has(.onboarding-shell) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
 /* Onboarding shell without an empty sidebar */
 .onboarding-shell {
   min-height: 100vh;
