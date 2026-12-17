@@ -80,10 +80,10 @@ export function publish_reply(
 
 /** Reconciliation: finds a reply by idempotency key, as GET /{story}/comments would. */
 export function get_reply(
-  options: { connection: Connection; idempotency_key: string },
+  options: { connection: Connection; idempotency_key: string; catalog?: readonly Record<string, unknown>[] },
   store: MetaReplyStore,
 ): MetaReply {
-  fetch_new_reviews({ connection: options.connection, page_size: 1 }) // validates token and read scope
+  fetch_new_reviews({ connection: options.connection, page_size: 1 }, options.catalog) // validates token and read scope
   const reply = store.get(key(options.connection, options.idempotency_key?.trim() ?? ''))
   if (!reply) throw new MetaContractError('not_found')
   return reply

@@ -84,10 +84,10 @@ export function publish_reply(
 
 /** Reconciliation: reads the review's reply, as GET .../reviews/{id} returns reviewReply. */
 export function get_reply(
-  options: { connection: ReviewConnection; review_external_id: string },
+  options: { connection: ReviewConnection; review_external_id: string; catalog?: Record<string, unknown>[] },
   store: GoogleReplyStore,
 ): GoogleReply {
-  fetch_new_reviews(options.connection, { page_size: 1 }) // validates token and account
+  fetch_new_reviews(options.connection, { page_size: 1 }, null, null, options.catalog) // validates token and account
   const reply = store.get(key(options.connection, options.review_external_id))
   if (!reply) throw new ReplyNotFoundError("no reply for this review")
   return reply

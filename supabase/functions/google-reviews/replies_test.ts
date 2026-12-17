@@ -5,7 +5,8 @@ import {
   ReviewFetchTimeoutError, TokenExpiredError,
 } from "./index.ts"
 import { get_reply, type GoogleReplyStore, publish_reply, ReplyConflictError, ReplyNotFoundError } from "./replies.ts"
-import { responseActionsHandler } from '../response-actions/index.ts'
+import { classifyPublishError, responseActionsHandler } from '../response-actions/index.ts'
+import { MetaContractError } from '../meta-reviews/index.ts'
 
 const connection = {
   commerce_id: "commerce-synthetic-001", external_account_id: "account-synthetic-google",
@@ -80,6 +81,82 @@ Deno.test('T-012 · HTTP recusa chamada direta sem JWT', async () => {
   const response = await responseActionsHandler(request)
   assert.equal(response.status, 401)
   assert.deepEqual(await response.json(), { error_code: 'authentication_required' })
+})
+
+Deno.test('T-009 · 5xx e erros ambíguos não viram falha segura', () => {
+  assert.equal(classifyPublishError(new ReviewFetchError('server error')), 'uncertain')
+  assert.equal(classifyPublishError(new ReviewFetchTimeoutError('timeout')), 'uncertain')
+  assert.equal(classifyPublishError(new MetaContractError('server_error')), 'uncertain')
+  assert.equal(classifyPublishError(new MetaContractError('timeout')), 'uncertain')
+  assert.equal(classifyPublishError(new RateLimitedError()), 'failed')
+  assert.equal(classifyPublishError(new MetaContractError('not_found')), 'failed')
+})
+
+Deno.test('T-009 · confirmação perdida pode ser reconciliada sem republicar', async () => {
+  const reservation = {
+    response_id: 'response-recover-82', version: 2, body: 'Obrigado', channel: 'google',
+    external_review_id: 'review-recover-82', external_account_id: 'account-synthetic-google',
+    connected_at: '2026-02-01T00:00:00Z', mode: 'simulated', review_text: 'Ótimo', rating: 5,
+    recommendation_type: null, published_at: '2026-03-01T00:00:00Z', received_at: '2026-03-01T00:01:00Z',
+  }
+  const calls: string[] = []
+  const call = async (_url: string, _key: string, _token: string, name: string,
+      args: Record<string, unknown>) => {
+    calls.push(name)
+    if (name === 'reserve_response_publish') return { data: reservation, error: null }
+    if (name === 'reconcile_response_publish') return { data: { ...reservation, version: 3 }, error: null }
+    assert.equal(args.p_outcome, 'confirmed')
+    return calls.filter((item) => item === 'finish_response_publish').length === 1
+      ? { data: null, error: { code: '503' } }
+      : { data: { status: 'published', version: 4 }, error: null }
+  }
+  const services = { url: 'https://example.test', anonKey: 'anon-test',
+    serviceKey: 'service-test', call }
+  const request = (body: Record<string, unknown>) => new Request('https://example.test/functions/v1/response-actions', {
+    method: 'POST', headers: { Authorization: 'Bearer test-user' }, body: JSON.stringify(body),
+  })
+  const first = await responseActionsHandler(request({ commerce_id: 'commerce-recover-82',
+    response_id: 'response-recover-82', expected_version: 1 }), services)
+  assert.equal(first.status, 503)
+  assert.equal((await first.json()).recovery_action, 'reconcile')
+  const second = await responseActionsHandler(request({ action: 'reconcile',
+    commerce_id: 'commerce-recover-82', response_id: 'response-recover-82' }), services)
+  assert.equal(second.status, 200)
+  assert.equal((await second.json()).status, 'published')
+  assert.deepEqual(calls, ['reserve_response_publish', 'finish_response_publish',
+    'reconcile_response_publish', 'finish_response_publish'])
+})
+
+Deno.test('T-009 · ausência na memória volátil mantém resultado incerto', async () => {
+  const call = async (_url: string, _key: string, _token: string, name: string) => {
+    assert.equal(name, 'reconcile_response_publish')
+    return { data: {
+      response_id: 'response-missing-82', version: 3, body: 'Obrigado', channel: 'google',
+      external_review_id: 'review-missing-82', external_account_id: 'account-synthetic-google',
+      connected_at: '2026-02-01T00:00:00Z', mode: 'simulated', review_text: 'Ótimo', rating: 5,
+      recommendation_type: null, published_at: '2026-03-01T00:00:00Z', received_at: '2026-03-01T00:01:00Z',
+    }, error: null }
+  }
+  const response = await responseActionsHandler(new Request('https://example.test/functions/v1/response-actions', {
+    method: 'POST', headers: { Authorization: 'Bearer test-user' },
+    body: JSON.stringify({ action: 'reconcile', commerce_id: 'commerce-missing-82', response_id: 'response-missing-82' }),
+  }), { url: 'https://example.test', anonKey: 'anon-test', serviceKey: 'service-test', call })
+  assert.equal(response.status, 202)
+  assert.equal((await response.json()).status, 'uncertain_result')
+})
+
+Deno.test('T-009 · confirmação HTTP perdida consulta estado published já gravado', async () => {
+  const call = async (_url: string, _key: string, _token: string, name: string) => {
+    assert.equal(name, 'reconcile_response_publish')
+    return { data: { response_id: 'response-confirmed-82', version: 3,
+      status: 'published' }, error: null }
+  }
+  const response = await responseActionsHandler(new Request('https://example.test/functions/v1/response-actions', {
+    method: 'POST', headers: { Authorization: 'Bearer test-user' },
+    body: JSON.stringify({ action: 'reconcile', commerce_id: 'commerce-confirmed-82', response_id: 'response-confirmed-82' }),
+  }), { url: 'https://example.test', anonKey: 'anon-test', serviceKey: 'service-test', call })
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).status, 'published')
 })
 
 Deno.test("T-009 · repetir o mesmo texto não cria segunda resposta; outro texto conflita", () => {
