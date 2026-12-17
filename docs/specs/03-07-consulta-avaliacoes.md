@@ -1,6 +1,6 @@
 # Consulta paginada de avaliações
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 01-08, 02-01, 02-03 · **Issue:** Issue a criar após o merge do PR de D-011
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 01-08, 02-01, 02-03 · **Issue:** [#81](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/81)
 
 ## O que faz
 

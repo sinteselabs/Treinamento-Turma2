@@ -284,7 +284,7 @@ Deduced: site para comerciantes, com dados de avaliações, empresas e usuários
 
 - 2026-12-16/17: integrados 01-09 (#62), 02-01 e 02-03 (#66, #67), CI PostgreSQL pelo espelho AWS (#70), 04-01 (#69), 02-04 (#72), 02-02 (#74), arquitetura D-010 (#73), 03-01 parcial (#75, falta a prova na prévia), spec 04-02 (#71) e catálogo Google ampliado (#76).
 - 04-01: Mistral Small 3.1 como principal e Llama 3.3 como alternativo foi a recomendação; falta confirmar a ordem e a conta Cloudflare da cota do Workers AI para prévia e produção.
-- D-011 dividiu as tarefas restantes: 03-07, 03-08, 03-09, 04-04, 04-05 e 05-03 começam em paralelo; as issues das tarefas novas ainda precisam ser criadas.
+- D-011 dividiu as tarefas restantes: 03-07, 03-08, 03-09, 04-04, 04-05 e 05-03 começam em paralelo; issues #81 a #86.
 - D-014: merge na `main` aplica migrações e publica funções na `mesa10-preview`; plano da organização e bloqueio de branches de prévia não conferidos no painel.
 
 ## Next question
