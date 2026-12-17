@@ -1,6 +1,6 @@
 # Sugestão de resposta da IA sob demanda
 
-**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-05, 04-01 · **Issue:** a criar
+**Fase:** 3 · Produto web · **Situação:** não iniciada · **Precisa de:** 03-05, 04-01 · **Issue:** [#111](https://github.com/Erick-wilding675/Treinamento-Turma2/issues/111)
 
 ## O que faz
 
