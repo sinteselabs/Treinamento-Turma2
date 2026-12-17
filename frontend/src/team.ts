@@ -19,8 +19,24 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   publish_responses: 'Publicar respostas',
   edit_responses: 'Editar respostas',
   delete_responses: 'Apagar respostas',
-  configure_automation: 'Configurar automação',
+  configure_automation: 'Configurar respostas automáticas',
 }
+
+// Descriptions from the Equipe wireframe (03-00), shown under each permission.
+export const PERMISSION_HINT: Record<Permission, string> = {
+  view_reviews: 'Consultar as avaliações e as respostas.',
+  write_responses: 'Pedir sugestão à IA e escrever ou ajustar o texto.',
+  publish_responses: 'Enviar a resposta ao canal, sem aprovação do dono.',
+  edit_responses: 'Alterar respostas já publicadas, quando o canal permitir.',
+  delete_responses: 'Remover respostas publicadas, quando o canal permitir.',
+  configure_automation: 'Alterar o critério, o tom e o liga/desliga das respostas automáticas.',
+}
+
+export const grantedCount = (member: TeamMember) =>
+  member.role === 'owner' ? 'Todas' : `${PERMISSIONS.filter(p => member.permissions[p]).length} de 6`
+
+export const initials = (name: string) =>
+  (name.match(/\p{L}+/gu) ?? []).slice(0, 2).map(word => word[0]).join('').toUpperCase()
 
 export const STATUS_LABEL: Record<MemberStatus, string> = {
   invited: 'Convite pendente', active: 'Ativo', disabled: 'Desativado',
